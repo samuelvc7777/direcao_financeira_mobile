@@ -200,6 +200,8 @@ class _DemoVideoPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thumbnailUrl = video.resolvedThumbnailUrl;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -227,17 +229,28 @@ class _DemoVideoPreview extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Image.network(
-                      video.resolvedThumbnailUrl,
-                      width: 118,
-                      height: 74,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
+                    if (thumbnailUrl.isEmpty)
+                      Container(
                         width: 118,
                         height: 74,
-                        color: const Color(0xFF111827),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF172554), Color(0xFF111827)],
+                          ),
+                        ),
+                      )
+                    else
+                      Image.network(
+                        thumbnailUrl,
+                        width: 118,
+                        height: 74,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 118,
+                          height: 74,
+                          color: const Color(0xFF111827),
+                        ),
                       ),
-                    ),
                     Container(
                       width: 118,
                       height: 74,

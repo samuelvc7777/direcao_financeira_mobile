@@ -19,6 +19,7 @@ class HelpVideoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final accent = isSelected ? AppColors.electricCyan : colorScheme.primary;
+    final thumbnailUrl = video.resolvedThumbnailUrl;
 
     return Material(
       color: Colors.transparent,
@@ -46,10 +47,20 @@ class HelpVideoCard extends StatelessWidget {
                 height: 54,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  image: DecorationImage(
-                    image: NetworkImage(video.resolvedThumbnailUrl),
-                    fit: BoxFit.cover,
-                  ),
+                  gradient: thumbnailUrl.isEmpty
+                      ? LinearGradient(
+                          colors: [
+                            accent.withValues(alpha: 0.34),
+                            colorScheme.surfaceContainerHighest,
+                          ],
+                        )
+                      : null,
+                  image: thumbnailUrl.isEmpty
+                      ? null
+                      : DecorationImage(
+                          image: NetworkImage(thumbnailUrl),
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 child: DecoratedBox(
                   decoration: BoxDecoration(

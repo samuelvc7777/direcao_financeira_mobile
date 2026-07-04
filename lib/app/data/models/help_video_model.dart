@@ -7,6 +7,7 @@ class HelpVideoModel extends HelpVideoEntity {
     required super.description,
     required super.youtubeVideoId,
     required super.sortOrder,
+    super.videoUrl,
     super.category,
     super.durationLabel,
     super.thumbnailUrl,
@@ -14,12 +15,15 @@ class HelpVideoModel extends HelpVideoEntity {
   });
 
   factory HelpVideoModel.fromMap(Map<String, dynamic> map) {
+    final videoUrl = _extractVideoUrl(map);
     final youtubeVideoId = _extractYoutubeVideoId(map);
     return HelpVideoModel(
-      id: (map['id'] ?? youtubeVideoId).toString(),
+      id: (map['id'] ?? (youtubeVideoId.isNotEmpty ? youtubeVideoId : videoUrl))
+          .toString(),
       title: (map['title'] ?? map['name'] ?? '').toString(),
       description: (map['description'] ?? '').toString(),
       youtubeVideoId: youtubeVideoId,
+      videoUrl: videoUrl,
       category: (map['category'] ?? '').toString(),
       durationLabel:
           (map['durationLabel'] ??
@@ -43,28 +47,44 @@ class HelpVideoModel extends HelpVideoEntity {
     );
   }
 
+  static String _extractVideoUrl(Map<String, dynamic> map) {
+    return (map['videoUrl'] ?? map['video_url'] ?? map['url'] ?? '')
+        .toString()
+        .trim();
+  }
+
   static String _extractYoutubeVideoId(Map<String, dynamic> map) {
     final explicit = (map['youtubeVideoId'] ?? map['youtube_video_id'] ?? '')
         .toString()
         .trim();
     if (explicit.isNotEmpty) {
-      return explicit;
+      return _extractYoutubeVideoIdFromValue(explicit);
     }
 
-    final rawUrl = (map['url'] ?? map['videoUrl'] ?? map['video_url'] ?? '')
-        .toString()
-        .trim();
+    final rawUrl = _extractVideoUrl(map);
+    return _extractYoutubeVideoIdFromValue(rawUrl);
+  }
+
+  static String _extractYoutubeVideoIdFromValue(String value) {
+    final rawUrl = value.trim();
     if (rawUrl.isEmpty) {
       return '';
     }
 
     final uri = Uri.tryParse(rawUrl);
-    if (uri == null) {
+    if (uri == null || uri.host.isEmpty) {
       return rawUrl;
     }
 
-    if (uri.host.contains('youtu.be')) {
-      return uri.pathSegments.isEmpty ? rawUrl : uri.pathSegments.first;
+    final host = uri.host.toLowerCase();
+    final isYoutubeHost =
+        host.contains('youtube.com') || host.contains('youtu.be');
+    if (!isYoutubeHost) {
+      return '';
+    }
+
+    if (host.contains('youtu.be')) {
+      return uri.pathSegments.isEmpty ? '' : uri.pathSegments.first;
     }
 
     final watchId = uri.queryParameters['v'];
@@ -79,6 +99,6 @@ class HelpVideoModel extends HelpVideoEntity {
       }
     }
 
-    return rawUrl;
+    return '';
   }
 }
