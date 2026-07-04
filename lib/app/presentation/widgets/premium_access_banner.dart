@@ -35,40 +35,44 @@ class _PremiumAccessBannerState extends State<PremiumAccessBanner> {
       top: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final horizontalPadding = constraints.maxWidth <= 360 ? 12.0 : 18.0;
+          final horizontalPadding = constraints.maxWidth <= 360 ? 4.0 : 6.0;
           final availableWidth = constraints.maxWidth - horizontalPadding * 2;
           final cardWidth = availableWidth < 260
               ? 260.0
-              : (availableWidth > 430 ? 430.0 : availableWidth);
+              : (availableWidth > 640 ? 640.0 : availableWidth);
+          final maxCardHeight =
+              constraints.maxHeight - 18 - (bottomPadding == 0 ? 0 : 4);
 
           return Padding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              12,
+              6,
               horizontalPadding,
-              12 + (bottomPadding == 0 ? 0 : 4),
+              8 + (bottomPadding == 0 ? 0 : 4),
             ),
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.bottomCenter,
-                child: SizedBox(
-                  width: cardWidth,
-                  child: _PremiumTrialCard(
-                    selectedPlan: selectedPlan,
-                    onSelectPlan: (plan) {
-                      setState(() {
-                        selectedPlan = plan;
-                      });
-                    },
-                    onStartTrial: widget.onStartTrial == null
-                        ? null
-                        : () => widget.onStartTrial!(selectedPlan),
-                    onViewPlans: widget.onViewSubscription,
-                    onRestoreSubscription: widget.onRestoreSubscription,
-                    demoVideo: widget.demoVideo,
-                    onWatchDemoVideo: widget.onWatchDemoVideo,
+              child: SizedBox(
+                width: cardWidth,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxCardHeight),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: _PremiumTrialCard(
+                      selectedPlan: selectedPlan,
+                      onSelectPlan: (plan) {
+                        setState(() {
+                          selectedPlan = plan;
+                        });
+                      },
+                      onStartTrial: widget.onStartTrial == null
+                          ? null
+                          : () => widget.onStartTrial!(selectedPlan),
+                      onViewPlans: widget.onViewSubscription,
+                      onRestoreSubscription: widget.onRestoreSubscription,
+                      demoVideo: widget.demoVideo,
+                      onWatchDemoVideo: widget.onWatchDemoVideo,
+                    ),
                   ),
                 ),
               ),
@@ -102,8 +106,10 @@ class _PremiumTrialCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(maxWidth: 430),
-      padding: const EdgeInsets.all(20),
+      constraints: const BoxConstraints(maxWidth: 640),
+      padding: EdgeInsets.all(
+        MediaQuery.sizeOf(context).width <= 360 ? 16 : 20,
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(31),
         gradient: const LinearGradient(
@@ -140,7 +146,7 @@ class _PremiumTrialCard extends StatelessWidget {
               const SizedBox(height: 16),
               const _TrialHero(),
               if (demoVideo != null) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 _DemoVideoPreview(video: demoVideo!, onTap: onWatchDemoVideo),
               ],
               const SizedBox(height: 16),
@@ -201,6 +207,7 @@ class _DemoVideoPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thumbnailUrl = video.resolvedThumbnailUrl;
+    final compact = MediaQuery.sizeOf(context).width <= 360;
 
     return Material(
       color: Colors.transparent,
@@ -209,7 +216,7 @@ class _DemoVideoPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(compact ? 10 : 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: LinearGradient(
@@ -222,103 +229,185 @@ class _DemoVideoPreview extends StatelessWidget {
               color: const Color(0xFF93C5FD).withValues(alpha: 0.18),
             ),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (thumbnailUrl.isEmpty)
-                      Container(
-                        width: 118,
-                        height: 74,
-                        decoration: const BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    alignment: Alignment.center,
+                    children: [
+                      if (thumbnailUrl.isEmpty)
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF172554), Color(0xFF111827)],
+                            ),
+                          ),
+                        )
+                      else
+                        Image.network(
+                          thumbnailUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              Container(color: const Color(0xFF111827)),
+                        ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [Color(0xFF172554), Color(0xFF111827)],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.06),
+                              Colors.black.withValues(alpha: 0.70),
+                            ],
                           ),
                         ),
-                      )
-                    else
-                      Image.network(
-                        thumbnailUrl,
-                        width: 118,
-                        height: 74,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 118,
-                          height: 74,
-                          color: const Color(0xFF111827),
+                      ),
+                      Positioned(
+                        top: 12,
+                        left: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF93C5FD,
+                            ).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF93C5FD,
+                              ).withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Text(
+                            'VIDEO DEMONSTRATIVO',
+                            style: TextStyle(
+                              color: const Color(
+                                0xFFBFDBFE,
+                              ).withValues(alpha: 0.96),
+                              fontSize: compact ? 9.5 : 10.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
                         ),
                       ),
-                    Container(
-                      width: 118,
-                      height: 74,
-                      color: Colors.black.withValues(alpha: 0.26),
-                    ),
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.24),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
+                      Center(
+                        child: Container(
+                          width: compact ? 56 : 64,
+                          height: compact ? 56 : 64,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.94),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.30),
+                                blurRadius: 24,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
                           ),
-                        ],
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            color: const Color(0xFF111827),
+                            size: compact ? 40 : 46,
+                          ),
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        color: Color(0xFF111827),
-                        size: 31,
+                      Positioned(
+                        left: 14,
+                        right: 14,
+                        bottom: 14,
+                        child: Text(
+                          video.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: compact ? 15.5 : 17,
+                            height: 1.14,
+                            fontWeight: FontWeight.w900,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black.withValues(alpha: 0.40),
+                                blurRadius: 12,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Veja o app em acao',
-                      style: TextStyle(
-                        color: const Color(0xFF93C5FD).withValues(alpha: 0.92),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      video.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.5,
-                        height: 1.18,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Toque para assistir ao video demonstrativo.',
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Icon(
+                    Icons.touch_app_rounded,
+                    color: const Color(0xFF93C5FD).withValues(alpha: 0.92),
+                    size: 17,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Toque para assistir e ver como o app funciona na pratica.',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.58),
-                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.68),
+                        fontSize: compact ? 12 : 12.5,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.10),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      'Assistir agora',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.84),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.10),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

@@ -46,7 +46,7 @@ void main() {
       ),
       isEmpty,
     );
-    expect(find.byType(Scrollable), findsNothing);
+    expect(find.byType(Scrollable), findsWidgets);
   });
 
   testWidgets('renderiza video demonstrativo e executa callback', (
@@ -73,7 +73,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Veja o app em acao'), findsOneWidget);
+    expect(find.text('VIDEO DEMONSTRATIVO'), findsOneWidget);
     expect(find.text('Conheca o app'), findsOneWidget);
 
     await tester.tap(find.text('Conheca o app'));

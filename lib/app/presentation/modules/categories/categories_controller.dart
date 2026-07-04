@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
+import '../../../core/dashboard/dashboard_refresh_notifier.dart';
 import '../../../domain/entities/category_entity.dart';
 import '../../../domain/usecases/category_use_cases.dart';
 
@@ -12,6 +13,7 @@ class CategoriesController extends GetxController {
     required this.updateCategoryUseCase,
     required this.deactivateCategoryUseCase,
     required this.reactivateCategoryUseCase,
+    required this.dashboardRefreshNotifier,
   });
 
   final LoadCategoriesUseCase loadCategoriesUseCase;
@@ -19,6 +21,7 @@ class CategoriesController extends GetxController {
   final UpdateCategoryUseCase updateCategoryUseCase;
   final DeactivateCategoryUseCase deactivateCategoryUseCase;
   final ReactivateCategoryUseCase reactivateCategoryUseCase;
+  final DashboardRefreshNotifier dashboardRefreshNotifier;
 
   final isLoading = true.obs;
   final isSubmitting = false.obs;
@@ -171,10 +174,11 @@ class CategoriesController extends GetxController {
         ? await deactivateCategoryUseCase(category.id)
         : await reactivateCategoryUseCase(category.id);
 
-    result.fold(
-      (failure) => _showFeedback('Erro', failure.message, isError: true),
+    await result.fold<Future<void>>(
+      (failure) async => _showFeedback('Erro', failure.message, isError: true),
       (_) async {
         await loadCategories();
+        dashboardRefreshNotifier.requestRefresh();
         if (Get.isBottomSheetOpen ?? false) {
           Get.back();
         }
@@ -221,10 +225,11 @@ class CategoriesController extends GetxController {
     isSubmitting.value = true;
     final result = await action();
 
-    result.fold(
-      (failure) => _showFeedback('Erro', failure.message, isError: true),
+    await result.fold<Future<void>>(
+      (failure) async => _showFeedback('Erro', failure.message, isError: true),
       (_) async {
         await loadCategories();
+        dashboardRefreshNotifier.requestRefresh();
         if (Get.isBottomSheetOpen ?? false) {
           Get.back();
         }
@@ -236,6 +241,13 @@ class CategoriesController extends GetxController {
   }
 
   void _showFeedback(String title, String message, {bool isError = false}) {
+    if (Get.testMode || Get.overlayContext == null) {
+      debugPrint(
+        '[CategoriesController] Feedback suprimido: $title - $message',
+      );
+      return;
+    }
+
     AppSnackbar.show(
       title,
       message,

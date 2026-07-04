@@ -952,12 +952,14 @@ void main() {
         buildCategory(type: CategoryType.income, name: 'Receitas'),
         buildCategory(id: 2, type: CategoryType.expense, name: 'Combustivel'),
       ];
+    final notifier = DefaultDashboardRefreshNotifier();
     final controller = CategoriesController(
       loadCategoriesUseCase: LoadCategoriesUseCase(repository),
       createCategoryUseCase: CreateCategoryUseCase(repository),
       updateCategoryUseCase: UpdateCategoryUseCase(repository),
       deactivateCategoryUseCase: DeactivateCategoryUseCase(repository),
       reactivateCategoryUseCase: ReactivateCategoryUseCase(repository),
+      dashboardRefreshNotifier: notifier,
     );
 
     await controller.loadCategories();
@@ -965,6 +967,16 @@ void main() {
     expect(controller.categories.length, 2);
     expect(controller.incomeCategories.single.name, 'Receitas');
     expect(controller.expenseCategories.single.name, 'Combustivel');
+
+    final before = notifier.refreshTick.value;
+    await controller.createCategory(
+      name: 'Pedagio',
+      type: CategoryType.expense,
+      color: '#22c55e',
+      icon: 'car',
+    );
+
+    expect(notifier.refreshTick.value, before + 1);
   });
 
   test(
@@ -1991,6 +2003,48 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(controller.hasActiveShift, isFalse);
+      expect(controller.pendingShiftSyncCount.value, 0);
+      expect(controller.bannerMessage, isNull);
+
+      controller.onClose();
+      await journeyRepository.dispose();
+    },
+  );
+
+  test(
+    'JourneyController nao mostra banner offline por oscilacao com turno ativo sem pendencia',
+    () async {
+      final journeyRepository = _FakeJourneyRepository()
+        ..activeShift = buildActiveShift()
+        ..shiftHistoryResult = Right(
+          PagedResultEntity(
+            items: [buildJourneyShiftVariant(index: 1, isPendingSync: false)],
+            totalCount: 1,
+            offset: 0,
+            limit: 20,
+          ),
+        )
+        ..trackingStatusResult = Right(buildTrackingStatus());
+      final rideRepository = _FakeRideRepository();
+      final accessibilityService = _FakeAccessibilityService();
+      final journeyRealtimeBridge = _FakeJourneyRealtimeBridge();
+      final appBubbleService = _FakeAppBubbleService();
+      final controller = _buildJourneyController(
+        journeyRepository: journeyRepository,
+        rideRepository: rideRepository,
+        accessibilityService: accessibilityService,
+        journeyRealtimeBridge: journeyRealtimeBridge,
+        appBubbleService: appBubbleService,
+      );
+
+      controller.onInit();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      journeyRealtimeBridge.isOnline.value = false;
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.hasActiveShift, isTrue);
       expect(controller.pendingShiftSyncCount.value, 0);
       expect(controller.bannerMessage, isNull);
 

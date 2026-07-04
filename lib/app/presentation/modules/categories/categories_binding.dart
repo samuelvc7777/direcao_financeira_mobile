@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/dashboard/dashboard_refresh_notifier.dart';
 import '../../../domain/repositories/i_category_repository.dart';
 import '../../../domain/usecases/category_use_cases.dart';
 import 'categories_controller.dart';
@@ -46,6 +47,7 @@ class CategoriesBinding extends Bindings {
           updateCategoryUseCase: Get.find<UpdateCategoryUseCase>(),
           deactivateCategoryUseCase: Get.find<DeactivateCategoryUseCase>(),
           reactivateCategoryUseCase: Get.find<ReactivateCategoryUseCase>(),
+          dashboardRefreshNotifier: Get.find<DashboardRefreshNotifier>(),
         ),
       );
     }
