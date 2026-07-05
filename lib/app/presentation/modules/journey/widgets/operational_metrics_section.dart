@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../journey_controller.dart';
 
 part 'operational_metrics_ride_analysis.dart';
@@ -174,17 +175,22 @@ class _PaymentMethodsHeader extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                '${controller.totalRides.value} corridas concluidas',
-                                softWrap: true,
-                                style: TextStyle(
-                                  color: colorScheme.onSurface.withValues(
-                                    alpha: 0.6,
-                                  ),
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 12.5,
-                                ),
-                              ),
+                              controller.isPeriodDataLoading.value
+                                  ? const FilteredDataLoadingLine(
+                                      width: 118,
+                                      height: 13,
+                                    )
+                                  : Text(
+                                      '${controller.totalRides.value} corridas concluidas',
+                                      softWrap: true,
+                                      style: TextStyle(
+                                        color: colorScheme.onSurface.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
                             ],
                           ),
                         ),

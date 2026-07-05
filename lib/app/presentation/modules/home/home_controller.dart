@@ -59,6 +59,7 @@ class HomeController extends GetxController {
   final RealtimeClient realtimeClient;
 
   final isLoading = true.obs;
+  final isMonthDataLoading = false.obs;
   final userName = ''.obs;
   final selectedMonth = DateTime.now().obs;
   final isBalanceVisible = true.obs;
@@ -417,8 +418,7 @@ class HomeController extends GetxController {
       selectedMonth.value.year,
       selectedMonth.value.month - 1,
     );
-    selectedMonth.value = previous;
-    await loadDashboardData(silent: true, referenceMonth: previous);
+    await _loadSelectedMonth(previous);
   }
 
   Future<void> nextMonth() async {
@@ -426,8 +426,17 @@ class HomeController extends GetxController {
       selectedMonth.value.year,
       selectedMonth.value.month + 1,
     );
-    selectedMonth.value = next;
-    await loadDashboardData(silent: true, referenceMonth: next);
+    await _loadSelectedMonth(next);
+  }
+
+  Future<void> _loadSelectedMonth(DateTime month) async {
+    selectedMonth.value = month;
+    isMonthDataLoading.value = true;
+    try {
+      await loadDashboardData(silent: true, referenceMonth: month);
+    } finally {
+      isMonthDataLoading.value = false;
+    }
   }
 
   void changeTab(int index) => currentTabIndex.value = index;

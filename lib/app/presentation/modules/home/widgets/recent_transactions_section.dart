@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../home_controller.dart';
 import 'package:direcao_financeira_mobile/app/core/theme/app_colors.dart';
 import '../../../../domain/entities/transaction_entity.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 
 class RecentTransactionsSection extends GetView<HomeController> {
   const RecentTransactionsSection({
@@ -21,6 +22,7 @@ class RecentTransactionsSection extends GetView<HomeController> {
     return Obx(() {
       final transacoes = controller.ultimasTransacoes.take(5).toList();
       final isVisible = controller.isBalanceVisible.value;
+      final isLoading = controller.isMonthDataLoading.value;
 
       return Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
@@ -84,16 +86,26 @@ class RecentTransactionsSection extends GetView<HomeController> {
               ],
             ),
             const SizedBox(height: 16),
-            ...transacoes.map(
-              (t) => _buildTransactionItem(
-                context,
-                t,
-                isVisible,
-                currencyFormat,
-                dateFormat,
+            if (isLoading)
+              const Column(
+                children: [
+                  _RecentTransactionSkeletonItem(width: 160),
+                  _RecentTransactionSkeletonItem(width: 120),
+                  _RecentTransactionSkeletonItem(width: 180),
+                ],
+              )
+            else ...[
+              ...transacoes.map(
+                (t) => _buildTransactionItem(
+                  context,
+                  t,
+                  isVisible,
+                  currencyFormat,
+                  dateFormat,
+                ),
               ),
-            ),
-            if (transacoes.isEmpty)
+            ],
+            if (!isLoading && transacoes.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text(
@@ -246,6 +258,45 @@ class RecentTransactionsSection extends GetView<HomeController> {
         color: isNegativo ? AppColors.rose : AppColors.emerald,
         fontSize: 15,
         fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+}
+
+class _RecentTransactionSkeletonItem extends StatelessWidget {
+  const _RecentTransactionSkeletonItem({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.05),
+        ),
+      ),
+      child: Row(
+        children: [
+          const FilteredDataLoadingLine(width: 38, height: 38),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FilteredDataLoadingLine(width: width, height: 14),
+                const SizedBox(height: 7),
+                const FilteredDataLoadingLine(width: 90, height: 11),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const FilteredDataLoadingLine(width: 72, height: 15),
+        ],
       ),
     );
   }

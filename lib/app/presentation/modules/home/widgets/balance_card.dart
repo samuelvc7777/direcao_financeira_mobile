@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../home_controller.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 
 class BalanceCard extends GetView<HomeController> {
   const BalanceCard({super.key});
@@ -29,6 +30,8 @@ class BalanceCard extends GetView<HomeController> {
           ? Colors.white.withValues(alpha: 0.62)
           : colorScheme.onSurface.withValues(alpha: 0.58);
       final dividerColor = colorScheme.onSurface.withValues(alpha: 0.10);
+
+      final isMonthDataLoading = controller.isMonthDataLoading.value;
 
       return Container(
         margin: EdgeInsets.symmetric(vertical: Responsive.vp(context, 1)),
@@ -80,7 +83,9 @@ class BalanceCard extends GetView<HomeController> {
                       height: Responsive.sp(context, 126),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: primaryTextColor.withValues(alpha: isDark ? 0.04 : 0.06),
+                        color: primaryTextColor.withValues(
+                          alpha: isDark ? 0.04 : 0.06,
+                        ),
                       ),
                     ),
                   ),
@@ -92,7 +97,9 @@ class BalanceCard extends GetView<HomeController> {
                       height: Responsive.sp(context, 12),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: primaryTextColor.withValues(alpha: isDark ? 0.04 : 0.08),
+                        color: primaryTextColor.withValues(
+                          alpha: isDark ? 0.04 : 0.08,
+                        ),
                       ),
                     ),
                   ),
@@ -107,12 +114,16 @@ class BalanceCard extends GetView<HomeController> {
                               width: Responsive.sp(context, 30),
                               height: Responsive.sp(context, 30),
                               decoration: BoxDecoration(
-                                color: primaryTextColor.withValues(alpha: isDark ? 0.09 : 0.08),
+                                color: primaryTextColor.withValues(
+                                  alpha: isDark ? 0.09 : 0.08,
+                                ),
                                 borderRadius: BorderRadius.circular(
                                   Responsive.sp(context, 10),
                                 ),
                                 border: Border.all(
-                                  color: primaryTextColor.withValues(alpha: isDark ? 0.08 : 0.10),
+                                  color: primaryTextColor.withValues(
+                                    alpha: isDark ? 0.08 : 0.10,
+                                  ),
                                 ),
                               ),
                               child: Icon(
@@ -141,7 +152,9 @@ class BalanceCard extends GetView<HomeController> {
                                   width: Responsive.sp(context, 32),
                                   height: Responsive.sp(context, 32),
                                   decoration: BoxDecoration(
-                                    color: primaryTextColor.withValues(alpha: isDark ? 0.10 : 0.08),
+                                    color: primaryTextColor.withValues(
+                                      alpha: isDark ? 0.10 : 0.08,
+                                    ),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
@@ -157,22 +170,28 @@ class BalanceCard extends GetView<HomeController> {
                           ],
                         ),
                         SizedBox(height: Responsive.vp(context, 1.7)),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            isVisible
-                                ? currencyFormat.format(saldo)
-                                : 'R\$ ••••••',
-                            style: TextStyle(
-                              color: primaryTextColor,
-                              fontSize: amountFontSize,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6,
-                              height: 1,
+                        if (isMonthDataLoading)
+                          FilteredDataLoadingLine(
+                            width: isCompact ? 150 : 190,
+                            height: amountFontSize,
+                          )
+                        else
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              isVisible
+                                  ? currencyFormat.format(saldo)
+                                  : 'R\$ ••••••',
+                              style: TextStyle(
+                                color: primaryTextColor,
+                                fontSize: amountFontSize,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.6,
+                                height: 1,
+                              ),
                             ),
                           ),
-                        ),
                         SizedBox(height: Responsive.vp(context, 1.8)),
                         Container(
                           padding: EdgeInsets.symmetric(
@@ -217,10 +236,7 @@ class BalanceCard extends GetView<HomeController> {
                           ),
                         ),
                         SizedBox(height: Responsive.vp(context, 2.1)),
-                        Container(
-                          height: 1,
-                          color: dividerColor,
-                        ),
+                        Container(height: 1, color: dividerColor),
                         SizedBox(height: Responsive.vp(context, 1.8)),
                         Row(
                           children: [
@@ -231,6 +247,7 @@ class BalanceCard extends GetView<HomeController> {
                                 value: entradas,
                                 accent: AppColors.emerald,
                                 isVisible: isVisible,
+                                isLoading: isMonthDataLoading,
                                 currencyFormat: currencyFormat,
                                 primaryTextColor: primaryTextColor,
                                 secondaryTextColor: subtleTextColor,
@@ -251,6 +268,7 @@ class BalanceCard extends GetView<HomeController> {
                                 value: saidas,
                                 accent: AppColors.rose,
                                 isVisible: isVisible,
+                                isLoading: isMonthDataLoading,
                                 currencyFormat: currencyFormat,
                                 primaryTextColor: primaryTextColor,
                                 secondaryTextColor: subtleTextColor,
@@ -278,6 +296,7 @@ class _InfoItem extends StatelessWidget {
     required this.value,
     required this.accent,
     required this.isVisible,
+    required this.isLoading,
     required this.currencyFormat,
     required this.primaryTextColor,
     required this.secondaryTextColor,
@@ -288,6 +307,7 @@ class _InfoItem extends StatelessWidget {
   final double value;
   final Color accent;
   final bool isVisible;
+  final bool isLoading;
   final NumberFormat currencyFormat;
   final Color primaryTextColor;
   final Color secondaryTextColor;
@@ -320,19 +340,22 @@ class _InfoItem extends StatelessWidget {
                 ),
               ),
               SizedBox(height: Responsive.vp(context, 0.2)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  isVisible ? currencyFormat.format(value) : 'R\$ ••••',
-                  style: TextStyle(
-                    color: primaryTextColor,
-                    fontSize: Responsive.sp(context, 16),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
+              if (isLoading)
+                const FilteredDataLoadingLine(width: 78, height: 16)
+              else
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    isVisible ? currencyFormat.format(value) : 'R\$ ••••',
+                    style: TextStyle(
+                      color: primaryTextColor,
+                      fontSize: Responsive.sp(context, 16),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

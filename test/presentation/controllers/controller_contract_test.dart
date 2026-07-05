@@ -905,6 +905,19 @@ void main() {
     await controller.loadDashboardData(silent: true);
     expect(controller.isLoading.value, isFalse);
 
+    transactionRepository.requestedMonths.clear();
+    final previousMonthLoad = controller.previousMonth();
+    expect(controller.isMonthDataLoading.value, isTrue);
+    await previousMonthLoad;
+    expect(controller.isMonthDataLoading.value, isFalse);
+    expect(
+      transactionRepository.requestedMonths.last,
+      DateTime(
+        controller.selectedMonth.value.year,
+        controller.selectedMonth.value.month,
+      ),
+    );
+
     controller.openTransactionsTab();
     expect(navigation.openedTransactionsTab, isTrue);
 
@@ -1226,13 +1239,19 @@ void main() {
       await controller.loadData();
       transactionRepository.requestedMonths.clear();
 
-      await controller.goToPreviousMonth();
+      final previousMonthLoad = controller.goToPreviousMonth();
+      expect(controller.isMonthDataLoading.value, isTrue);
+      await previousMonthLoad;
+      expect(controller.isMonthDataLoading.value, isFalse);
       expect(controller.selectedMonth.value, DateTime(2026, 2, 1));
       expect(transactionRepository.requestedMonths, [DateTime(2026, 2, 1)]);
 
       transactionRepository.requestedMonths.clear();
 
-      await controller.goToNextMonth();
+      final nextMonthLoad = controller.goToNextMonth();
+      expect(controller.isMonthDataLoading.value, isTrue);
+      await nextMonthLoad;
+      expect(controller.isMonthDataLoading.value, isFalse);
       expect(controller.selectedMonth.value, DateTime(2026, 3, 1));
       expect(transactionRepository.requestedMonths, [DateTime(2026, 3, 1)]);
     },
@@ -1898,6 +1917,41 @@ void main() {
       expect(ridesState.visibleCount, 1);
       expect(summary.totalRides, 1);
       expect(paymentMethods.totalFinishedRides, 1);
+
+      controller.onClose();
+      await journeyRepository.dispose();
+    },
+  );
+
+  test(
+    'JourneyController usa loading local ao trocar periodo filtrado',
+    () async {
+      final journeyRepository = _FakeJourneyRepository();
+      final rideRepository = _FakeRideRepository();
+      final accessibilityService = _FakeAccessibilityService();
+      final journeyRealtimeBridge = _FakeJourneyRealtimeBridge();
+      final appBubbleService = _FakeAppBubbleService();
+      final controller = _buildJourneyController(
+        journeyRepository: journeyRepository,
+        rideRepository: rideRepository,
+        accessibilityService: accessibilityService,
+        journeyRealtimeBridge: journeyRealtimeBridge,
+        appBubbleService: appBubbleService,
+      );
+
+      controller.onInit();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      controller.changeFilter('week');
+      expect(controller.selectedFilter.value, 'week');
+      expect(controller.isPeriodDataLoading.value, isTrue);
+
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.isPeriodDataLoading.value, isFalse);
+      expect(controller.isLoading.value, isFalse);
 
       controller.onClose();
       await journeyRepository.dispose();

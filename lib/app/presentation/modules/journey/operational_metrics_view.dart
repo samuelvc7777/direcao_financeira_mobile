@@ -34,15 +34,15 @@ class OperationalMetricsView extends GetView<JourneyController> {
                 child: SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
                   padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      JourneyStatusBanner(),
-                      SizedBox(height: 16),
-                      MetricPeriodSelector(),
-                      SizedBox(height: 24),
-                      OperationalMetricsSection(),
-                      SizedBox(height: 100),
+                      const JourneyStatusBanner(),
+                      const SizedBox(height: 16),
+                      const MetricPeriodSelector(),
+                      const SizedBox(height: 24),
+                      const OperationalMetricsSection(),
+                      const SizedBox(height: 100),
                     ],
                   ),
                 ),

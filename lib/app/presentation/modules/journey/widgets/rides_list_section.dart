@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../domain/entities/ride_entity.dart';
 import '../../../widgets/app_loading_indicator.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../journey_controller.dart';
 import 'journey_period_filter_sheet.dart';
@@ -284,6 +285,7 @@ class RidesListSection extends GetView<JourneyController> {
                     ),
                     child: Obx(() {
                       final state = controller.ridesSectionState;
+                      final isLoading = controller.isPeriodDataLoading.value;
                       return Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: Responsive.hp(
@@ -314,33 +316,46 @@ class RidesListSection extends GetView<JourneyController> {
                                 2.0,
                               ).clamp(6.0, 10.0),
                             ),
-                            Text(
-                              '${state.totalVisibleCount} corridas',
-                              style: TextStyle(
-                                color: AppColors.royalBlue,
-                                fontSize: Responsive.sp(
-                                  context,
-                                  12,
-                                ).clamp(10.0, 14.0),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              state.periodLabel,
-                              style: TextStyle(
-                                color: AppColors.royalBlue.withValues(
-                                  alpha: 0.85,
+                            if (isLoading)
+                              const FilteredDataLoadingLine(
+                                width: 78,
+                                height: 12,
+                              )
+                            else
+                              Text(
+                                '${state.totalVisibleCount} corridas',
+                                style: TextStyle(
+                                  color: AppColors.royalBlue,
+                                  fontSize: Responsive.sp(
+                                    context,
+                                    12,
+                                  ).clamp(10.0, 14.0),
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                fontSize: Responsive.sp(
-                                  context,
-                                  12,
-                                ).clamp(10.0, 14.0),
-                                fontWeight: FontWeight.w600,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            const Spacer(),
+                            if (isLoading)
+                              const FilteredDataLoadingLine(
+                                width: 88,
+                                height: 12,
+                                alignment: Alignment.centerRight,
+                              )
+                            else
+                              Text(
+                                state.periodLabel,
+                                style: TextStyle(
+                                  color: AppColors.royalBlue.withValues(
+                                    alpha: 0.85,
+                                  ),
+                                  fontSize: Responsive.sp(
+                                    context,
+                                    12,
+                                  ).clamp(10.0, 14.0),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                           ],
                         ),
                       );
@@ -359,6 +374,16 @@ class RidesListSection extends GetView<JourneyController> {
           ),
           Obx(() {
             final state = controller.ridesSectionState;
+            if (controller.isPeriodDataLoading.value) {
+              return const SliverList(
+                delegate: SliverChildListDelegate.fixed([
+                  _RideSkeletonCard(width: 150),
+                  _RideSkeletonCard(width: 190),
+                  _RideSkeletonCard(width: 130),
+                ]),
+              );
+            }
+
             if (state.isEmpty) {
               return SliverToBoxAdapter(
                 child: _RidesEmptyState(
@@ -796,6 +821,58 @@ class _RideActionsSheet extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RideSkeletonCard extends StatelessWidget {
+  const _RideSkeletonCard({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+
+    return Container(
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
+        vertical: Responsive.vp(context, 1.0).clamp(6.0, 10.0),
+      ),
+      padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 20.0)),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(
+          Responsive.sp(context, 20).clamp(16.0, 24.0),
+        ),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const FilteredDataLoadingLine(width: 42, height: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FilteredDataLoadingLine(width: width, height: 15),
+                    const SizedBox(height: 8),
+                    const FilteredDataLoadingLine(width: 118, height: 12),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const FilteredDataLoadingLine(width: 72, height: 16),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const FilteredDataLoadingLine(width: double.infinity, height: 12),
+          const SizedBox(height: 8),
+          const FilteredDataLoadingLine(width: double.infinity, height: 12),
+        ],
       ),
     );
   }

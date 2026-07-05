@@ -120,6 +120,7 @@ class TransactionsController extends GetxController {
 
   final isSubmitting = false.obs;
   final isLoading = true.obs;
+  final isMonthDataLoading = false.obs;
   final deletingTransactionIds = <int>{}.obs;
 
   final transactions = <TransactionEntity>[].obs;
@@ -369,7 +370,7 @@ class TransactionsController extends GetxController {
       selectedMonth.value.month - 1,
     );
     isCardRecurringSectionExpanded.value = false;
-    await loadData(silent: true);
+    await _loadSelectedMonthData();
   }
 
   Future<void> goToNextMonth() async {
@@ -378,7 +379,16 @@ class TransactionsController extends GetxController {
       selectedMonth.value.month + 1,
     );
     isCardRecurringSectionExpanded.value = false;
-    await loadData(silent: true);
+    await _loadSelectedMonthData();
+  }
+
+  Future<void> _loadSelectedMonthData() async {
+    isMonthDataLoading.value = true;
+    try {
+      await loadData(silent: true);
+    } finally {
+      isMonthDataLoading.value = false;
+    }
   }
 
   Future<bool> createTransaction({

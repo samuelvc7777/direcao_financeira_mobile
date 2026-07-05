@@ -3,16 +3,19 @@ import 'package:get/get.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 
 class TransactionsSummaryCards extends StatelessWidget {
   const TransactionsSummaryCards({
     super.key,
     required this.incomeAmount,
     required this.expenseAmount,
+    this.isLoading = false,
   });
 
   final String incomeAmount;
   final String expenseAmount;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +56,7 @@ class TransactionsSummaryCards extends StatelessWidget {
                   value: incomeAmount,
                   icon: Icons.south_west_rounded,
                   color: AppColors.emerald,
+                  isLoading: isLoading,
                 ),
               ),
               const SizedBox(width: 8),
@@ -62,6 +66,7 @@ class TransactionsSummaryCards extends StatelessWidget {
                   value: expenseAmount,
                   icon: Icons.north_east_rounded,
                   color: AppColors.rose,
+                  isLoading: isLoading,
                 ),
               ),
             ],
@@ -78,12 +83,14 @@ class _SummaryMetric extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
+    required this.isLoading,
   });
 
   final String label;
   final String value;
   final IconData icon;
   final Color color;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -121,16 +128,19 @@ class _SummaryMetric extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: colorScheme.onSurface,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
+          if (isLoading)
+            const FilteredDataLoadingLine(width: 82, height: 14)
+          else
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
         ],
       ),
     );

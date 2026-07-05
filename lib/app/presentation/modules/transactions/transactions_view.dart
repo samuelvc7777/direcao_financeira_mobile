@@ -11,6 +11,7 @@ import '../../../routes/app_pages.dart';
 import '../../widgets/app_month_selector.dart';
 import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/filtered_data_loading_overlay.dart';
 import '../../widgets/premium_access_guard.dart';
 import 'transactions_controller.dart';
 import 'widgets/transaction_type_selector_sheet.dart';
@@ -111,6 +112,7 @@ class TransactionsView extends GetView<TransactionsController> {
                           expenseAmount: currencyFormat.format(
                             controller.totalExpenseCents / 100,
                           ),
+                          isLoading: controller.isMonthDataLoading.value,
                         ),
                       ),
                       SizedBox(height: verticalGapMedium),
@@ -290,12 +292,15 @@ class _TransactionsListViewport extends GetView<TransactionsController> {
       final visibleGroups = controller.groupedVisibleTransactions;
       final hasVisibleTransactions = visibleGroups.isNotEmpty;
       final selectedFilter = controller.selectedFilter.value;
+      final isLoading = controller.isMonthDataLoading.value;
 
       return SingleChildScrollView(
         key: ValueKey(selectedFilter),
         physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.only(bottom: bottomPadding),
-        child: !hasVisibleTransactions
+        child: isLoading
+            ? const _TransactionsListSkeleton()
+            : !hasVisibleTransactions
             ? TransactionsEmptyState(
                 monthLabel: controller.selectedMonthSubtitle,
                 hasTransactionsLoaded: controller.transactions.isNotEmpty,
@@ -321,6 +326,70 @@ class _TransactionsListViewport extends GetView<TransactionsController> {
               ),
       );
     });
+  }
+}
+
+class _TransactionsListSkeleton extends StatelessWidget {
+  const _TransactionsListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: const [
+        FilteredDataLoadingLine(width: 118, height: 14),
+        SizedBox(height: 12),
+        _TransactionSkeletonTile(width: 170),
+        SizedBox(height: 10),
+        _TransactionSkeletonTile(width: 132),
+        SizedBox(height: 10),
+        _TransactionSkeletonTile(width: 190),
+        SizedBox(height: 18),
+        FilteredDataLoadingLine(width: 96, height: 14),
+        SizedBox(height: 12),
+        _TransactionSkeletonTile(width: 150),
+        SizedBox(height: 10),
+        _TransactionSkeletonTile(width: 176),
+      ],
+    );
+  }
+}
+
+class _TransactionSkeletonTile extends StatelessWidget {
+  const _TransactionSkeletonTile({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          const FilteredDataLoadingLine(width: 42, height: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FilteredDataLoadingLine(width: width, height: 14),
+                const SizedBox(height: 7),
+                const FilteredDataLoadingLine(width: 104, height: 11),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const FilteredDataLoadingLine(width: 76, height: 15),
+        ],
+      ),
+    );
   }
 }
 

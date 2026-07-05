@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../domain/entities/recording_entity.dart';
 import '../../../widgets/app_loading_indicator.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../journey_controller.dart';
 import 'journey_period_filter_sheet.dart';
@@ -91,19 +92,26 @@ class RecordingsListSection extends GetView<JourneyController> {
                               ),
                               SizedBox(height: Responsive.vp(context, 0.5)),
                               Obx(
-                                () => Text(
-                                  controller.recordingsSectionState.periodLabel,
-                                  style: context.textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurface.withValues(
-                                      alpha: 0.62,
-                                    ),
-                                    fontSize: Responsive.sp(
-                                      context,
-                                      14,
-                                    ).clamp(12.0, 16.0),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                () => controller.isPeriodDataLoading.value
+                                    ? const FilteredDataLoadingLine(
+                                        width: 92,
+                                        height: 14,
+                                      )
+                                    : Text(
+                                        controller
+                                            .recordingsSectionState
+                                            .periodLabel,
+                                        style: context.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: colorScheme.onSurface
+                                                  .withValues(alpha: 0.62),
+                                              fontSize: Responsive.sp(
+                                                context,
+                                                14,
+                                              ).clamp(12.0, 16.0),
+                                            ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                               ),
                             ],
                           ),
@@ -241,6 +249,17 @@ class RecordingsListSection extends GetView<JourneyController> {
                   ),
                   Obx(() {
                     final state = controller.recordingsSectionState;
+                    if (controller.isPeriodDataLoading.value) {
+                      return const Column(
+                        children: [
+                          _RecordingCounterSkeleton(),
+                          _RecordingSkeletonCard(width: 170),
+                          _RecordingSkeletonCard(width: 130),
+                          _RecordingSkeletonCard(width: 190),
+                        ],
+                      );
+                    }
+
                     if (state.errorMessage != null && state.isEmpty) {
                       return _RecordingsMessage(
                         icon: Icons.error_outline_rounded,
@@ -392,6 +411,73 @@ class _StatusTab extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RecordingCounterSkeleton extends StatelessWidget {
+  const _RecordingCounterSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
+      ),
+      child: const Align(
+        alignment: Alignment.centerLeft,
+        child: FilteredDataLoadingLine(width: 132, height: 13),
+      ),
+    );
+  }
+}
+
+class _RecordingSkeletonCard extends StatelessWidget {
+  const _RecordingSkeletonCard({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+
+    return Container(
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
+        vertical: Responsive.vp(context, 0.7).clamp(5.0, 8.0),
+      ),
+      padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 18.0)),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(
+          Responsive.sp(context, 18).clamp(14.0, 22.0),
+        ),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          const FilteredDataLoadingLine(width: 44, height: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FilteredDataLoadingLine(width: width, height: 15),
+                const SizedBox(height: 9),
+                const Row(
+                  children: [
+                    FilteredDataLoadingLine(width: 62, height: 12),
+                    SizedBox(width: 10),
+                    FilteredDataLoadingLine(width: 74, height: 12),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const FilteredDataLoadingLine(width: 34, height: 34),
+        ],
       ),
     );
   }

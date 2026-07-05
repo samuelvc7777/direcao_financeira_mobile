@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../home_controller.dart';
 import '../home_expense_chart_item.dart';
 import 'package:direcao_financeira_mobile/app/core/theme/app_colors.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 
 class ExpensesChartSection extends GetView<HomeController> {
   const ExpensesChartSection({super.key});
@@ -14,6 +15,7 @@ class ExpensesChartSection extends GetView<HomeController> {
       final gastos = controller.gastosPorCategoria;
       final totalSaidas = controller.totalSaidas;
       final isVisible = controller.isBalanceVisible.value;
+      final isLoading = controller.isMonthDataLoading.value;
 
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -29,7 +31,9 @@ class ExpensesChartSection extends GetView<HomeController> {
               color: context.theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                color: context.theme.colorScheme.onSurface.withValues(
+                  alpha: 0.08,
+                ),
               ),
             ),
             child: Column(
@@ -66,7 +70,8 @@ class ExpensesChartSection extends GetView<HomeController> {
                           Text(
                             'Distribuicao das suas saidas no periodo',
                             style: TextStyle(
-                              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                              color: context.theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.4),
                               fontSize: 12,
                             ),
                           ),
@@ -77,21 +82,35 @@ class ExpensesChartSection extends GetView<HomeController> {
                 ),
                 const SizedBox(height: 24),
                 if (isCompact) ...[
-                  Center(child: _buildChart(context, gastos, chartSize)),
+                  Center(
+                    child: isLoading
+                        ? _buildChartSkeleton(context, chartSize)
+                        : _buildChart(context, gastos, chartSize),
+                  ),
                   const SizedBox(height: 20),
-                  _buildLegend(context, gastos),
+                  isLoading
+                      ? _buildLegendSkeleton()
+                      : _buildLegend(context, gastos),
                 ] else ...[
                   Row(
                     children: [
-                      _buildChart(context, gastos, chartSize),
+                      isLoading
+                          ? _buildChartSkeleton(context, chartSize)
+                          : _buildChart(context, gastos, chartSize),
                       const SizedBox(width: 24),
-                      Expanded(child: _buildLegend(context, gastos)),
+                      Expanded(
+                        child: isLoading
+                            ? _buildLegendSkeleton()
+                            : _buildLegend(context, gastos),
+                      ),
                     ],
                   ),
                 ],
                 const SizedBox(height: 20),
                 Divider(
-                  color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                  color: context.theme.colorScheme.onSurface.withValues(
+                    alpha: 0.08,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -100,25 +119,34 @@ class ExpensesChartSection extends GetView<HomeController> {
                     Text(
                       'Total de saidas',
                       style: TextStyle(
-                        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.54),
+                        color: context.theme.colorScheme.onSurface.withValues(
+                          alpha: 0.54,
+                        ),
                         fontSize: 14,
                       ),
                     ),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          isVisible
-                              ? 'R\$ ${totalSaidas.toStringAsFixed(2).replaceAll('.', ',')}'
-                              : 'R\$ ....',
-                          style: const TextStyle(
-                            color: AppColors.rose,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                    if (isLoading)
+                      const FilteredDataLoadingLine(
+                        width: 96,
+                        height: 18,
+                        alignment: Alignment.centerRight,
+                      )
+                    else
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isVisible
+                                ? 'R\$ ${totalSaidas.toStringAsFixed(2).replaceAll('.', ',')}'
+                                : 'R\$ ....',
+                            style: const TextStyle(
+                              color: AppColors.rose,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ],
@@ -153,6 +181,43 @@ class ExpensesChartSection extends GetView<HomeController> {
     );
   }
 
+  Widget _buildChartSkeleton(BuildContext context, double size) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: context.theme.colorScheme.onSurface.withValues(
+                  alpha: 0.12,
+                ),
+                width: 24,
+              ),
+            ),
+          ),
+          const FilteredDataLoadingLine(width: 48, height: 18),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendSkeleton() {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _LegendSkeletonItem(width: 150),
+        _LegendSkeletonItem(width: 120),
+        _LegendSkeletonItem(width: 170),
+      ],
+    );
+  }
+
   Widget _buildLegend(BuildContext context, List<HomeExpenseChartItem> gastos) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,7 +239,9 @@ class ExpensesChartSection extends GetView<HomeController> {
                 child: Text(
                   g.categoryLabel,
                   style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: context.theme.colorScheme.onSurface.withValues(
+                      alpha: 0.7,
+                    ),
                     fontSize: 13,
                   ),
                 ),
@@ -182,7 +249,9 @@ class ExpensesChartSection extends GetView<HomeController> {
               Text(
                 '${g.percentage.toStringAsFixed(0)}%',
                 style: TextStyle(
-                  color: context.theme.colorScheme.onSurface.withValues(alpha: 0.54),
+                  color: context.theme.colorScheme.onSurface.withValues(
+                    alpha: 0.54,
+                  ),
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -191,6 +260,28 @@ class ExpensesChartSection extends GetView<HomeController> {
           ),
         );
       }).toList(),
+    );
+  }
+}
+
+class _LegendSkeletonItem extends StatelessWidget {
+  const _LegendSkeletonItem({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          const FilteredDataLoadingLine(width: 10, height: 10),
+          const SizedBox(width: 8),
+          Expanded(child: FilteredDataLoadingLine(width: width, height: 13)),
+          const SizedBox(width: 12),
+          const FilteredDataLoadingLine(width: 28, height: 13),
+        ],
+      ),
     );
   }
 }

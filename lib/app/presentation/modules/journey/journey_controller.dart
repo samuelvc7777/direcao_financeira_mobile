@@ -63,6 +63,7 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
   });
 
   final isLoading = false.obs;
+  final isPeriodDataLoading = false.obs;
   final isStartingShift = false.obs;
   final isAddingManualShift = false.obs;
   final deletingShiftKey = RxnString();
@@ -928,6 +929,9 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
           (!silent || isLoading.value)) {
         isLoading.value = false;
       }
+      if (generation == _periodRefreshGeneration) {
+        isPeriodDataLoading.value = false;
+      }
     }
 
     if (_isCurrentPeriodRefresh(generation)) {
@@ -937,6 +941,7 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
 
   Future<void> refreshSelectedPeriodData({required bool showErrors}) async {
     final generation = ++_periodRefreshGeneration;
+    isPeriodDataLoading.value = true;
     final params = _buildQueryParams();
     final cacheKey = _statisticsCacheKey(
       filter: selectedFilter.value,
@@ -945,30 +950,37 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
     );
     final cachedStatistics = _statisticsCache[cacheKey];
 
-    if (cachedStatistics != null) {
-      metricsError.value = null;
-      _applyStatistics(cachedStatistics);
-    }
+    try {
+      if (cachedStatistics != null) {
+        metricsError.value = null;
+        _applyStatistics(cachedStatistics);
+      }
 
-    await _loadStatistics(
-      startDateParam: params.startDateParam,
-      endDateParam: params.endDateParam,
-      showErrors: showErrors,
-      generation: generation,
-    );
+      await _loadStatistics(
+        startDateParam: params.startDateParam,
+        endDateParam: params.endDateParam,
+        showErrors: showErrors,
+        generation: generation,
+      );
 
-    if (!_isCurrentPeriodRefresh(generation)) {
-      return;
-    }
+      if (!_isCurrentPeriodRefresh(generation)) {
+        return;
+      }
 
-    unawaited(
-      _refreshPeriodSupportData(
+      await _refreshPeriodSupportData(
         params,
         showErrors: showErrors,
         generation: generation,
-      ),
-    );
-    unawaited(_prefetchAdjacentStatistics());
+      );
+
+      if (_isCurrentPeriodRefresh(generation)) {
+        unawaited(_prefetchAdjacentStatistics());
+      }
+    } finally {
+      if (_isCurrentPeriodRefresh(generation)) {
+        isPeriodDataLoading.value = false;
+      }
+    }
   }
 
   Future<void> startShift() async {

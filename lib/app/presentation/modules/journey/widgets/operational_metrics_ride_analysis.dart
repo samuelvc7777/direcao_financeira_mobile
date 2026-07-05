@@ -332,6 +332,7 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
           final labelSize = (constraints.maxWidth * 0.14).clamp(8.5, 12.0);
           final gapLarge = (constraints.maxHeight * 0.08).clamp(3.0, 8.0);
           final gapSmall = (constraints.maxHeight * 0.04).clamp(2.0, 4.0);
+          final isLoading = controller.isPeriodDataLoading.value;
 
           return MediaQuery(
             data: MediaQuery.of(
@@ -347,21 +348,28 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                   size: iconSize,
                 ),
                 SizedBox(height: gapLarge),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      value,
-                      style: TextStyle(
-                        color: context.theme.colorScheme.onSurface,
-                        fontWeight: FontWeight.bold,
-                        fontSize: valueSize,
+                if (isLoading)
+                  FilteredDataLoadingLine(
+                    width: constraints.maxWidth * 0.62,
+                    height: valueSize,
+                    alignment: Alignment.center,
+                  )
+                else
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        value,
+                        style: TextStyle(
+                          color: context.theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.bold,
+                          fontSize: valueSize,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
                       ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
                     ),
                   ),
-                ),
                 SizedBox(height: gapSmall),
                 Flexible(
                   child: FittedBox(

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../widgets/app_loading_indicator.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../journey_controller.dart';
 import 'journey_period_filter_sheet.dart';
 import 'shift_card.dart';
@@ -109,6 +110,8 @@ class ShiftHistorySection extends GetView<JourneyController> {
                         ),
                         Obx(() {
                           final state = controller.historySectionState;
+                          final isLoading =
+                              controller.isPeriodDataLoading.value;
                           return Container(
                             padding: EdgeInsets.symmetric(
                               horizontal: Responsive.hp(
@@ -143,17 +146,23 @@ class ShiftHistorySection extends GetView<JourneyController> {
                                     2.0,
                                   ).clamp(6.0, 10.0),
                                 ),
-                                Text(
-                                  '${state.totalCount} turnos',
-                                  style: TextStyle(
-                                    color: AppColors.royalBlue,
-                                    fontSize: Responsive.sp(
-                                      context,
-                                      12,
-                                    ).clamp(10.0, 14.0),
-                                    fontWeight: FontWeight.bold,
+                                if (isLoading)
+                                  const FilteredDataLoadingLine(
+                                    width: 68,
+                                    height: 12,
+                                  )
+                                else
+                                  Text(
+                                    '${state.totalCount} turnos',
+                                    style: TextStyle(
+                                      color: AppColors.royalBlue,
+                                      fontSize: Responsive.sp(
+                                        context,
+                                        12,
+                                      ).clamp(10.0, 14.0),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           );
@@ -174,6 +183,16 @@ class ShiftHistorySection extends GetView<JourneyController> {
           ),
           Obx(() {
             final state = controller.historySectionState;
+            if (controller.isPeriodDataLoading.value) {
+              return const SliverList(
+                delegate: SliverChildListDelegate.fixed([
+                  _ShiftSkeletonCard(width: 150),
+                  _ShiftSkeletonCard(width: 190),
+                  _ShiftSkeletonCard(width: 130),
+                ]),
+              );
+            }
+
             if (state.isEmpty) {
               return SliverToBoxAdapter(
                 child: _ShiftEmptyState(
@@ -269,6 +288,50 @@ class _ShiftEmptyState extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ShiftSkeletonCard extends StatelessWidget {
+  const _ShiftSkeletonCard({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+
+    return Container(
+      margin: EdgeInsets.symmetric(
+        horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
+        vertical: Responsive.vp(context, 1.0).clamp(6.0, 10.0),
+      ),
+      padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 20.0)),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(
+          Responsive.sp(context, 20).clamp(16.0, 24.0),
+        ),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          const FilteredDataLoadingLine(width: 42, height: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FilteredDataLoadingLine(width: width, height: 15),
+                const SizedBox(height: 8),
+                const FilteredDataLoadingLine(width: 118, height: 12),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const FilteredDataLoadingLine(width: 70, height: 15),
+        ],
       ),
     );
   }

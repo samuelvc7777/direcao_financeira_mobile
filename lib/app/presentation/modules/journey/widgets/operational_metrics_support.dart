@@ -124,6 +124,7 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
         final viagens = summary.totalRides;
         final margem = summary.margin;
         final isPositivo = summary.isPositive;
+        final isLoading = controller.isPeriodDataLoading.value;
         final mainColor = isPositivo ? AppColors.emerald : AppColors.rose;
         final grossColor = AppColors.emerald;
         final grossGradientColors = [
@@ -203,14 +204,21 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                           ),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(
-                          '$viagens corridas',
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(alpha: 0.6),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        child: isLoading
+                            ? const FilteredDataLoadingLine(
+                                width: 58,
+                                height: 10,
+                              )
+                            : Text(
+                                '$viagens corridas',
+                                style: TextStyle(
+                                  color: colorScheme.onSurface.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ],
                   ),
@@ -219,23 +227,28 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: FittedBox(
-                          alignment: Alignment.centerLeft,
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _formatCurrencyPtBr(ganhos),
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: colorScheme.onSurface,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
+                        child: isLoading
+                            ? const FilteredDataLoadingLine(
+                                width: 170,
+                                height: 26,
+                              )
+                            : FittedBox(
+                                alignment: Alignment.centerLeft,
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  _formatCurrencyPtBr(ganhos),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: colorScheme.onSurface,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ),
                       ),
-                      if (ganhos > 0)
+                      if (ganhos > 0 && !isLoading)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6, left: 12),
                           child: Column(
@@ -288,6 +301,7 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                         title: 'Lucro Líquido',
                         value: _formatCurrencyPtBr(lucro),
                         valueColor: mainColor,
+                        isLoading: isLoading,
                       ),
                     ),
                     Container(
@@ -302,6 +316,7 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                         iconColor: AppColors.rose,
                         title: 'Custos Totais',
                         value: _formatCurrencyPtBr(custos),
+                        isLoading: isLoading,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -440,6 +455,7 @@ class _TopSummaryMetric extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.value,
+    required this.isLoading,
     this.valueColor,
   });
 
@@ -447,6 +463,7 @@ class _TopSummaryMetric extends StatelessWidget {
   final Color iconColor;
   final String title;
   final String value;
+  final bool isLoading;
   final Color? valueColor;
 
   @override
@@ -475,18 +492,21 @@ class _TopSummaryMetric extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 3),
-        FittedBox(
-          alignment: Alignment.centerLeft,
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(
-              color: valueColor ?? colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
+        if (isLoading)
+          const FilteredDataLoadingLine(width: 74, height: 13)
+        else
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: valueColor ?? colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -501,13 +521,25 @@ class _PaymentMethodsSectionBody extends StatelessWidget {
 
     return Obx(() {
       final state = controller.paymentMethodsSectionState;
+      final isLoading = controller.isPeriodDataLoading.value;
 
       return AnimatedCrossFade(
         firstChild: const SizedBox.shrink(),
         secondChild: Column(
           children: [
             const SizedBox(height: 10),
-            if (state.items.isEmpty)
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  children: [
+                    _PaymentMethodSkeletonCard(width: 120),
+                    SizedBox(height: 8),
+                    _PaymentMethodSkeletonCard(width: 150),
+                  ],
+                ),
+              )
+            else if (state.items.isEmpty)
               const _PaymentMethodsEmptyState()
             else
               Padding(
@@ -548,6 +580,45 @@ class _PaymentMethodsSectionBody extends StatelessWidget {
         duration: const Duration(milliseconds: 220),
       );
     });
+  }
+}
+
+class _PaymentMethodSkeletonCard extends StatelessWidget {
+  const _PaymentMethodSkeletonCard({required this.width});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colorScheme.onSurface.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          const FilteredDataLoadingLine(width: 34, height: 34),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FilteredDataLoadingLine(width: width, height: 13),
+                const SizedBox(height: 6),
+                const FilteredDataLoadingLine(width: 72, height: 11),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const FilteredDataLoadingLine(width: 48, height: 26),
+        ],
+      ),
+    );
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../journey_controller.dart';
 
 class DailyStatisticsSection extends GetView<JourneyController> {
@@ -152,17 +153,23 @@ class DailyStatisticsSection extends GetView<JourneyController> {
           ),
           const SizedBox(height: 4),
           Obx(
-            () => Text(
-              value.value,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            () => controller.isPeriodDataLoading.value
+                ? const FilteredDataLoadingLine(
+                    width: 76,
+                    height: 16,
+                    alignment: Alignment.center,
+                  )
+                : Text(
+                    value.value,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
           ),
         ],
       ),
