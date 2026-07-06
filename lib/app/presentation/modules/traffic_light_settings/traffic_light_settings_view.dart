@@ -1319,6 +1319,7 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
     String number,
   ) {
     final colorScheme = context.theme.colorScheme;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     return Obx(() {
       final isActive = controller.indicators[name] ?? false;
@@ -1330,7 +1331,7 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
             vertical: Responsive.vp(context, 1),
           ),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
+            color: isDark ? Colors.black : colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
             border: Border.all(
               color: isActive ? AppColors.primary : colorScheme.outlineVariant,
@@ -1562,8 +1563,6 @@ class _ColorBlindToggle extends GetView<TrafficLightSettingsController> {
 class _SaveButton extends GetView<TrafficLightSettingsController> {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-
     return SizedBox(
       width: double.infinity,
       height: Responsive.vp(context, 7),
@@ -1571,13 +1570,13 @@ class _SaveButton extends GetView<TrafficLightSettingsController> {
         onPressed: controller.saveSettings,
         icon: Icon(
           Icons.save_rounded,
-          color: colorScheme.onPrimary,
+          color: Colors.white,
           size: Responsive.sp(context, 20),
         ),
         label: Text(
           'Salvar Configurações',
           style: TextStyle(
-            color: colorScheme.onPrimary,
+            color: Colors.white,
             fontSize: Responsive.sp(context, 16),
             fontWeight: FontWeight.bold,
           ),

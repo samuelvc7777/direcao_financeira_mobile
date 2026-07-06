@@ -167,7 +167,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                                   )
                                 : Icon(
                                     Icons.save_rounded,
-                                    color: context.theme.colorScheme.onPrimary,
+                                    color: Colors.white,
                                     size: Responsive.sp(context, 20),
                                   ),
                             label: Text(
@@ -175,7 +175,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                                   ? 'Salvando...'
                                   : 'Salvar configurações',
                               style: TextStyle(
-                                color: context.theme.colorScheme.onPrimary,
+                                color: Colors.white,
                                 fontSize: Responsive.sp(context, 16),
                                 fontWeight: FontWeight.bold,
                               ),

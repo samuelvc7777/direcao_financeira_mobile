@@ -51,7 +51,9 @@ class _OperationalMetricsSectionState extends State<OperationalMetricsSection> {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
+                    color: isDark
+                        ? Colors.black
+                        : colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(

@@ -1,5 +1,9 @@
 package com.example.direcao_financeira_mobile
 
+import android.animation.AnimatorSet
+import android.animation.Keyframe
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,12 +37,15 @@ class AppBubbleService : Service() {
     private var windowManager: WindowManager? = null
     private var bubbleView: View? = null
     private var menuView: View? = null
+    private var removeTargetView: TextView? = null
     private var trafficLightActionView: TextView? = null
     private var trafficLightIconView: TextView? = null
     private var recordingActionView: TextView? = null
     private var recordingIconView: TextView? = null
     private var bubbleLayoutParams: WindowManager.LayoutParams? = null
     private var menuLayoutParams: WindowManager.LayoutParams? = null
+    private var removeTargetLayoutParams: WindowManager.LayoutParams? = null
+    private var isBubbleOverRemoveTarget = false
     private var hiddenForRideOffer = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -76,6 +83,7 @@ class AppBubbleService : Service() {
     }
 
     override fun onDestroy() {
+        removeRemoveTarget()
         removeMenu()
         removeBubble()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -143,6 +151,7 @@ class AppBubbleService : Service() {
                             initialTouchX = event.rawX
                             initialTouchY = event.rawY
                             wasDragged = false
+                            isBubbleOverRemoveTarget = false
                             return true
                         }
 
@@ -151,19 +160,32 @@ class AppBubbleService : Service() {
                             val nextY = initialY + (event.rawY - initialTouchY).toInt()
                             if (abs(nextX - initialX) > 6 || abs(nextY - initialY) > 6) {
                                 wasDragged = true
+                                removeMenu()
+                                showRemoveTarget()
                             }
                             layoutParams.x = nextX
                             layoutParams.y = nextY
                             windowManager?.updateViewLayout(view, layoutParams)
+                            updateRemoveTargetState(event.rawX, event.rawY)
                             return true
                         }
 
                         MotionEvent.ACTION_UP -> {
-                            if (!wasDragged) {
+                            val shouldRemove =
+                                wasDragged && isTouchInsideRemoveTarget(event.rawX, event.rawY)
+                            removeRemoveTarget()
+                            if (shouldRemove) {
+                                disableBubbleFromRemoveTarget()
+                            } else if (!wasDragged) {
                                 toggleMenu()
                             } else {
                                 updateMenuPosition()
                             }
+                            return true
+                        }
+
+                        MotionEvent.ACTION_CANCEL -> {
+                            removeRemoveTarget()
                             return true
                         }
                     }
@@ -178,9 +200,103 @@ class AppBubbleService : Service() {
         windowManager?.addView(iconView, params)
     }
 
+    private fun showRemoveTarget() {
+        if (removeTargetView != null) {
+            return
+        }
+
+        val targetWidth = 176.dp
+        val targetHeight = 56.dp
+        val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+
+        val targetView =
+            TextView(this).apply {
+                text = "Remover"
+                gravity = Gravity.CENTER
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(0xFFFFFFFF.toInt())
+                background = createRemoveTargetBackground(isActive = false)
+                alpha = 0f
+                translationY = 12.dp.toFloat()
+                elevation = 24.dp.toFloat()
+            }
+
+        val params =
+            WindowManager.LayoutParams(
+                targetWidth,
+                targetHeight,
+                resolveOverlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = ((screenWidth - targetWidth) / 2).coerceAtLeast(0)
+                y = (screenHeight - targetHeight - 72.dp).coerceAtLeast(0)
+            }
+
+        removeTargetView = targetView
+        removeTargetLayoutParams = params
+        windowManager?.addView(targetView, params)
+        targetView.animate().alpha(1f).translationY(0f).setDuration(140L).start()
+    }
+
+    private fun updateRemoveTargetState(rawX: Float, rawY: Float) {
+        val targetView = removeTargetView ?: return
+        val isActive = isTouchInsideRemoveTarget(rawX, rawY)
+        if (isActive == isBubbleOverRemoveTarget) {
+            return
+        }
+
+        isBubbleOverRemoveTarget = isActive
+        targetView.background = createRemoveTargetBackground(isActive)
+        targetView.animate()
+            .scaleX(if (isActive) 1.08f else 1f)
+            .scaleY(if (isActive) 1.08f else 1f)
+            .setDuration(120L)
+            .start()
+    }
+
+    private fun isTouchInsideRemoveTarget(rawX: Float, rawY: Float): Boolean {
+        val params = removeTargetLayoutParams ?: return false
+        val width = params.width.takeIf { it > 0 } ?: return false
+        val height = params.height.takeIf { it > 0 } ?: return false
+
+        return rawX >= params.x &&
+            rawX <= params.x + width &&
+            rawY >= params.y &&
+            rawY <= params.y + height
+    }
+
+    private fun createRemoveTargetBackground(isActive: Boolean): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 999.dp.toFloat()
+            setColor(if (isActive) 0xFFE05A5A.toInt() else 0xE6142032.toInt())
+            setStroke(1.dp, if (isActive) 0xFFFFFFFF.toInt() else 0x33FFFFFF)
+        }
+    }
+
+    private fun removeRemoveTarget() {
+        removeTargetView?.let { view ->
+            runCatching {
+                windowManager?.removeView(view)
+            }
+        }
+        removeTargetView = null
+        removeTargetLayoutParams = null
+        isBubbleOverRemoveTarget = false
+    }
+
+    private fun disableBubbleFromRemoveTarget() {
+        setBubbleEnabled(this, false)
+        stopSelf()
+    }
+
     private fun toggleMenu() {
         if (menuView == null) {
-            moveBubbleToMenuAnchor()
             showMenu()
             return
         }
@@ -278,6 +394,63 @@ class AppBubbleService : Service() {
         menuLayoutParams = params
         windowManager?.addView(menuContainer, params)
         updateMenuPosition()
+        playMenuOpenPingPong(menuContainer)
+    }
+
+    private fun playMenuOpenPingPong(view: View) {
+        val animatorScale =
+            runCatching {
+                Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE)
+            }.getOrDefault(1f)
+        if (animatorScale == 0f) {
+            view.alpha = 1f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            view.translationX = 0f
+            return
+        }
+
+        view.alpha = 0f
+        view.scaleX = 0.94f
+        view.scaleY = 0.94f
+        view.translationX = (-14).dp.toFloat()
+        view.pivotX = 0f
+        view.pivotY = 0f
+
+        val translationX =
+            PropertyValuesHolder.ofKeyframe(
+                View.TRANSLATION_X,
+                Keyframe.ofFloat(0f, (-14).dp.toFloat()),
+                Keyframe.ofFloat(0.42f, 8.dp.toFloat()),
+                Keyframe.ofFloat(0.72f, (-3).dp.toFloat()),
+                Keyframe.ofFloat(1f, 0f),
+            )
+        val scaleX =
+            PropertyValuesHolder.ofKeyframe(
+                View.SCALE_X,
+                Keyframe.ofFloat(0f, 0.94f),
+                Keyframe.ofFloat(0.42f, 1.04f),
+                Keyframe.ofFloat(0.72f, 0.98f),
+                Keyframe.ofFloat(1f, 1f),
+            )
+        val scaleY =
+            PropertyValuesHolder.ofKeyframe(
+                View.SCALE_Y,
+                Keyframe.ofFloat(0f, 0.94f),
+                Keyframe.ofFloat(0.42f, 1.04f),
+                Keyframe.ofFloat(0.72f, 0.98f),
+                Keyframe.ofFloat(1f, 1f),
+            )
+
+        AnimatorSet()
+            .apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(view, View.ALPHA, 0f, 1f).setDuration(120L),
+                    ObjectAnimator.ofPropertyValuesHolder(view, translationX, scaleX, scaleY)
+                        .setDuration((320L * animatorScale).toLong().coerceAtLeast(160L)),
+                )
+                start()
+            }
     }
 
     private fun createMenuActionRow(
@@ -406,29 +579,46 @@ class AppBubbleService : Service() {
             }
     }
 
-    private fun moveBubbleToMenuAnchor() {
-        val view = bubbleView ?: return
-        val params = bubbleLayoutParams ?: return
-        val screenHeight = resources.displayMetrics.heightPixels
-        val bubbleSize = params.height.takeIf { it > 0 } ?: 55.dp
-
-        params.x = 12.dp
-        params.y = params.y.coerceIn(48.dp, screenHeight - bubbleSize - 48.dp)
-        windowManager?.updateViewLayout(view, params)
-    }
-
     private fun updateMenuPosition() {
         val view = menuView ?: return
         val params = menuLayoutParams ?: return
         val bubbleParams = bubbleLayoutParams ?: return
+        val bubbleSize = bubbleView?.width?.takeIf { it > 0 } ?: 55.dp
+        val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+        val fixedGap = 18.dp
+        val screenMargin = 12.dp
+        val minimumMenuWidth = 210.dp
 
         view.measure(
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
 
-        params.x = bubbleParams.x + (bubbleView?.width ?: 55.dp) + 16.dp
-        params.y = bubbleParams.y
+        val menuWidth = view.measuredWidth.takeIf { it > 0 } ?: 220.dp
+        val menuHeight = view.measuredHeight.takeIf { it > 0 } ?: 260.dp
+        val rightSideX = bubbleParams.x + bubbleSize + fixedGap
+        val bubbleCenterX = bubbleParams.x + (bubbleSize / 2)
+        val isNearRightSide = bubbleCenterX > screenWidth * 0.62f
+        val doesNotFitRight = rightSideX + menuWidth > screenWidth - screenMargin
+        val shouldOpenLeft = isNearRightSide && doesNotFitRight
+        val availableWidth = if (shouldOpenLeft) {
+            (bubbleParams.x - fixedGap - screenMargin).coerceAtLeast(minimumMenuWidth)
+        } else {
+            (screenWidth - rightSideX - screenMargin).coerceAtLeast(minimumMenuWidth)
+        }
+        val resolvedMenuWidth = menuWidth.coerceAtMost(availableWidth)
+        val nextX = if (shouldOpenLeft) {
+            (bubbleParams.x - resolvedMenuWidth - fixedGap).coerceAtLeast(screenMargin)
+        } else {
+            rightSideX.coerceAtMost(screenWidth - resolvedMenuWidth - screenMargin)
+        }
+        val nextY =
+            bubbleParams.y.coerceIn(screenMargin, screenHeight - menuHeight - screenMargin)
+
+        params.width = resolvedMenuWidth
+        params.x = nextX
+        params.y = nextY
         windowManager?.updateViewLayout(view, params)
     }
 
@@ -447,6 +637,7 @@ class AppBubbleService : Service() {
     }
 
     private fun removeBubble() {
+        removeRemoveTarget()
         bubbleView?.let { view ->
             runCatching {
                 windowManager?.removeView(view)

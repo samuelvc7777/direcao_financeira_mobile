@@ -233,9 +233,14 @@ class RidesListSection extends GetView<JourneyController> {
                       decoration: BoxDecoration(
                         color: isDark
                             ? Colors.black.withValues(alpha: 0.2)
-                            : colorScheme.onSurface.withValues(alpha: 0.05),
+                            : AppColors.royalBlue.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(
                           Responsive.sp(context, 16).clamp(12.0, 20.0),
+                        ),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.04)
+                              : AppColors.royalBlue.withValues(alpha: 0.10),
                         ),
                       ),
                       child: Obx(() {
@@ -430,6 +435,9 @@ class RidesListSection extends GetView<JourneyController> {
     bool isSelected,
     Color selectedColor,
   ) {
+    final isDark = context.theme.brightness == Brightness.dark;
+    final colorScheme = context.theme.colorScheme;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => controller.changeRideStatusFilter(title),
@@ -439,11 +447,20 @@ class RidesListSection extends GetView<JourneyController> {
           ),
           decoration: BoxDecoration(
             color: isSelected
-                ? selectedColor.withValues(alpha: 0.2)
+                ? selectedColor.withValues(alpha: isDark ? 0.2 : 0.92)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(
               Responsive.sp(context, 12).clamp(10.0, 14.0),
             ),
+            boxShadow: isSelected && !isDark
+                ? [
+                    BoxShadow(
+                      color: selectedColor.withValues(alpha: 0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             children: [
@@ -452,9 +469,7 @@ class RidesListSection extends GetView<JourneyController> {
                 size: Responsive.sp(context, 20).clamp(18.0, 22.0),
                 color: isSelected
                     ? Colors.white
-                    : context.theme.colorScheme.onSurface.withValues(
-                        alpha: 0.54,
-                      ),
+                    : colorScheme.onSurface.withValues(alpha: 0.58),
               ),
               SizedBox(height: Responsive.vp(context, 0.5).clamp(2.0, 6.0)),
               Text(
@@ -462,9 +477,7 @@ class RidesListSection extends GetView<JourneyController> {
                 style: TextStyle(
                   color: isSelected
                       ? Colors.white
-                      : context.theme.colorScheme.onSurface.withValues(
-                          alpha: 0.54,
-                        ),
+                      : colorScheme.onSurface.withValues(alpha: 0.58),
                   fontSize: Responsive.sp(context, 10).clamp(8.0, 12.0),
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
