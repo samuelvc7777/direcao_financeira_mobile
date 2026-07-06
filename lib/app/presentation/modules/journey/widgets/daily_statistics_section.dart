@@ -75,42 +75,48 @@ class DailyStatisticsSection extends GetView<JourneyController> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            child: GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.3,
+            child: Column(
               children: [
-                _buildStatCard(
-                  context,
-                  icon: Icons.work_outline_rounded,
-                  title: 'Total de Turnos',
-                  value: controller.totalShifts,
-                  color: AppColors.royalBlue,
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.3,
+                  children: [
+                    _buildStatCard(
+                      context,
+                      icon: Icons.work_outline_rounded,
+                      title: 'Total de Turnos',
+                      value: controller.totalShifts,
+                      color: AppColors.royalBlue,
+                    ),
+                    _buildStatCard(
+                      context,
+                      icon: Icons.schedule_rounded,
+                      title: 'Tempo Total',
+                      value: controller.totalTime,
+                      color: AppColors.emerald,
+                    ),
+                    _buildStatCard(
+                      context,
+                      icon: Icons.update_rounded,
+                      title: 'Tempo Médio',
+                      value: controller.averageTime,
+                      color: AppColors.amber,
+                    ),
+                    _buildStatCard(
+                      context,
+                      icon: Icons.route_rounded,
+                      title: 'Km Rodados',
+                      value: controller.drivenKm,
+                      color: AppColors.electricCyan,
+                    ),
+                  ],
                 ),
-                _buildStatCard(
-                  context,
-                  icon: Icons.schedule_rounded,
-                  title: 'Tempo Total',
-                  value: controller.totalTime,
-                  color: AppColors.emerald,
-                ),
-                _buildStatCard(
-                  context,
-                  icon: Icons.update_rounded,
-                  title: 'Tempo Médio',
-                  value: controller.averageTime,
-                  color: AppColors.amber,
-                ),
-                _buildStatCard(
-                  context,
-                  icon: Icons.route_rounded,
-                  title: 'Km Rodados',
-                  value: controller.drivenKm,
-                  color: AppColors.electricCyan,
-                ),
+                const SizedBox(height: 12),
+                _buildFuelEstimateCard(context),
               ],
             ),
           ),
@@ -173,6 +179,79 @@ class DailyStatisticsSection extends GetView<JourneyController> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFuelEstimateCard(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: isDark ? Colors.black : colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.rose.withValues(alpha: 0.24),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Obx(() {
+        final settings = controller.costsGainsSettings.value;
+        final hasConfig = settings != null && settings.kmPerLiter > 0;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.rose.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.local_gas_station_rounded,
+                    color: AppColors.rose,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Estimativa de combustível gasto',
+                    style: context.textTheme.titleSmall?.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            controller.isPeriodDataLoading.value
+                ? const FilteredDataLoadingLine(
+                    width: 110,
+                    height: 22,
+                    alignment: Alignment.centerLeft,
+                  )
+                : Text(
+                    hasConfig
+                        ? controller.formatCurrency(
+                            controller.operationalFuelCostsCents,
+                          )
+                        : '--',
+                    style: context.textTheme.headlineSmall?.copyWith(
+                      color: AppColors.rose,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+          ],
+        );
+      }),
     );
   }
 }
