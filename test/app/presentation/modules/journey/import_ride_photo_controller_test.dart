@@ -1,16 +1,14 @@
 import 'package:dartz/dartz.dart';
 import 'package:direcao_financeira_mobile/app/core/errors/failures.dart';
-import 'package:direcao_financeira_mobile/app/data/services/address_autocomplete_service.dart';
-import 'package:direcao_financeira_mobile/app/data/services/ride_route_estimator.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/detected_ride_draft_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/paged_result_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/ride_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/ride_import_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/repositories/i_ride_repository.dart';
-import 'package:direcao_financeira_mobile/app/domain/services/auto_ride_screenshot_parser.dart';
 import 'package:direcao_financeira_mobile/app/domain/usecases/create_detected_ride_usecase.dart';
 import 'package:direcao_financeira_mobile/app/domain/usecases/get_rides_usecase.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/journey/import_ride_photo_controller.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/journey/import_ride_photo_view.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/journey/widgets/ride_details_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,59 +17,107 @@ import 'package:get/get.dart';
 void main() {
   tearDown(Get.reset);
 
-  testWidgets(
-    'salva corrida importada no horario lido do print e fecha a tela',
-    (tester) async {
-      final repository = _FakeRideRepository();
-      final controller = ImportRidePhotoController(
+  testWidgets('exibe as medidas e a ação de salvar em uma tela compacta', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _FakeRideRepository();
+    Get.put(
+      ImportRidePhotoController(
         createFinishedRideUseCase: CreateFinishedRideUseCase(repository),
         updateFinishedRideUseCase: UpdateFinishedRideUseCase(repository),
         getRidesUseCase: GetRidesUseCase(repository),
-        parser: const AutoRideScreenshotParser(),
-        addressAutocompleteService: AddressAutocompleteService(),
-        routeEstimator: _FakeRideRouteEstimator(),
-      );
+      ),
+    );
 
-      await tester.pumpWidget(
-        GetMaterialApp(
-          initialRoute: '/',
-          getPages: [
-            GetPage(name: '/', page: () => const SizedBox.shrink()),
-            GetPage(name: '/import', page: () => const SizedBox.shrink()),
-          ],
-        ),
-      );
-      Get.toNamed('/import');
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(const GetMaterialApp(home: ImportRidePhotoView()));
+    await tester.pumpAndSettle();
 
-      controller.parsedDateTime.value = DateTime(2026, 5, 12, 19);
-      controller.amountController.text = 'R\$ 17,51';
-      controller.passengerController.text = 'Carolina';
-      controller.passengerRatingController.text = '5,0';
-      controller.originController.text = 'Rua A, 123';
-      controller.destinationController.text = 'Rua B, 456';
-      controller.distanceKmController.text = '8,5';
-      controller.durationMinutesController.text = '19';
-      controller.selectedPaymentOption.value = RidePaymentOption.pix;
+    expect(find.text('Escolher na galeria'), findsOneWidget);
+    expect(find.text('Medidas da corrida'), findsOneWidget);
+    expect(find.text('SALVAR CORRIDA'), findsOneWidget);
 
-      await controller.saveRide();
-      await tester.pumpAndSettle();
+    final pageScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Uber').hitTestable(),
+      160,
+      scrollable: pageScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uber'));
+    await tester.pumpAndSettle();
+    final controller = Get.find<ImportRidePhotoController>();
+    expect(controller.selectedPlatform.value, 'Uber');
 
-      expect(
-        repository.lastFinishedRide?.detectedAt,
-        DateTime(2026, 5, 12, 19),
-      );
-      expect(repository.lastFinishedRide?.paymentMethod, 'PIX');
-      expect(repository.lastFinishedRide?.passengerRating, 5.0);
-      expect(repository.lastFinishedRide?.totalKm, 9.5);
-      expect(repository.lastFinishedRide?.totalTimeSeconds, 24 * 60);
-      expect(repository.lastFinishedRide?.gainPerKmCents, 184);
-      expect(repository.lastFinishedRide?.gainPerHourCents, 4378);
-      expect(Get.currentRoute, '/');
+    await tester.scrollUntilVisible(
+      find.text('Voucher').hitTestable(),
+      160,
+      scrollable: pageScroll,
+    );
+    await tester.pumpAndSettle();
+    final card = tester.getCenter(find.text('Cartão'));
+    final cash = tester.getCenter(find.text('Dinheiro'));
+    final pix = tester.getCenter(find.text('Pix'));
+    final voucher = tester.getCenter(find.text('Voucher'));
+    expect(card.dy, cash.dy);
+    expect(pix.dy, voucher.dy);
+    expect(card.dy, lessThan(pix.dy));
+    expect(card.dx, lessThan(cash.dx));
+    expect(pix.dx, lessThan(voucher.dx));
 
-      controller.onClose();
-    },
-  );
+    await tester.tap(find.text('Voucher'));
+    await tester.pumpAndSettle();
+    expect(controller.selectedPaymentOption.value, RidePaymentOption.voucher);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('salva corrida sem endereços, com as medidas conferidas', (
+    tester,
+  ) async {
+    final repository = _FakeRideRepository();
+    final controller = ImportRidePhotoController(
+      createFinishedRideUseCase: CreateFinishedRideUseCase(repository),
+      updateFinishedRideUseCase: UpdateFinishedRideUseCase(repository),
+      getRidesUseCase: GetRidesUseCase(repository),
+    );
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        initialRoute: '/',
+        getPages: [
+          GetPage(name: '/', page: () => const SizedBox.shrink()),
+          GetPage(name: '/import', page: () => const SizedBox.shrink()),
+        ],
+      ),
+    );
+    Get.toNamed('/import');
+    await tester.pumpAndSettle();
+
+    controller.parsedDateTime.value = DateTime(2026, 5, 12, 19);
+    controller.amountController.text = 'R\$ 17,51';
+    controller.passengerController.text = 'Carolina';
+    controller.passengerRatingController.text = '5,0';
+    controller.distanceKmController.text = '8,5';
+    controller.durationMinutesController.text = '19';
+    controller.selectedPaymentOption.value = RidePaymentOption.pix;
+
+    await controller.saveRide();
+    await tester.pumpAndSettle();
+
+    expect(repository.lastFinishedRide?.detectedAt, DateTime(2026, 5, 12, 19));
+    expect(repository.lastFinishedRide?.originAddress, isNull);
+    expect(repository.lastFinishedRide?.destinationAddress, isNull);
+    expect(repository.lastFinishedRide?.paymentMethod, 'PIX');
+    expect(repository.lastFinishedRide?.passengerRating, 5.0);
+    expect(repository.lastFinishedRide?.totalKm, 8.5);
+    expect(repository.lastFinishedRide?.totalTimeSeconds, 19 * 60);
+    expect(repository.lastFinishedRide?.gainPerKmCents, 206);
+    expect(repository.lastFinishedRide?.gainPerHourCents, 5529);
+    expect(Get.currentRoute, '/');
+
+    controller.onClose();
+  });
 
   testWidgets('atualiza corrida selecionada ao salvar dados importados', (
     tester,
@@ -81,9 +127,6 @@ void main() {
       createFinishedRideUseCase: CreateFinishedRideUseCase(repository),
       updateFinishedRideUseCase: UpdateFinishedRideUseCase(repository),
       getRidesUseCase: GetRidesUseCase(repository),
-      parser: const AutoRideScreenshotParser(),
-      addressAutocompleteService: AddressAutocompleteService(),
-      routeEstimator: _FakeRideRouteEstimator(),
     );
 
     await tester.pumpWidget(
@@ -121,8 +164,6 @@ void main() {
     controller.parsedDateTime.value = DateTime(2026, 5, 12, 20);
     controller.amountController.text = 'R\$ 25,00';
     controller.passengerController.text = 'Cliente novo';
-    controller.originController.text = 'Origem nova';
-    controller.destinationController.text = 'Destino novo';
     controller.distanceKmController.text = '10';
     controller.durationMinutesController.text = '25';
     controller.pickupDistanceKmController.text = '0';
@@ -136,22 +177,19 @@ void main() {
     expect(repository.lastUpdatedRideId, 42);
     expect(repository.lastUpdatedRide?.detectedAt, DateTime(2026, 5, 12, 20));
     expect(repository.lastUpdatedRide?.grossValueCents, 2500);
-    expect(repository.lastUpdatedRide?.originAddress, 'Origem nova');
+    expect(repository.lastUpdatedRide?.originAddress, 'Origem antiga');
     expect(Get.currentRoute, '/');
 
     controller.onClose();
   });
 }
 
-class _FakeRideRouteEstimator extends RideRouteEstimator {
-  @override
-  Future<RideRouteEstimate?> estimate({
-    required String originAddress,
-    required String destinationAddress,
-  }) async => null;
-}
-
 class _FakeRideRepository implements IRideRepository {
+  @override
+  Future<Either<Failure, Unit>> updateRideDetails({
+    required RideEntity ride,
+  }) async => throw UnimplementedError();
+
   DetectedRideDraftEntity? lastFinishedRide;
   DetectedRideDraftEntity? lastUpdatedRide;
   int? lastUpdatedRideId;

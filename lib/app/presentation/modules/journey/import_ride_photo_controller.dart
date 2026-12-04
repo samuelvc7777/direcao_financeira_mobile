@@ -7,13 +7,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../data/services/address_autocomplete_service.dart';
-import '../../../data/services/ride_route_estimator.dart';
 import '../../../domain/entities/detected_ride_draft_entity.dart';
 import '../../../domain/entities/ride_entity.dart';
-import '../../../domain/entities/ride_screenshot_import_entity.dart';
-import '../../../domain/services/auto_ride_screenshot_parser.dart';
-import '../../../domain/services/movesj_history_screenshot_parser.dart';
+import '../../../domain/services/ride_screenshot_metrics_parser.dart';
 import '../../../domain/usecases/create_detected_ride_usecase.dart';
 import '../../../domain/usecases/get_rides_usecase.dart';
 import 'widgets/ride_details_models.dart';
@@ -23,43 +19,34 @@ class ImportRidePhotoController extends GetxController {
     required this.createFinishedRideUseCase,
     required this.updateFinishedRideUseCase,
     required this.getRidesUseCase,
-    required this.parser,
-    required this.addressAutocompleteService,
-    required this.routeEstimator,
     ImagePicker? imagePicker,
   }) : _imagePicker = imagePicker ?? ImagePicker();
 
   final CreateFinishedRideUseCase createFinishedRideUseCase;
   final UpdateFinishedRideUseCase updateFinishedRideUseCase;
   final GetRidesUseCase getRidesUseCase;
-  final AutoRideScreenshotParser parser;
-  final AddressAutocompleteService addressAutocompleteService;
-  final RideRouteEstimator routeEstimator;
   final ImagePicker _imagePicker;
 
   final amountController = TextEditingController();
-  final originController = TextEditingController();
-  final destinationController = TextEditingController();
   final distanceKmController = TextEditingController();
   final durationMinutesController = TextEditingController();
-  final pickupDistanceKmController = TextEditingController(text: '1,0');
-  final pickupDurationMinutesController = TextEditingController(text: '5');
+  final pickupDistanceKmController = TextEditingController();
+  final pickupDurationMinutesController = TextEditingController();
   final passengerController = TextEditingController();
   final passengerRatingController = TextEditingController();
 
+  static const platforms = ['Uber', '99', 'MoveSJ', 'MeLevaSJ'];
+  final selectedPlatform = 'MoveSJ'.obs;
+  final readingStatus = RxnString();
   final selectedImagePath = RxnString();
   final selectedPaymentOption = Rxn<RidePaymentOption>();
   final totalsRevision = 0.obs;
-  final recognizedText = ''.obs;
-  final parsedRide = Rxn<RideScreenshotImportEntity>();
   final parsedDateTime = Rxn<DateTime>();
   final selectedRide = Rxn<RideEntity>();
   final availableRides = <RideEntity>[].obs;
   final isReadingImage = false.obs;
-  final isEstimatingRoute = false.obs;
   final isLoadingRides = false.obs;
   final isSaving = false.obs;
-  final routeProviderLabel = ''.obs;
 
   File? get selectedImageFile {
     final path = selectedImagePath.value;
@@ -69,7 +56,7 @@ class ImportRidePhotoController extends GetxController {
   String get parsedDateTimeLabel {
     final value = parsedDateTime.value;
     if (value == null) {
-      return 'Data/hora nao encontrada';
+      return 'Data e hora do lançamento';
     }
 
     String two(int number) => number.toString().padLeft(2, '0');
@@ -130,7 +117,6 @@ class ImportRidePhotoController extends GetxController {
     }
 
     selectedImagePath.value = image.path;
-    selectedPaymentOption.value = null;
     await readSelectedImage();
   }
 
@@ -192,66 +178,31 @@ class ImportRidePhotoController extends GetxController {
     }
 
     isReadingImage.value = true;
+    readingStatus.value = null;
+    _clearMetrics();
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
       final result = await recognizer.processImage(
         InputImage.fromFilePath(imagePath),
       );
 
-      recognizedText.value = result.text;
-      final parsed = parser.parsePositioned(_extractOcrLines(result));
-      parsedRide.value = parsed;
-      _applyParsedRide(parsed);
-      await estimateRoute();
+      final metrics = parseRideScreenshotMetrics(result.text);
+      distanceKmController.text = _formatDistance(metrics.rideKm);
+      durationMinutesController.text = metrics.rideMinutes?.toString() ?? '';
+      pickupDistanceKmController.text = _formatDistance(metrics.pickupKm);
+      pickupDurationMinutesController.text =
+          metrics.pickupMinutes?.toString() ?? '';
+      readingStatus.value =
+          metrics.rideKm != null && metrics.rideMinutes != null
+          ? 'Distância e duração encontradas. Confira os valores.'
+          : 'Preencha as medidas que ficaram em branco.';
     } catch (_) {
-      _showWarning('Nao foi possivel ler esse print. Tente outra imagem.');
+      readingStatus.value =
+          'Leitura indisponível. Digite os valores ou troque o print.';
     } finally {
       await recognizer.close();
       isReadingImage.value = false;
     }
-  }
-
-  Future<void> estimateRoute() async {
-    final origin = originController.text.trim();
-    final destination = destinationController.text.trim();
-    if (origin.isEmpty || destination.isEmpty) {
-      return;
-    }
-
-    isEstimatingRoute.value = true;
-    routeProviderLabel.value = 'Calculando rota...';
-    try {
-      final estimate = await routeEstimator.estimate(
-        originAddress: origin,
-        destinationAddress: destination,
-      );
-      if (estimate == null) {
-        _showWarning(
-          'Nao consegui calcular a rota. Confira os enderecos e preencha km/min manualmente.',
-        );
-        return;
-      }
-
-      distanceKmController.text = estimate.distanceKm
-          .toStringAsFixed(1)
-          .replaceAll('.', ',');
-      durationMinutesController.text = estimate.durationMinutes.toString();
-      routeProviderLabel.value = 'Rota calculada por ${estimate.provider}';
-    } catch (_) {
-      _showWarning(
-        'Nao consegui calcular a rota agora. Confira os enderecos e preencha km/min manualmente.',
-      );
-    } finally {
-      isEstimatingRoute.value = false;
-      if (distanceKmController.text.trim().isEmpty ||
-          durationMinutesController.text.trim().isEmpty) {
-        routeProviderLabel.value = '';
-      }
-    }
-  }
-
-  Future<List<AddressSuggestion>> searchAddressSuggestions(String input) {
-    return addressAutocompleteService.search(input);
   }
 
   Future<void> saveRide() async {
@@ -279,8 +230,9 @@ class ImportRidePhotoController extends GetxController {
 
     isSaving.value = true;
     try {
+      final existingRide = selectedRide.value;
       final ride = DetectedRideDraftEntity(
-        platformName: parsedRide.value?.platformName ?? 'MoveSJ',
+        platformName: selectedPlatform.value,
         detectedAt: parsedDateTime.value ?? DateTime.now(),
         paymentMethod: selectedPaymentOption.value!.code,
         grossValueCents: grossValueCents,
@@ -299,8 +251,8 @@ class ImportRidePhotoController extends GetxController {
             ? null
             : passengerController.text.trim(),
         passengerRating: _parseOptionalRating(passengerRatingController.text),
-        originAddress: originController.text.trim(),
-        destinationAddress: destinationController.text.trim(),
+        originAddress: existingRide?.origin,
+        destinationAddress: existingRide?.destination,
       );
 
       final selectedRideId = selectedRide.value?.id;
@@ -348,43 +300,19 @@ class ImportRidePhotoController extends GetxController {
     }
   }
 
-  void _applyParsedRide(RideScreenshotImportEntity parsed) {
-    parsedDateTime.value = parsed.detectedAt;
-    selectedPaymentOption.value = _paymentOptionFromParsed(
-      parsed.paymentMethod,
-    );
-    passengerController.text = parsed.passengerName ?? '';
-    passengerRatingController.text = parsed.passengerRating == null
-        ? ''
-        : _formatRating(parsed.passengerRating!);
-    originController.text = parsed.originAddress ?? '';
-    destinationController.text = parsed.destinationAddress ?? '';
-    amountController.text = parsed.grossValueCents == null
-        ? ''
-        : _formatCents(parsed.grossValueCents!);
+  void _clearMetrics() {
+    distanceKmController.clear();
+    durationMinutesController.clear();
+    pickupDistanceKmController.clear();
+    pickupDurationMinutesController.clear();
   }
 
-  RidePaymentOption? _paymentOptionFromParsed(String? paymentMethod) {
-    final normalized = paymentMethod?.toLowerCase().trim() ?? '';
-    if (normalized.isEmpty) {
-      return null;
-    }
-    if (normalized.contains('dinheiro')) {
-      return RidePaymentOption.cash;
-    }
-    if (normalized.contains('pix')) {
-      return RidePaymentOption.pix;
-    }
-    if (normalized.contains('cartao') ||
-        normalized.contains('cartão') ||
-        normalized.contains('card')) {
-      return RidePaymentOption.creditOrDebitCard;
-    }
-    if (normalized.contains('voucher')) {
-      return RidePaymentOption.voucher;
-    }
-    return null;
-  }
+  String _formatDistance(double? value) =>
+      value
+          ?.toString()
+          .replaceFirst(RegExp(r'\.0$'), '')
+          .replaceAll('.', ',') ??
+      '';
 
   void _applyRide(RideEntity ride) {
     parsedDateTime.value = ride.createdAt;
@@ -392,12 +320,9 @@ class ImportRidePhotoController extends GetxController {
         ? ''
         : ride.passenger;
     passengerRatingController.text = '';
-    originController.text = ride.origin == 'Origem nao informada'
-        ? ''
-        : ride.origin;
-    destinationController.text = ride.destination == 'Destino nao informado'
-        ? ''
-        : ride.destination;
+    selectedPlatform.value = ride.appName;
+    selectedImagePath.value = null;
+    readingStatus.value = null;
     amountController.text = ride.grossValueCents <= 0
         ? ''
         : _formatCents(ride.grossValueCents);
@@ -419,21 +344,6 @@ class ImportRidePhotoController extends GetxController {
         }
       }
     }
-    routeProviderLabel.value = '';
-  }
-
-  List<OcrTextLine> _extractOcrLines(RecognizedText result) {
-    return [
-      for (final block in result.blocks)
-        for (final line in block.lines)
-          OcrTextLine(
-            text: line.text,
-            left: line.boundingBox.left,
-            top: line.boundingBox.top,
-            right: line.boundingBox.right,
-            bottom: line.boundingBox.bottom,
-          ),
-    ];
   }
 
   String? _validate({
@@ -448,12 +358,6 @@ class ImportRidePhotoController extends GetxController {
     }
     if (selectedPaymentOption.value == null) {
       return 'Selecione a forma de pagamento.';
-    }
-    if (originController.text.trim().isEmpty) {
-      return 'Confira o endereco de origem.';
-    }
-    if (destinationController.text.trim().isEmpty) {
-      return 'Confira o endereco de destino.';
     }
     if (rideKm <= 0) {
       return 'Informe a distancia da corrida em km.';
@@ -502,10 +406,6 @@ class ImportRidePhotoController extends GetxController {
     return value;
   }
 
-  String _formatRating(double value) {
-    return value.toStringAsFixed(1).replaceAll('.', ',');
-  }
-
   double _totalKmForSave() {
     return _parseDecimal(distanceKmController.text) +
         _parseDecimal(pickupDistanceKmController.text);
@@ -551,8 +451,6 @@ class ImportRidePhotoController extends GetxController {
   @override
   void onClose() {
     amountController.dispose();
-    originController.dispose();
-    destinationController.dispose();
     distanceKmController.dispose();
     durationMinutesController.dispose();
     pickupDistanceKmController.dispose();

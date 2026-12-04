@@ -6,11 +6,9 @@ import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../domain/entities/ride_entity.dart';
-import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_text_field.dart';
 import 'import_ride_photo_controller.dart';
-import 'widgets/address_autocomplete_field.dart';
 import 'widgets/ride_details_models.dart';
 
 class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
@@ -18,400 +16,303 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.surface,
       appBar: const CustomAppBar(
         title: 'Importar print',
-        subtitle: 'Uber, 99, MoveSJ e Me Leva SJ',
-        leadingIcon: Icons.photo_camera_back_rounded,
+        subtitle: 'Distância e duração da corrida',
+        leadingIcon: Icons.document_scanner_outlined,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            Responsive.hp(context, 4.5).clamp(16.0, 24.0),
-            12,
-            Responsive.hp(context, 4.5).clamp(16.0, 24.0),
-            28,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SectionCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppColors.amber.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.image_search_rounded,
-                                color: AppColors.amber,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Print do detalhe da corrida',
-                                    style: TextStyle(
-                                      color: colorScheme.onSurface,
-                                      fontSize: Responsive.sp(
-                                        context,
-                                        17,
-                                      ).clamp(16.0, 19.0),
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Leitura automatica de Uber, 99, MoveSJ e Me Leva SJ com rota calculada pelo Google Maps',
-                                    style: TextStyle(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontSize: Responsive.sp(
-                                        context,
-                                        12,
-                                      ).clamp(11.0, 13.0),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Obx(() {
-                          final imageFile = controller.selectedImageFile;
-                          if (imageFile == null) {
-                            return _ImagePlaceholder(
-                              onTap: controller.pickImage,
-                            );
-                          }
-
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: Image.file(
-                              imageFile,
-                              height: 260,
-                              fit: BoxFit.cover,
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 14),
-                        Obx(() {
-                          final isBusy = controller.isReadingImage.value;
-                          return OutlinedButton.icon(
-                            onPressed: isBusy ? null : controller.pickImage,
-                            icon: isBusy
-                                ? const AppLoadingIndicator(
-                                    size: AppLoadingSize.compact,
-                                    accentColor: AppColors.royalBlue,
-                                    onDark: false,
-                                  )
-                                : const Icon(Icons.upload_file_rounded),
-                            label: Text(
-                              isBusy ? 'LENDO PRINT...' : 'SELECIONAR PRINT',
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 10),
-                        Obx(() {
-                          final isLoading = controller.isLoadingRides.value;
-                          return OutlinedButton.icon(
-                            onPressed: isLoading
-                                ? null
-                                : () => _openRideSelector(context),
-                            icon: isLoading
-                                ? const AppLoadingIndicator(
-                                    size: AppLoadingSize.compact,
-                                    accentColor: AppColors.royalBlue,
-                                    onDark: false,
-                                  )
-                                : const Icon(
-                                    Icons.directions_car_filled_outlined,
-                                  ),
-                            label: Text(
-                              isLoading
-                                  ? 'CARREGANDO CORRIDAS...'
-                                  : 'SELECIONAR CORRIDA',
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 10),
-                        Obx(
-                          () => _SelectedRideSummary(
-                            label: controller.selectedRideLabel,
-                            hasSelection: controller.selectedRide.value != null,
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : Material(
+              color: colors.surface,
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Obx(
+                        () => FilledButton.icon(
+                          onPressed:
+                              controller.isSaving.value ||
+                                  controller.isReadingImage.value
+                              ? null
+                              : controller.saveRide,
+                          icon: const Icon(Icons.check_rounded),
+                          label: Text(controller.saveButtonLabel),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 52),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _SectionCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _SectionTitle(
-                          icon: Icons.fact_check_outlined,
-                          title: 'Dados lidos',
-                          subtitle: 'Revise antes de salvar no historico',
-                        ),
-                        const SizedBox(height: 16),
-                        Obx(
-                          () => _InfoPill(
-                            icon: Icons.schedule_rounded,
-                            label: controller.parsedDateTimeLabel,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        CustomTextField(
-                          controller: controller.amountController,
-                          label: 'Valor da corrida',
-                          hint: 'R\$ 0,00',
-                          icon: Icons.attach_money_rounded,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.next,
-                          inputFormatters: [
-                            CurrencyTextInputFormatter.currency(
-                              locale: 'pt_BR',
-                              symbol: 'R\$',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        CustomTextField(
-                          controller: controller.passengerController,
-                          label: 'Cliente',
-                          hint: 'Nome lido do print',
-                          icon: Icons.person_outline_rounded,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next,
-                        ),
-                        const SizedBox(height: 14),
-                        CustomTextField(
-                          controller: controller.passengerRatingController,
-                          label: 'Nota do passageiro',
-                          hint: 'Ex: 5,0',
-                          icon: Icons.star_outline_rounded,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9,.]'),
-                            ),
-                          ],
-                          textInputAction: TextInputAction.next,
-                        ),
-                        const SizedBox(height: 14),
-                        Obx(
-                          () => _PaymentMethodSelector(
-                            selectedOption:
-                                controller.selectedPaymentOption.value,
-                            onSelected: (option) =>
-                                controller.selectedPaymentOption.value = option,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        AddressAutocompleteField(
-                          controller: controller.originController,
-                          label: 'Endereco de origem',
-                          hint: 'Origem lida do print',
-                          icon: Icons.my_location_rounded,
-                          searchSuggestions:
-                              controller.searchAddressSuggestions,
-                          textInputAction: TextInputAction.next,
-                        ),
-                        const SizedBox(height: 14),
-                        AddressAutocompleteField(
-                          controller: controller.destinationController,
-                          label: 'Endereco de destino',
-                          hint: 'Destino lido do print',
-                          icon: Icons.location_on_outlined,
-                          searchSuggestions:
-                              controller.searchAddressSuggestions,
-                          textInputAction: TextInputAction.next,
-                        ),
-                        const SizedBox(height: 16),
-                        Obx(() {
-                          final isEstimating =
-                              controller.isEstimatingRoute.value;
-                          final providerLabel =
-                              controller.routeProviderLabel.value;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              TextButton.icon(
-                                onPressed: isEstimating
-                                    ? null
-                                    : controller.estimateRoute,
-                                icon: isEstimating
-                                    ? const AppLoadingIndicator(
-                                        size: AppLoadingSize.compact,
-                                        accentColor: AppColors.royalBlue,
-                                        onDark: false,
-                                      )
-                                    : const Icon(Icons.route_rounded),
-                                label: Text(
-                                  isEstimating
-                                      ? 'Calculando rota...'
-                                      : 'Recalcular km e tempo',
-                                ),
-                              ),
-                              if (providerLabel.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: Text(
-                                    providerLabel,
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      color: colorScheme.onSurfaceVariant,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          );
-                        }),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: CustomTextField(
-                                controller: controller.distanceKmController,
-                                label: 'Distancia (km)',
-                                hint: 'Ex: 12,4',
-                                icon: Icons.straighten_rounded,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[0-9,.]'),
-                                  ),
-                                ],
-                                textInputAction: TextInputAction.next,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: CustomTextField(
-                                controller:
-                                    controller.durationMinutesController,
-                                label: 'Duracao (min)',
-                                hint: 'Ex: 18',
-                                icon: Icons.timer_outlined,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                textInputAction: TextInputAction.done,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: CustomTextField(
-                                controller:
-                                    controller.pickupDistanceKmController,
-                                label: 'Deslocamento (km)',
-                                hint: 'Ex: 1,0',
-                                icon: Icons.near_me_outlined,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[0-9,.]'),
-                                  ),
-                                ],
-                                textInputAction: TextInputAction.next,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: CustomTextField(
-                                controller:
-                                    controller.pickupDurationMinutesController,
-                                label: 'Tempo ate cliente',
-                                hint: 'Ex: 5',
-                                icon: Icons.timer_rounded,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                textInputAction: TextInputAction.done,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Obx(() {
-                          controller.totalsRevision.value;
-                          return _RideTotalsPreview(
-                            totalDistance: controller.totalDistanceLabel,
-                            totalDuration: controller.totalDurationLabel,
-                            gainPerKm: '${controller.gainPerKmLabel}/km',
-                            gainPerHour: '${controller.gainPerHourLabel}/h',
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Obx(() {
-                    final isBusy =
-                        controller.isSaving.value ||
-                        controller.isReadingImage.value ||
-                        controller.isEstimatingRoute.value;
-                    return SizedBox(
-                      height: 56,
-                      child: ElevatedButton.icon(
-                        onPressed: isBusy ? null : controller.saveRide,
-                        icon: controller.isSaving.value
-                            ? const AppLoadingIndicator(
-                                size: AppLoadingSize.compact,
-                                accentColor: Colors.white,
-                                onDark: true,
-                              )
-                            : const Icon(Icons.save_outlined),
-                        label: Text(controller.saveButtonLabel),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: colorScheme.primary,
-                          foregroundColor: colorScheme.onPrimary,
-                          disabledBackgroundColor: colorScheme.primary
-                              .withValues(alpha: 0.45),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          elevation: 0,
                         ),
                       ),
-                    );
-                  }),
-                ],
+                    ),
+                  ),
+                ),
               ),
+            ),
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 632),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                _buildImageCard(context),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _SectionTitle(
+                        icon: Icons.straighten_rounded,
+                        title: 'Medidas da corrida',
+                        subtitle: 'Confira a leitura ou digite os valores.',
+                      ),
+                      const SizedBox(height: 16),
+                      _MeasureFields(
+                        distance: controller.distanceKmController,
+                        duration: controller.durationMinutesController,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Até o embarque · opcional',
+                        style: context.theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      _MeasureFields(
+                        distance: controller.pickupDistanceKmController,
+                        duration: controller.pickupDurationMinutesController,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _SectionTitle(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Dados do lançamento',
+                        subtitle: 'Informe o valor e a forma de pagamento.',
+                      ),
+                      const SizedBox(height: 12),
+                      Obx(
+                        () => _PlatformSelector(
+                          selectedPlatform: controller.selectedPlatform.value,
+                          onSelected: (platform) =>
+                              controller.selectedPlatform.value = platform,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CustomTextField(
+                        controller: controller.amountController,
+                        label: 'Valor da corrida',
+                        hint: r'R$ 0,00',
+                        icon: Icons.attach_money_rounded,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          CurrencyTextInputFormatter.currency(
+                            locale: 'pt_BR',
+                            symbol: r'R$',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Obx(
+                        () => _PaymentMethodSelector(
+                          selectedOption:
+                              controller.selectedPaymentOption.value,
+                          onSelected: (option) =>
+                              controller.selectedPaymentOption.value = option,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 8),
+                        title: const Text('Dados do passageiro'),
+                        children: [
+                          CustomTextField(
+                            controller: controller.passengerController,
+                            label: 'Nome',
+                            hint: 'Opcional',
+                            icon: Icons.person_outline_rounded,
+                            textCapitalization: TextCapitalization.words,
+                          ),
+                          const SizedBox(height: 10),
+                          CustomTextField(
+                            controller: controller.passengerRatingController,
+                            label: 'Nota',
+                            hint: 'Opcional',
+                            icon: Icons.star_outline_rounded,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'[0-9,.]'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Obx(
+                        () => _InfoPill(
+                          icon: Icons.schedule_rounded,
+                          label: controller.parsedDateTimeLabel,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Obx(() {
+                  controller.totalsRevision.value;
+                  return _RideTotalsPreview(
+                    totalDistance: controller.totalDistanceLabel,
+                    totalDuration: controller.totalDurationLabel,
+                    gainPerKm: '${controller.gainPerKmLabel}/km',
+                    gainPerHour: '${controller.gainPerHourLabel}/h',
+                  );
+                }),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildImageCard(BuildContext context) {
+    final colors = context.theme.colorScheme;
+    return _SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Obx(() {
+            final image = controller.selectedImageFile;
+            final isReading = controller.isReadingImage.value;
+            final status = controller.readingStatus.value;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (image == null) ...[
+                        Icon(
+                          Icons.document_scanner_outlined,
+                          color: colors.onPrimaryContainer,
+                          size: 32,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Selecione o print da corrida',
+                          style: context.theme.textTheme.titleLarge?.copyWith(
+                            color: colors.onPrimaryContainer,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Use uma imagem em que os km e os minutos apareçam.',
+                          style: TextStyle(color: colors.onPrimaryContainer),
+                        ),
+                      ] else
+                        Center(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(
+                              image,
+                              height: 156,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'Prévia do print selecionado',
+                              errorBuilder: (_, _, _) =>
+                                  const Icon(Icons.broken_image_outlined),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      FilledButton.tonalIcon(
+                        onPressed: isReading || controller.isSaving.value
+                            ? null
+                            : controller.pickImage,
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: Text(
+                          image == null
+                              ? 'Escolher na galeria'
+                              : 'Trocar print',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (isReading) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(
+                    semanticsLabel: 'Lendo distância e duração',
+                  ),
+                ],
+                if (status != null) ...[
+                  const SizedBox(height: 12),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      status,
+                      style: context.theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ],
+            );
+          }),
+          const SizedBox(height: 8),
+          Obx(() {
+            final selected = controller.selectedRide.value != null;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextButton.icon(
+                  onPressed:
+                      controller.isLoadingRides.value ||
+                          controller.isReadingImage.value ||
+                          controller.isSaving.value
+                      ? null
+                      : () => _openRideSelector(context),
+                  icon: const Icon(Icons.history_rounded),
+                  label: Text(
+                    controller.isLoadingRides.value
+                        ? 'Buscando corridas…'
+                        : selected
+                        ? 'Trocar corrida vinculada'
+                        : 'Vincular a uma corrida existente',
+                  ),
+                ),
+                if (selected)
+                  _SelectedRideSummary(
+                    label: controller.selectedRideLabel,
+                    hasSelection: true,
+                  ),
+              ],
+            );
+          }),
+        ],
       ),
     );
   }
@@ -453,7 +354,7 @@ class _SelectedRideSummary extends StatelessWidget {
       decoration: BoxDecoration(
         color: hasSelection
             ? AppColors.emerald.withValues(alpha: 0.12)
-            : colorScheme.surfaceContainerHighest,
+            : colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: hasSelection
@@ -623,7 +524,7 @@ class _RideSelectorTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected
                 ? AppColors.royalBlue.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHighest,
+                : colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected
@@ -659,7 +560,7 @@ class _RideSelectorTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${ride.passenger} | ${ride.origin} -> ${ride.destination}',
+                      '${ride.passenger} · ${ride.totalKm.toStringAsFixed(1).replaceAll('.', ',')} km · ${ride.durationMinutes} min',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -684,44 +585,53 @@ String _formatRideCents(int cents) {
   return 'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
 }
 
-class _ImagePlaceholder extends StatelessWidget {
-  const _ImagePlaceholder({required this.onTap});
+class _MeasureFields extends StatelessWidget {
+  const _MeasureFields({required this.distance, required this.duration});
 
-  final VoidCallback onTap;
+  final TextEditingController distance;
+  final TextEditingController duration;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final distanceField = CustomTextField(
+      controller: distance,
+      label: 'Distância (km)',
+      hint: 'Ex. 8,5',
+      icon: Icons.straighten_rounded,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
+    );
+    final durationField = CustomTextField(
+      controller: duration,
+      label: 'Duração (min)',
+      hint: 'Ex. 18',
+      icon: Icons.timer_outlined,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    );
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        height: 190,
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: colorScheme.outlineVariant),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 250 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18) {
+          return Column(
+            children: [
+              distanceField,
+              const SizedBox(height: 10),
+              durationField,
+            ],
+          );
+        }
+        return Row(
           children: [
-            Icon(
-              Icons.add_photo_alternate_outlined,
-              size: 42,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Toque para selecionar o print',
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            Expanded(child: distanceField),
+            const SizedBox(width: 12),
+            Expanded(child: durationField),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -735,14 +645,13 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
+    return Material(
+      color: colorScheme.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
-      child: child,
+      child: Padding(padding: const EdgeInsets.all(18), child: child),
     );
   }
 }
@@ -826,6 +735,43 @@ class _InfoPill extends StatelessWidget {
   }
 }
 
+class _PlatformSelector extends StatelessWidget {
+  const _PlatformSelector({
+    required this.selectedPlatform,
+    required this.onSelected,
+  });
+
+  final String selectedPlatform;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final platforms = {
+      ...ImportRidePhotoController.platforms,
+      selectedPlatform,
+    };
+
+    return _ChoiceGrid(
+      label: 'Plataforma',
+      tiles: [
+        for (final platform in platforms)
+          _ChoiceTile(
+            label: platform == 'MeLevaSJ' ? 'Me Leva SJ' : platform,
+            icon: switch (platform) {
+              'Uber' => Icons.directions_car_filled_outlined,
+              '99' => Icons.local_taxi_outlined,
+              'MoveSJ' => Icons.alt_route_rounded,
+              'MeLevaSJ' => Icons.two_wheeler_outlined,
+              _ => Icons.directions_car_outlined,
+            },
+            selected: selectedPlatform == platform,
+            onTap: () => onSelected(platform),
+          ),
+      ],
+    );
+  }
+}
+
 class _PaymentMethodSelector extends StatelessWidget {
   const _PaymentMethodSelector({
     required this.selectedOption,
@@ -837,121 +783,139 @@ class _PaymentMethodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    return _ChoiceGrid(
+      label: 'Forma de pagamento',
+      tiles: [
+        for (final option in RidePaymentOption.all)
+          _ChoiceTile(
+            label: option == RidePaymentOption.creditOrDebitCard
+                ? 'Cartão'
+                : option.label,
+            icon: option.icon,
+            selected: selectedOption?.code == option.code,
+            onTap: () => onSelected(option),
+          ),
+      ],
+    );
+  }
+}
 
+class _ChoiceGrid extends StatelessWidget {
+  const _ChoiceGrid({required this.label, required this.tiles});
+
+  final String label;
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.credit_card_rounded,
-              color: AppColors.royalBlue,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Forma de pagamento',
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        Text(
+          label,
+          style: context.theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        const SizedBox(height: 10),
-        ...RidePaymentOption.all.map((option) {
-          final isSelected = selectedOption?.code == option.code;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => onSelected(option),
-                borderRadius: BorderRadius.circular(14),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.royalBlue.withValues(alpha: 0.12)
-                        : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.royalBlue
-                          : colorScheme.outlineVariant,
-                      width: isSelected ? 1.6 : 1,
+        for (var index = 0; index < tiles.length; index += 2) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: tiles[index]),
+              const SizedBox(width: 8),
+              Expanded(
+                child: index + 1 < tiles.length
+                    ? tiles[index + 1]
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.theme.colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(
+        color: selected ? colors.primary : colors.outlineVariant,
+        width: selected ? 1.5 : 1,
+      ),
+    );
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? colors.primaryContainer : colors.surface,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? colors.primary
+                            : colors.primaryContainer.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 17,
+                        color: selected
+                            ? colors.onPrimary
+                            : colors.onPrimaryContainer,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isSelected
-                              ? AppColors.royalBlue
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.royalBlue
-                                : colorScheme.outline,
-                            width: 2,
-                          ),
-                        ),
-                        child: isSelected
-                            ? const Icon(
-                                Icons.check_rounded,
-                                color: Colors.white,
-                                size: 14,
-                              )
-                            : null,
+                    if (selected)
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: colors.onPrimaryContainer,
                       ),
-                      const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.royalBlue.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          option.icon,
-                          color: AppColors.royalBlue,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          option.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppColors.royalBlue
-                                : colorScheme.onSurface,
-                            fontSize: 14,
-                            fontWeight: isSelected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: context.theme.textTheme.labelLarge?.copyWith(
+                    color: selected
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
+              ],
             ),
-          );
-        }),
-      ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -985,7 +949,7 @@ class _RideTotalsPreview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Total que sera salvo',
+            'Resumo da corrida',
             style: TextStyle(
               color: colorScheme.onSurface,
               fontSize: 13,
