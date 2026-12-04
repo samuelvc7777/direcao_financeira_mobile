@@ -26,6 +26,8 @@ const _minimumStatusEmitDistanceMeters = 100.0;
 const _minimumStatusEmitInterval = Duration(seconds: 15);
 const _activeLocationInterval = Duration(seconds: 10);
 const _economyLocationInterval = Duration(seconds: 30);
+const _mockLocationIssueMessage =
+    'Localizacao falsa detectada. O app ignorou esse ponto e manteve apenas a rota real do turno.';
 
 enum _TrackingPowerMode { active, economy }
 
@@ -468,6 +470,20 @@ void journeyLocationTrackingServiceOnStart(ServiceInstance service) async {
     positionSubscription =
         Geolocator.getPositionStream(locationSettings: locationSettings).listen(
           (position) async {
+            if (_isMockedPosition(position)) {
+              final currentRoute = await routeDataSource.getRouteByLocalShiftId(
+                currentLocalShiftId!,
+                includePoints: false,
+              );
+              await emitStatus(
+                issueMessage: _mockLocationIssueMessage,
+                isTrackingActive: true,
+                totalDistanceMeters: currentRoute?.totalDistanceMeters ?? 0,
+                force: true,
+              );
+              return;
+            }
+
             final observedAt = position.timestamp.toLocal();
             if (position.speed < _minimumTrackedSpeedMetersPerSecond) {
               final currentRoute = await routeDataSource.getRouteByLocalShiftId(
@@ -499,11 +515,14 @@ void journeyLocationTrackingServiceOnStart(ServiceInstance service) async {
             if (trackingPowerMode == _TrackingPowerMode.economy) {
               await switchTrackingPowerMode(_TrackingPowerMode.active);
               try {
-                movementPosition = await Geolocator.getCurrentPosition(
+                final refreshedPosition = await Geolocator.getCurrentPosition(
                   locationSettings: _buildLocationSettings(
                     mode: _TrackingPowerMode.active,
                   ),
                 );
+                if (!_isMockedPosition(refreshedPosition)) {
+                  movementPosition = refreshedPosition;
+                }
               } catch (_) {
                 movementPosition = position;
               }
@@ -648,16 +667,18 @@ void journeyLocationTrackingServiceOnStart(ServiceInstance service) async {
         final finalPosition = await Geolocator.getCurrentPosition(
           locationSettings: _buildLocationSettings(),
         );
-        await routeDataSource.appendPoint(
-          localShiftId: currentLocalShiftId!,
-          point: TrackedRoutePointModel(
-            latitude: finalPosition.latitude,
-            longitude: finalPosition.longitude,
-            accuracyMeters: finalPosition.accuracy,
-            recordedAt: finalPosition.timestamp.toLocal(),
-          ),
-          forceRecord: true,
-        );
+        if (!_isMockedPosition(finalPosition)) {
+          await routeDataSource.appendPoint(
+            localShiftId: currentLocalShiftId!,
+            point: TrackedRoutePointModel(
+              latitude: finalPosition.latitude,
+              longitude: finalPosition.longitude,
+              accuracyMeters: finalPosition.accuracy,
+              recordedAt: finalPosition.timestamp.toLocal(),
+            ),
+            forceRecord: true,
+          );
+        }
       } catch (_) {}
 
       await routeDataSource.markRouteFinished(
@@ -669,6 +690,10 @@ void journeyLocationTrackingServiceOnStart(ServiceInstance service) async {
     await emitStatus(isTrackingActive: false, force: true);
     service.stopSelf();
   });
+}
+
+bool _isMockedPosition(Position position) {
+  return position.isMocked;
 }
 
 bool _jsonEquals(Object? left, Object? right) {

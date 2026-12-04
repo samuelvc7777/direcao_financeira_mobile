@@ -1,4 +1,5 @@
 import '../../domain/entities/detected_ride_draft_entity.dart';
+import '../../domain/entities/ride_entity.dart';
 import '../../domain/entities/paged_result_entity.dart';
 import '../models/ride_model.dart';
 
@@ -24,6 +25,10 @@ abstract class IRideDataSource {
   Future<void> updateFinishedRide({
     required int rideId,
     required DetectedRideDraftEntity ride,
+  });
+
+  Future<void> updateRideDetails({
+    required RideEntity ride,
   });
 
   Future<void> finishRide({required int rideId, required String paymentMethod});

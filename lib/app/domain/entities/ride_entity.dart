@@ -11,6 +11,7 @@ class RideEntity {
   final String destination;
   final String? rideType;
   final String passenger;
+  final double? passengerRating;
   final double totalKm;
   final int totalTimeSeconds;
   final int durationMinutes;
@@ -30,6 +31,7 @@ class RideEntity {
     required this.destination,
     this.rideType,
     required this.passenger,
+    this.passengerRating,
     required this.totalKm,
     required this.totalTimeSeconds,
     required this.durationMinutes,

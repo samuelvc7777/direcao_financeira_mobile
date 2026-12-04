@@ -10,6 +10,7 @@ import '../../domain/entities/ride_entity.dart';
 import '../../domain/repositories/i_ride_repository.dart';
 import '../datasources/i_ride_datasource.dart';
 import '../datasources/ride_local_datasource.dart';
+import '../models/ride_model.dart';
 
 class RideRepositoryImpl implements IRideRepository {
   RideRepositoryImpl(
@@ -205,6 +206,52 @@ class RideRepositoryImpl implements IRideRepository {
         apiErrorMapper.mapToFailure(
           e,
           fallback: 'Erro ao atualizar corrida finalizada.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> updateRideDetails({
+    required RideEntity ride,
+  }) async {
+    try {
+      if (_isLocalRideId(ride.id)) {
+        await localDataSource.updatePendingRide(
+          RideModel(
+            id: ride.id,
+            status: ride.status,
+            appName: ride.appName,
+            paymentMethod: ride.paymentMethod,
+            createdAt: ride.createdAt,
+            grossValueCents: ride.grossValueCents,
+            date: ride.date,
+            time: ride.time,
+            origin: ride.origin,
+            destination: ride.destination,
+            rideType: ride.rideType,
+            passenger: ride.passenger,
+            passengerRating: ride.passengerRating,
+            totalKm: ride.totalKm,
+            totalTimeSeconds: ride.totalTimeSeconds,
+            durationMinutes: ride.durationMinutes,
+            gainPerKmCents: ride.gainPerKmCents,
+            gainPerHourCents: ride.gainPerHourCents,
+          ),
+        );
+      } else {
+        await remoteDataSource.updateRideDetails(ride: ride);
+      }
+      return const Right(unit);
+    } catch (e) {
+      apiRequestLogger.logRepositoryFailure(
+        source: 'RideRepositoryImpl.updateRideDetails',
+        error: e,
+      );
+      return Left(
+        apiErrorMapper.mapToFailure(
+          e,
+          fallback: 'Erro ao atualizar detalhes da corrida.',
         ),
       );
     }

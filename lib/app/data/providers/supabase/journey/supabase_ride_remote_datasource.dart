@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../datasources/i_ride_datasource.dart';
 import '../../../../domain/entities/detected_ride_draft_entity.dart';
 import '../../../../domain/entities/paged_result_entity.dart';
+import '../../../../domain/entities/ride_entity.dart';
 import '../../../models/ride_model.dart';
 import '../shared/supabase_table_names.dart';
 import '../shared/supabase_time_filter.dart';
@@ -78,6 +79,7 @@ class SupabaseRideRemoteDataSource implements IRideDataSource {
       'gainPerKmCents': ride.gainPerKmCents,
       'gainPerHourCents': ride.gainPerHourCents,
       'passengerName': ride.passengerName,
+      'passengerRating': ride.passengerRating,
       'originAddress': ride.originAddress,
       'destinationAddress': ride.destinationAddress,
       'cancelReason': cancelReason,
@@ -86,7 +88,7 @@ class SupabaseRideRemoteDataSource implements IRideDataSource {
     };
 
     try {
-      await client.from(SupabaseTableNames.rides).insert(payload);
+      await _insertRidePayload(payload);
     } on PostgrestException catch (error) {
       debugPrint(
         '[SupabaseRideRemoteDataSource] Erro ao inserir corrida: '
@@ -116,6 +118,7 @@ class SupabaseRideRemoteDataSource implements IRideDataSource {
       'gainPerKmCents': ride.gainPerKmCents,
       'gainPerHourCents': ride.gainPerHourCents,
       'passengerName': ride.passengerName,
+      'passengerRating': ride.passengerRating,
       'originAddress': ride.originAddress,
       'destinationAddress': ride.destinationAddress,
       'createdAt': createdAt,
@@ -123,14 +126,55 @@ class SupabaseRideRemoteDataSource implements IRideDataSource {
     };
 
     try {
-      await client
-          .from(SupabaseTableNames.rides)
-          .update(payload)
-          .eq('id', rideId)
-          .eq('userId', userId);
+      await _updateRidePayload(
+        rideId: rideId,
+        userId: userId,
+        payload: payload,
+      );
     } on PostgrestException catch (error) {
       debugPrint(
         '[SupabaseRideRemoteDataSource] Erro ao atualizar corrida: '
+        'code=${error.code} message=${error.message} details=${error.details} hint=${error.hint} payload=$payload',
+      );
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> updateRideDetails({
+    required RideEntity ride,
+  }) async {
+    final userId = await userScope.getCurrentUserId();
+    final createdAt = _formatLocalTimestamp(ride.createdAt ?? DateTime.now());
+    final now = DateTime.now().toUtc().toIso8601String();
+
+    final payload = {
+      'status': ride.status,
+      'platformName': ride.appName,
+      'paymentMethod': ride.paymentMethod,
+      'grossValueCents': ride.grossValueCents,
+      'totalKm': ride.totalKm,
+      'totalTime': ride.totalTimeSeconds,
+      'gainPerKmCents': ride.gainPerKmCents,
+      'gainPerHourCents': ride.gainPerHourCents,
+      'passengerName': ride.passenger,
+      'passengerRating': ride.passengerRating,
+      'originAddress': ride.origin,
+      'destinationAddress': ride.destination,
+      'rideType': ride.rideType,
+      'createdAt': createdAt,
+      'updatedAt': now,
+    };
+
+    try {
+      await _updateRidePayload(
+        rideId: ride.id,
+        userId: userId,
+        payload: payload,
+      );
+    } on PostgrestException catch (error) {
+      debugPrint(
+        '[SupabaseRideRemoteDataSource] Erro ao atualizar detalhes da corrida: '
         'code=${error.code} message=${error.message} details=${error.details} hint=${error.hint} payload=$payload',
       );
       rethrow;
@@ -203,6 +247,59 @@ class SupabaseRideRemoteDataSource implements IRideDataSource {
     }
 
     return query.eq('status', status);
+  }
+
+  Future<void> _insertRidePayload(Map<String, dynamic> payload) async {
+    try {
+      await client.from(SupabaseTableNames.rides).insert(payload);
+    } on PostgrestException catch (error) {
+      if (_isMissingPassengerRatingColumn(error) &&
+          payload.containsKey('passengerRating')) {
+        final fallbackPayload = Map<String, dynamic>.from(payload)
+          ..remove('passengerRating');
+        await client.from(SupabaseTableNames.rides).insert(fallbackPayload);
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _updateRidePayload({
+    required int rideId,
+    required int userId,
+    required Map<String, dynamic> payload,
+  }) async {
+    try {
+      await client
+          .from(SupabaseTableNames.rides)
+          .update(payload)
+          .eq('id', rideId)
+          .eq('userId', userId);
+    } on PostgrestException catch (error) {
+      if (_isMissingPassengerRatingColumn(error) &&
+          payload.containsKey('passengerRating')) {
+        final fallbackPayload = Map<String, dynamic>.from(payload)
+          ..remove('passengerRating');
+        await client
+            .from(SupabaseTableNames.rides)
+            .update(fallbackPayload)
+            .eq('id', rideId)
+            .eq('userId', userId);
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  bool _isMissingPassengerRatingColumn(PostgrestException error) {
+    final message = error.message.toLowerCase();
+    final details = error.details?.toString().toLowerCase() ?? '';
+    return (message.contains('passengerrating') ||
+            details.contains('passengerrating')) &&
+        (message.contains('schema cache') ||
+            message.contains('column') ||
+            details.contains('schema cache') ||
+            details.contains('column'));
   }
 
   String _formatLocalTimestamp(DateTime value) {

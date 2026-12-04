@@ -10,6 +10,7 @@ abstract class IRideLocalDataSource {
   Future<RideModel> savePendingRide(DetectedRideDraftEntity ride);
   Future<List<RideModel>> getPendingRides();
   Future<RideModel?> getPendingRideById(int localId);
+  Future<void> updatePendingRide(RideModel ride);
   Future<void> removePendingRide(int localId);
 }
 
@@ -79,6 +80,23 @@ class RideLocalDataSourceImpl implements IRideLocalDataSource {
       }
     }
     return null;
+  }
+
+  @override
+  Future<void> updatePendingRide(RideModel ride) async {
+    return _enqueueWrite(() async {
+      final entries = await _readPendingRideEntries();
+      final index = entries.indexWhere((entry) => entry.model.id == ride.id);
+      if (index < 0) {
+        throw LocalDataSourceException('Corrida pendente local nao encontrada.');
+      }
+
+      entries[index] = _PendingRideStorageEntry(
+        model: ride,
+        createdAt: entries[index].createdAt,
+      );
+      await _writePendingRideEntries(entries);
+    }, fallbackMessage: 'Erro ao atualizar corrida pendente local');
   }
 
   @override

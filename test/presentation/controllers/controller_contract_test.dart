@@ -554,6 +554,11 @@ class _FakeJourneyRepository implements IJourneyRepository {
 }
 
 class _FakeRideRepository implements IRideRepository {
+  @override
+  Future<Either<Failure, Unit>> updateRideDetails({
+    required RideEntity ride,
+  }) async => const Right(unit);
+
   Either<Failure, PagedResultEntity<RideEntity>> ridesResult = Right(
     PagedResultEntity(
       items: [buildRide()],
@@ -736,9 +741,12 @@ class _FakeAccessibilityService implements AccessibilityService {
   bool persistedTrafficLightActive = false;
 
   bool? lastTrafficLightValue;
+  int accessibilityPermissionRequests = 0;
 
   @override
-  Future<void> requestAccessibilityPermission() async {}
+  Future<void> requestAccessibilityPermission() async {
+    accessibilityPermissionRequests++;
+  }
 
   @override
   Future<void> setJourneyActive(bool isActive) async {}
@@ -1606,9 +1614,9 @@ void main() {
     },
   );
 
-  test(
-    'JourneyController nao desativa semaforo persistido ao tentar ativar novamente',
-    () async {
+  testWidgets(
+    'JourneyController pede consentimento mesmo com semaforo persistido',
+    (tester) async {
       final journeyRepository = _FakeJourneyRepository();
       final rideRepository = _FakeRideRepository();
       final accessibilityService = _FakeAccessibilityService()
@@ -1625,12 +1633,24 @@ void main() {
       );
 
       controller.onInit();
-      await Future<void>.delayed(Duration.zero);
-      await controller.ensureTrafficLightActive();
+      await tester.pumpWidget(const GetMaterialApp(home: Scaffold()));
+      final declined = controller.ensureTrafficLightActive();
+      await tester.pumpAndSettle();
+      expect(find.text('Acessibilidade para o Semáforo'), findsOneWidget);
+      await tester.tap(find.text('Agora não'));
+      await tester.pumpAndSettle();
+      await declined;
 
-      expect(controller.isTrafficLightActive.value, isTrue);
+      expect(accessibilityService.accessibilityPermissionRequests, 0);
       expect(accessibilityService.persistedTrafficLightActive, isTrue);
       expect(accessibilityService.lastTrafficLightValue, isNull);
+
+      final accepted = controller.toggleTrafficLight();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Concordar e continuar'));
+      await tester.pumpAndSettle();
+      await accepted;
+      expect(accessibilityService.accessibilityPermissionRequests, 1);
 
       controller.onClose();
       await journeyRepository.dispose();

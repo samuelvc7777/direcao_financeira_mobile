@@ -335,6 +335,10 @@ class ProviderBinding extends Bindings {
       UpdateFinishedRideUseCase(Get.find<IRideRepository>()),
       permanent: true,
     );
+    Get.put<UpdateRideDetailsUseCase>(
+      UpdateRideDetailsUseCase(Get.find<IRideRepository>()),
+      permanent: true,
+    );
     Get.put<FinishRideUseCase>(
       FinishRideUseCase(Get.find<IRideRepository>()),
       permanent: true,
@@ -600,6 +604,10 @@ class ProviderBinding extends Bindings {
     );
     Get.put<UpdateFinishedRideUseCase>(
       UpdateFinishedRideUseCase(Get.find<IRideRepository>()),
+      permanent: true,
+    );
+    Get.put<UpdateRideDetailsUseCase>(
+      UpdateRideDetailsUseCase(Get.find<IRideRepository>()),
       permanent: true,
     );
     Get.put<FinishRideUseCase>(

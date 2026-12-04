@@ -38,6 +38,10 @@ abstract class IRideRepository {
     required DetectedRideDraftEntity ride,
   });
 
+  Future<Either<Failure, Unit>> updateRideDetails({
+    required RideEntity ride,
+  });
+
   Future<Either<Failure, Unit>> finishRide({
     required int rideId,
     required String paymentMethod,

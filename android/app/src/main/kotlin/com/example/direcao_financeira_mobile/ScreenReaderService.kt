@@ -91,6 +91,20 @@ class ScreenReaderService : AccessibilityService() {
     private var pendingOverlayRunnable: Runnable? = null
 
     companion object {
+        private const val CONSENT_PREFERENCES = "accessibility_disclosure"
+        private const val CONSENT_KEY = "traffic_light_disclosure_v1_accepted"
+
+        fun hasDisclosureConsent(context: Context): Boolean =
+            context.getSharedPreferences(CONSENT_PREFERENCES, Context.MODE_PRIVATE)
+                .getBoolean(CONSENT_KEY, false)
+
+        fun recordDisclosureConsent(context: Context) {
+            context.getSharedPreferences(CONSENT_PREFERENCES, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(CONSENT_KEY, true)
+                .apply()
+        }
+
         private const val pendingDetectedRidesPrefs = "df_pending_detected_rides"
         private const val pendingDetectedRidesKey = "items"
         private const val pendingDetectedRidesLimit = 200
@@ -173,6 +187,8 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (!hasDisclosureConsent(this)) return
+
         logLockscreenEvent("event_received", event = event)
 
         if (!SettingsManager.shouldKeepRuntimeActive()) {

@@ -261,6 +261,12 @@ class RideMetricsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = [
       RideMetricData(
+        label: 'Km total',
+        value: _formatKm(ride.totalKm),
+        icon: Icons.straighten_rounded,
+        color: AppColors.sky,
+      ),
+      RideMetricData(
         label: 'Tempo total',
         value: '${ride.durationMinutes} min',
         icon: Icons.timer_rounded,
@@ -277,6 +283,12 @@ class RideMetricsGrid extends StatelessWidget {
         value: formatRideCurrency(ride.gainPerHourCents),
         icon: Icons.timelapse_rounded,
         color: AppColors.amber,
+      ),
+      RideMetricData(
+        label: 'Avaliacao',
+        value: _formatRating(ride.passengerRating),
+        icon: Icons.star_rounded,
+        color: AppColors.rose,
       ),
       RideMetricData(
         label: 'App',
@@ -297,6 +309,18 @@ class RideMetricsGrid extends StatelessWidget {
           .map((m) => _MetricTile(data: m, isDark: isDark))
           .toList(),
     );
+  }
+
+  String _formatKm(double km) {
+    return '${km.toStringAsFixed(1).replaceAll('.', ',')} km';
+  }
+
+  String _formatRating(double? rating) {
+    if (rating == null) {
+      return '';
+    }
+
+    return rating.toStringAsFixed(1).replaceAll('.', ',');
   }
 }
 

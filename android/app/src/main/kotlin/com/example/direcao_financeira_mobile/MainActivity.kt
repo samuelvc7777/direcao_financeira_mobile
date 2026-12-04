@@ -40,11 +40,20 @@ class MainActivity : FlutterActivity() {
         accessibilityChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "isServiceEnabled" -> {
-                    result.success(isAccessibilityServiceEnabled(this, ScreenReaderService::class.java))
+                    result.success(
+                        ScreenReaderService.hasDisclosureConsent(this) &&
+                            isAccessibilityServiceEnabled(this, ScreenReaderService::class.java),
+                    )
                 }
                 "openAccessibilitySettings" -> {
-                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                    startActivity(intent)
+                    if (call.arguments != true) {
+                        result.error("CONSENT_REQUIRED", "Accessibility disclosure consent is required", null)
+                        return@setMethodCallHandler
+                    }
+                    ScreenReaderService.recordDisclosureConsent(this)
+                    if (!isAccessibilityServiceEnabled(this, ScreenReaderService::class.java)) {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }
                     result.success(true)
                 }
                 "updateSettings" -> {

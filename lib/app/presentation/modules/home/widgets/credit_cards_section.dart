@@ -49,14 +49,15 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
           final iconBoxSize = Responsive.hp(context, 7.4).clamp(28.0, 32.0);
           final arrowBoxSize = Responsive.hp(context, 6.4).clamp(24.0, 28.0);
           final sectionRadius = Responsive.hp(context, 4.8).clamp(16.0, 18.0);
-          final contentGap = Responsive.vp(context, 1).clamp(6.0, 8.0);
-          final listGap = Responsive.hp(context, 2.8).clamp(10.0, 12.0);
+          final contentGap = Responsive.vp(context, 0.9).clamp(5.0, 7.0);
+          final listGap = Responsive.hp(context, 2.4).clamp(8.0, 10.0);
+          final invoiceListHeight = _showOpenInvoices ? 158.0 : 192.0;
 
           final cardWidth = constraints.maxWidth < 400
-              ? constraints.maxWidth * 0.75
+              ? constraints.maxWidth * 0.69
               : constraints.maxWidth < 720
-              ? constraints.maxWidth * 0.45
-              : 260.0;
+              ? constraints.maxWidth * 0.40
+              : 228.0;
 
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
@@ -181,7 +182,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
                   )
                 else
                   SizedBox(
-                    height: 220,
+                    height: invoiceListHeight,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: filteredCards.length,
@@ -189,7 +190,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
                       itemBuilder: (context, index) {
                         final card = filteredCards[index];
                         return SizedBox(
-                          width: cardWidth.clamp(200.0, 280.0),
+                          width: cardWidth.clamp(182.0, 240.0),
                           child: _buildCreditCard(
                             context: context,
                             card: card,
@@ -300,13 +301,13 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
     final payableAmount = card.payableInvoice;
     final isPaying = controller.isProcessingInvoicePayment(card.id);
 
-    final cardPadding = Responsive.hp(context, 3.2).clamp(10.0, 12.0);
-    final cardRadius = Responsive.hp(context, 4.3).clamp(14.0, 16.0);
-    final iconBoxSize = Responsive.hp(context, 6.9).clamp(24.0, 26.0);
-    final badgeHorizontal = Responsive.hp(context, 2.1).clamp(7.0, 8.0);
-    final badgeVertical = Responsive.vp(context, 0.4).clamp(3.0, 4.0);
-    final nameSize = Responsive.sp(context, 14).clamp(13.0, 14.0);
-    final valueSize = Responsive.sp(context, 15).clamp(14.0, 15.0);
+    final cardPadding = Responsive.hp(context, 2.4).clamp(8.0, 9.0);
+    final cardRadius = Responsive.hp(context, 3.8).clamp(12.0, 14.0);
+    final iconBoxSize = Responsive.hp(context, 5.8).clamp(20.0, 22.0);
+    final badgeHorizontal = Responsive.hp(context, 1.8).clamp(6.0, 7.0);
+    final badgeVertical = Responsive.vp(context, 0.28).clamp(2.0, 2.0);
+    final nameSize = Responsive.sp(context, 13).clamp(12.0, 13.0);
+    final valueSize = Responsive.sp(context, 14).clamp(13.0, 14.0);
 
     return Container(
       padding: EdgeInsets.all(cardPadding),
@@ -362,7 +363,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               ),
             ],
           ),
-          const Spacer(),
+          SizedBox(height: Responsive.vp(context, 1.0).clamp(7.0, 10.0)),
           Text(
             card.name,
             maxLines: 1,
@@ -387,7 +388,8 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               fontSize: Responsive.sp(context, 10).clamp(9.0, 10.0),
             ),
           ),
-          SizedBox(height: Responsive.vp(context, 0.5).clamp(4.0, 6.0)),
+          const Spacer(),
+          SizedBox(height: Responsive.vp(context, 0.25).clamp(2.0, 3.0)),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -400,7 +402,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               ),
             ),
           ),
-          SizedBox(height: Responsive.vp(context, 0.5).clamp(4.0, 6.0)),
+          SizedBox(height: Responsive.vp(context, 0.35).clamp(3.0, 4.0)),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
@@ -409,10 +411,10 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               valueColor: AlwaysStoppedAnimation<Color>(
                 usedPercentage > 0.9 ? AppColors.rose : cardColor,
               ),
-              minHeight: 4,
+              minHeight: 3,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             isVisible
                 ? 'Limite disponível: ${currencyFormat.format(availableLimit)}'
@@ -421,11 +423,11 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               color: context.theme.colorScheme.onSurface.withValues(
                 alpha: 0.38,
               ),
-              fontSize: Responsive.sp(context, 9).clamp(8.0, 9.0),
+              fontSize: Responsive.sp(context, 8.5).clamp(8.0, 8.5),
             ),
           ),
           if (!isOpenInvoice && card.canPayInvoice) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             _buildPayInvoiceButton(
               context: context,
               controller: controller,

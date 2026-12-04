@@ -1036,7 +1036,18 @@ class MoveSjParser {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .joinToString(separator = " ")
+            .let(::repairBrokenPortugueseCasing)
             .takeIf { it.isNotBlank() }
+    }
+
+    private fun repairBrokenPortugueseCasing(value: String): String {
+        // Corrige casos de OCR como "CristÓvao", mantendo siglas e palavras
+        // totalmente em maiusculo intactas.
+        return value.replace(
+            Regex("(?<=[\\p{Ll}])([A-ZÁÀÂÃÉÈÊÍÌÎÓÒÔÕÚÙÛÇ])(?=[\\p{Ll}])"),
+        ) { matchResult ->
+            matchResult.value.lowercase()
+        }
     }
 
     private fun isAddressCandidate(

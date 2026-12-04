@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../routes/app_pages.dart';
 import '../../../widgets/app_loading_indicator.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../journey_controller.dart';
@@ -352,8 +353,108 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
           ],
         ),
         SizedBox(height: Responsive.vp(context, 1.0).clamp(8.0, 10.0)),
+        Row(
+          children: [
+            Expanded(
+              child: _ShiftQuickNavigationButton(
+                icon: Icons.tune_rounded,
+                title: 'Configurar\nsemáforo',
+                accentColor: AppColors.royalBlue,
+                onTap: () => PremiumAccessGuard().run(
+                  () => Get.toNamed(AppRoutes.trafficLightSettings),
+                ),
+              ),
+            ),
+            SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 10.0)),
+            Expanded(
+              child: _ShiftQuickNavigationButton(
+                icon: Icons.local_gas_station_rounded,
+                title: 'Configurar\ncustos',
+                accentColor: AppColors.amber,
+                onTap: () => PremiumAccessGuard().run(
+                  () => Get.toNamed(AppRoutes.costsGainsSettings),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: Responsive.vp(context, 1.0).clamp(8.0, 10.0)),
         ShiftQuickToggleButton.recording(controller: controller),
       ],
+    );
+  }
+}
+
+class _ShiftQuickNavigationButton extends StatelessWidget {
+  const _ShiftQuickNavigationButton({
+    required this.icon,
+    required this.title,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.theme.colorScheme;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(
+        Responsive.sp(context, 16).clamp(14.0, 18.0),
+      ),
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(
+          minHeight: Responsive.vp(context, 7.8).clamp(62.0, 66.0),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: Responsive.hp(context, 2.8).clamp(10.0, 14.0),
+          vertical: Responsive.vp(context, 1.05).clamp(9.0, 11.0),
+        ),
+        decoration: BoxDecoration(
+          color: isDark
+              ? colorScheme.surfaceContainerHigh
+              : colorScheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(
+            Responsive.sp(context, 16).clamp(14.0, 18.0),
+          ),
+          border: Border.all(
+            color: accentColor.withValues(alpha: isDark ? 0.35 : 0.24),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: Responsive.sp(context, 34).clamp(30.0, 36.0),
+              height: Responsive.sp(context, 34).clamp(30.0, 36.0),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: accentColor, size: 18),
+            ),
+            SizedBox(width: Responsive.hp(context, 2.2).clamp(8.0, 10.0)),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
+                  fontSize: Responsive.sp(context, 11.8).clamp(11.0, 12.5),
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

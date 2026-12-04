@@ -379,6 +379,7 @@ class AccessibilityController extends GetxController
         totalMinutes: totalMinutes,
       ),
       passengerName: _resolvePassengerName(data, platformName: platformName),
+      passengerRating: _resolvePassengerRating(data),
       originAddress: _resolveTextField(data['origin_address']),
       destinationAddress: _resolveTextField(data['destination_address']),
       rideType: _resolveTextField(data['tipo_corrida']),
@@ -520,6 +521,43 @@ class AccessibilityController extends GetxController
     return text;
   }
 
+  double? _resolvePassengerRating(Map<String, dynamic> data) {
+    final candidates = [
+      data['passengerRating'],
+      data['passenger_rating'],
+      data['avaliacao'],
+      data['rating'],
+    ];
+
+    for (final candidate in candidates) {
+      final rating = _parsePassengerRating(candidate);
+      if (rating != null) {
+        return rating;
+      }
+    }
+
+    return null;
+  }
+
+  double? _parsePassengerRating(dynamic rawValue) {
+    if (rawValue is num) {
+      final value = rawValue.toDouble();
+      return value >= 0 && value <= 5 ? value : null;
+    }
+
+    final text = rawValue?.toString().trim().replaceAll(',', '.') ?? '';
+    if (text.isEmpty) {
+      return null;
+    }
+
+    final value = double.tryParse(text);
+    if (value == null || value < 0 || value > 5) {
+      return null;
+    }
+
+    return value;
+  }
+
   bool _isValidPassengerName(String? value, {String? platformName}) {
     if (value == null) {
       return false;
@@ -602,7 +640,8 @@ class AccessibilityController extends GetxController
   @override
   Future<void> requestAccessibilityPermission() async {
     try {
-      await _platform.invokeMethod('openAccessibilitySettings');
+      await _platform.invokeMethod('openAccessibilitySettings', true);
+      await refreshServiceStatus();
       developer.log('Abrindo configuracoes de acessibilidade');
     } on PlatformException catch (e) {
       developer.log(

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../datasources/i_ride_datasource.dart';
 import '../../../../domain/entities/detected_ride_draft_entity.dart';
 import '../../../../domain/entities/paged_result_entity.dart';
+import '../../../../domain/entities/ride_entity.dart';
 import '../../../models/ride_model.dart';
 
 class NestRideRemoteDataSource implements IRideDataSource {
@@ -90,6 +91,15 @@ class NestRideRemoteDataSource implements IRideDataSource {
   }) {
     throw UnsupportedError(
       'Atualizacao de corrida finalizada esta disponivel apenas no provider Supabase.',
+    );
+  }
+
+  @override
+  Future<void> updateRideDetails({
+    required RideEntity ride,
+  }) {
+    throw UnsupportedError(
+      'Edicao de detalhes de corrida esta disponivel apenas no provider Supabase.',
     );
   }
 

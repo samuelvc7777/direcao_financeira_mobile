@@ -2282,15 +2282,6 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
       return;
     }
 
-    if (isTrafficLightActive.value) {
-      isTrafficLightActive.value = false;
-      isWaitingAccessibilityActivation.value = false;
-      await runtimeCoordinator.accessibilityService.setTrafficLightActive(
-        false,
-      );
-      return;
-    }
-
     final shouldOpenSettings = await _showAccessibilityDialog();
     if (shouldOpenSettings == true) {
       isWaitingAccessibilityActivation.value = true;
@@ -2300,17 +2291,6 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
   }
 
   Future<void> ensureTrafficLightActive() async {
-    if (isTrafficLightActive.value ||
-        runtimeCoordinator.accessibilityService.persistedTrafficLightActive) {
-      isTrafficLightActive.value = true;
-      if (runtimeCoordinator.accessibilityService.isServiceEnabled.value) {
-        await runtimeCoordinator.accessibilityService.setTrafficLightActive(
-          true,
-        );
-      }
-      return;
-    }
-
     if (runtimeCoordinator.accessibilityService.isServiceEnabled.value) {
       isTrafficLightActive.value = true;
       await runtimeCoordinator.accessibilityService.setTrafficLightActive(true);
@@ -2347,18 +2327,32 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
   Future<bool?> _showAccessibilityDialog() {
     return Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Ativar acessibilidade'),
+        title: const Text('Acessibilidade para o Semáforo'),
+        scrollable: true,
         content: const Text(
-          'Para ativar o semaforo, habilite o servico de acessibilidade nas configuracoes do Android.',
+          'O Semáforo usa o serviço de Acessibilidade do Android para '
+          'identificar ofertas de corrida enquanto você usa os apps '
+          'selecionados, como Uber Driver, 99, MoveSJ e MeLevaSJ. '
+          'Se você selecionar o Google Fotos, o serviço também pode ler '
+          'imagens de ofertas abertas nele.\n\n'
+          'O serviço lê textos da tela e pode fazer capturas temporárias '
+          'para reconhecer informações da oferta, como valor, distância, '
+          'tempo, endereços e nome do passageiro, quando exibidos. '
+          'O app usa esses dados para calcular e mostrar se a oferta '
+          'compensa e para registrar corridas no histórico. '
+          'Os dados das corridas registradas podem ser enviados aos '
+          'servidores do Direção Financeira para salvar o histórico.\n\n'
+          'Se concordar, continue para ativar o serviço no Android. '
+          'Você pode desligá-lo nas configurações de acessibilidade.',
         ),
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('Cancelar'),
+            child: const Text('Agora não'),
           ),
           FilledButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('Ir para config'),
+            child: const Text('Concordar e continuar'),
           ),
         ],
       ),

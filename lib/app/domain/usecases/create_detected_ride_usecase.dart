@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import '../../core/errors/failures.dart';
 import '../entities/detected_ride_draft_entity.dart';
+import '../entities/ride_entity.dart';
 import '../repositories/i_ride_repository.dart';
 
 class CreateDetectedRideUseCase {
@@ -34,5 +35,17 @@ class UpdateFinishedRideUseCase {
     required DetectedRideDraftEntity ride,
   }) {
     return repository.updateFinishedRide(rideId: rideId, ride: ride);
+  }
+}
+
+class UpdateRideDetailsUseCase {
+  UpdateRideDetailsUseCase(this.repository);
+
+  final IRideRepository repository;
+
+  Future<Either<Failure, Unit>> call({
+    required RideEntity ride,
+  }) {
+    return repository.updateRideDetails(ride: ride);
   }
 }
