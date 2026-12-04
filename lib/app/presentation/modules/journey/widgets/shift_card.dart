@@ -166,12 +166,17 @@ class ShiftCard extends StatelessWidget {
                     SizedBox(
                       width: Responsive.hp(context, 2.0).clamp(6.0, 10.0),
                     ),
-                    Text(
-                      'Tempo total: ${shift.duration}',
-                      style: TextStyle(
-                        color: AppColors.royalBlue,
-                        fontSize: Responsive.sp(context, 14).clamp(12.0, 16.0),
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        'Tempo total: ${shift.duration}',
+                        style: TextStyle(
+                          color: AppColors.royalBlue,
+                          fontSize: Responsive.sp(
+                            context,
+                            14,
+                          ).clamp(12.0, 16.0),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

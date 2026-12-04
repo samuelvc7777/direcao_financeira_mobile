@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' show Distance, LatLng;
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/responsive.dart';
@@ -210,50 +210,115 @@ class _MapCanvas extends StatelessWidget {
     this.isFullScreen = false,
   });
 
+  List<LatLng> _roundedRoute() {
+    if (rawPoints.length < 3) return rawPoints;
+
+    const distance = Distance();
+    final points = [rawPoints.first];
+    for (var index = 1; index < rawPoints.length - 1; index++) {
+      final previous = rawPoints[index - 1];
+      final corner = rawPoints[index];
+      final next = rawPoints[index + 1];
+      if ((previous.longitude - corner.longitude).abs() > 180 ||
+          (next.longitude - corner.longitude).abs() > 180) {
+        points.add(corner);
+        continue;
+      }
+
+      // Round only the immediate corner so long GPS gaps stay visible.
+      final before = _interpolate(
+        corner,
+        previous,
+        (12 / distance(corner, previous)).clamp(0.0, 0.25),
+      );
+      final after = _interpolate(
+        corner,
+        next,
+        (12 / distance(corner, next)).clamp(0.0, 0.25),
+      );
+      points.add(before);
+      for (final fraction in const [0.25, 0.5, 0.75]) {
+        points.add(
+          _interpolate(
+            _interpolate(before, corner, fraction),
+            _interpolate(corner, after, fraction),
+            fraction,
+          ),
+        );
+      }
+      points.add(after);
+    }
+    return points..add(rawPoints.last);
+  }
+
+  LatLng _interpolate(LatLng start, LatLng end, double fraction) => LatLng(
+    start.latitude + (end.latitude - start.latitude) * fraction,
+    start.longitude + (end.longitude - start.longitude) * fraction,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final bounds = LatLngBounds.fromPoints(rawPoints);
+    final hasDistinctPoints = bounds.southWest != bounds.northEast;
+
     return Stack(
       children: [
         FlutterMap(
-          options: MapOptions(initialCenter: center, initialZoom: 14.5),
+          options: MapOptions(
+            initialCenter: center,
+            initialZoom: 14.5,
+            initialCameraFit: hasDistinctPoints
+                ? CameraFit.bounds(
+                    bounds: bounds,
+                    padding: const EdgeInsets.fromLTRB(32, 58, 32, 32),
+                    maxZoom: 16,
+                  )
+                : null,
+          ),
           children: [
             TileLayer(
               urlTemplate: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
               userAgentPackageName: 'br.com.direcaofinanceira.app',
             ),
             PolylineLayer(
+              simplificationTolerance: 0.25,
               polylines: [
                 Polyline(
-                  points: rawPoints,
-                  strokeWidth: 6,
-                  color: AppColors.royalBlue,
+                  points: _roundedRoute(),
+                  strokeWidth: 4.5,
+                  color: const Color(0xFF2959D9),
                   borderStrokeWidth: 2,
-                  borderColor: Theme.of(context).colorScheme.outlineVariant,
+                  borderColor: Colors.white,
                   strokeJoin: StrokeJoin.round,
                   strokeCap: StrokeCap.round,
                 ),
               ],
             ),
             MarkerLayer(
+              alignment: Alignment.topCenter,
+              rotate: true,
               markers: [
                 Marker(
                   point: rawPoints.first,
-                  width: 60,
-                  height: 60,
-                  child: const _ModernMarker(
+                  width: 32,
+                  height: 40,
+                  child: _RoutePin(
                     color: AppColors.emerald,
-                    icon: Icons.play_arrow_rounded,
+                    label: rawPoints.first == rawPoints.last
+                        ? 'Início e fim do turno'
+                        : 'Início do turno',
                   ),
                 ),
-                Marker(
-                  point: rawPoints.last,
-                  width: 60,
-                  height: 60,
-                  child: const _ModernMarker(
-                    color: AppColors.rose,
-                    icon: Icons.stop_rounded,
+                if (rawPoints.first != rawPoints.last)
+                  Marker(
+                    point: rawPoints.last,
+                    width: 32,
+                    height: 40,
+                    child: const _RoutePin(
+                      color: AppColors.rose,
+                      label: 'Fim do turno',
+                    ),
                   ),
-                ),
               ],
             ),
           ],
@@ -380,51 +445,56 @@ class _MetricChip extends StatelessWidget {
   }
 }
 
-class _ModernMarker extends StatelessWidget {
-  const _ModernMarker({required this.color, required this.icon});
+class _RoutePin extends StatelessWidget {
+  const _RoutePin({required this.color, required this.label});
 
   final Color color;
-  final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.4),
-                blurRadius: 12,
-                spreadRadius: 2,
-                offset: const Offset(0, 4),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-            border: Border.all(color: Colors.white, width: 2.5),
-          ),
-          child: Icon(icon, color: Colors.white, size: 20),
-        ),
-        // Seta indicando para baixo (pino)
-        Container(
-          width: 2,
-          height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-      ],
+    return Semantics(
+      label: label,
+      image: true,
+      child: CustomPaint(painter: _RoutePinPainter(color)),
     );
   }
+}
+
+class _RoutePinPainter extends CustomPainter {
+  const _RoutePinPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.width / 2;
+    final outline = Path()
+      ..moveTo(center, size.height - 1)
+      ..cubicTo(center - 5, 32, 2, 24, 2, 16)
+      ..arcToPoint(
+        Offset(size.width - 2, 16),
+        radius: Radius.circular(center - 2),
+      )
+      ..cubicTo(size.width - 2, 24, center + 5, 32, center, size.height - 1)
+      ..close();
+
+    canvas.drawShadow(outline, Colors.black54, 3, false);
+    canvas.drawPath(outline, Paint()..color = color);
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawCircle(Offset(center, 16), 4.5, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_RoutePinPainter oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 class _ShiftRouteState extends StatelessWidget {

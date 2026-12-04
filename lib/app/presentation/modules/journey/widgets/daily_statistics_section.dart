@@ -137,7 +137,9 @@ class DailyStatisticsSection extends GetView<JourneyController> {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.black : colorScheme.surfaceContainerHighest,
+        color: isDark
+            ? colorScheme.surface
+            : colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.24), width: 1),
       ),
@@ -189,7 +191,9 @@ class DailyStatisticsSection extends GetView<JourneyController> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? Colors.black : colorScheme.surfaceContainerHighest,
+        color: isDark
+            ? colorScheme.surface
+            : colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppColors.rose.withValues(alpha: 0.24),

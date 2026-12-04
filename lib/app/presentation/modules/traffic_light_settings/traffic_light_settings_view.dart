@@ -185,7 +185,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
       );
 
       return Container(
-        height: Responsive.vp(context, 50),
+        height: Responsive.vp(context, 40),
         width: double.infinity,
         decoration: BoxDecoration(
           color: colorScheme.surface,
@@ -203,7 +203,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
             ),
             Container(
               width: Responsive.hp(context, 55),
-              height: Responsive.vp(context, 45),
+              height: Responsive.vp(context, 36),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Responsive.sp(context, 30)),
                 border: Border.all(color: colorScheme.outlineVariant, width: 2),
@@ -230,6 +230,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                           context,
                           previewTheme,
                           activeIndicators,
+                          signalStatus,
                           signalColor,
                         ),
                       ),
@@ -333,19 +334,27 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     );
   }
 
+  // Android's FloatingOverlay uses dp for layout and sp for text.
+  // Scale the entire card uniformly to fit the phone mockup.
   Widget _buildTrafficLightPreview(
     BuildContext context,
-    _TrafficLightPreviewTheme previewTheme,
+    _TrafficLightPreviewTheme theme,
     List<String> activeIndicators,
+    _PreviewSignalStatus signalStatus,
     Color signalColor,
   ) {
-    final baseFontSize = controller.fontSize.value;
-    final isSidePosition =
-        controller.selectedPosition.value == TrafficLightPosition.esquerda ||
-        controller.selectedPosition.value == TrafficLightPosition.direita;
-    final previewWidth = isSidePosition
-        ? Responsive.hp(context, 20)
-        : Responsive.hp(context, 50);
+    final position = controller.selectedPosition.value;
+    final isSide =
+        position == TrafficLightPosition.esquerda ||
+        position == TrafficLightPosition.direita;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final cardWidth = isSide ? 104.0 : (screenWidth - 32).clamp(1.0, 356.0);
+    final previewScale = Responsive.hp(context, 55) / screenWidth;
+    final fontSize = controller.fontSize.value;
+    final labelSize = isSide ? 9.0 : (fontSize * 0.42).clamp(9.0, 11.0);
+    final valueSize = isSide ? 18.0 : (fontSize * 0.9).clamp(18.0, 22.0);
+    final footerSize = isSide ? 10.0 : (fontSize * 0.55).clamp(11.0, 13.0);
+    final badgeSize = isSide ? 10.0 : (fontSize * 0.45).clamp(9.0, 10.0);
     final monitoredApp = controller.monitoredApps.entries
         .firstWhere(
           (entry) => entry.value,
@@ -353,150 +362,165 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
         )
         .key;
 
-    return Container(
-      width: previewWidth,
-      padding: EdgeInsets.symmetric(
-        horizontal: Responsive.sp(context, isSidePosition ? 8 : 10),
-        vertical: Responsive.sp(context, isSidePosition ? 9 : 10),
+    final metrics = [
+      for (final name in activeIndicators)
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 22,
+              decoration: BoxDecoration(
+                color: signalColor,
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _overlayText(
+                    _overlayMetricLabel(name),
+                    labelSize,
+                    theme.labelColor,
+                  ),
+                  _overlayText(
+                    _formatPreviewValue(name),
+                    valueSize,
+                    theme.primaryTextColor,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+    ];
+
+    const sideRadius = Radius.circular(18);
+    final radius = switch (position) {
+      TrafficLightPosition.esquerda => const BorderRadius.horizontal(
+        right: sideRadius,
       ),
-      decoration: BoxDecoration(
-        color: previewTheme.backgroundColor,
-        borderRadius: isSidePosition
-            ? BorderRadius.only(
-                topLeft:
-                    controller.selectedPosition.value ==
-                        TrafficLightPosition.direita
-                    ? Radius.circular(Responsive.sp(context, 16))
-                    : Radius.zero,
-                bottomLeft:
-                    controller.selectedPosition.value ==
-                        TrafficLightPosition.direita
-                    ? Radius.circular(Responsive.sp(context, 16))
-                    : Radius.zero,
-                topRight:
-                    controller.selectedPosition.value ==
-                        TrafficLightPosition.esquerda
-                    ? Radius.circular(Responsive.sp(context, 16))
-                    : Radius.zero,
-                bottomRight:
-                    controller.selectedPosition.value ==
-                        TrafficLightPosition.esquerda
-                    ? Radius.circular(Responsive.sp(context, 16))
-                    : Radius.zero,
-              )
-            : BorderRadius.circular(Responsive.sp(context, 18)),
-        border: Border.all(
-          color: signalColor,
-          width: Responsive.sp(context, 4),
+      TrafficLightPosition.direita => const BorderRadius.horizontal(
+        left: sideRadius,
+      ),
+      _ => BorderRadius.circular(20),
+    };
+
+    return SizedBox(
+      width: cardWidth * previewScale,
+      child: FittedBox(
+        child: SizedBox(
+          width: cardWidth,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.backgroundColor,
+              borderRadius: radius,
+            ),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: signalColor, width: isSide ? 5 : 6),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isSide ? 12 : 18,
+                  vertical: isSide ? 12 : 16,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isSide)
+                      Column(spacing: 8, children: metrics)
+                    else
+                      Row(
+                        children: [
+                          for (final metric in metrics) Expanded(child: metric),
+                        ],
+                      ),
+                    SizedBox(height: isSide ? 8 : 11),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.badgeBackgroundColor,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: _overlayText(
+                              controller
+                                  .displayMonitoredAppLabel(monitoredApp)
+                                  .toUpperCase(),
+                              badgeSize,
+                              theme.badgeTextColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: _overlayText(
+                            isSide ? '0h27m\n18.3km' : '0h27m · 18.3km',
+                            footerSize,
+                            theme.primaryTextColor,
+                            maxLines: isSide ? 2 : 1,
+                          ),
+                        ),
+                        if (!isSide) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: signalColor,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: _overlayText(
+                              switch (signalStatus) {
+                                _PreviewSignalStatus.good => 'bom',
+                                _PreviewSignalStatus.medium => 'medio',
+                                _PreviewSignalStatus.bad => 'ruim',
+                              },
+                              10,
+                              Colors.white,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (isSidePosition)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: activeIndicators.map((name) {
-                return Padding(
-                  padding: EdgeInsets.only(bottom: Responsive.vp(context, 0.7)),
-                  child: _buildMockMetric(
-                    context,
-                    label: _overlayMetricLabel(name),
-                    value: _formatPreviewValue(name),
-                    color: signalColor,
-                    theme: previewTheme,
-                    baseFontSize: baseFontSize,
-                  ),
-                );
-              }).toList(),
-            )
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: activeIndicators
-                  .map(
-                    (name) => Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: name == activeIndicators.last
-                              ? 0
-                              : Responsive.sp(
-                                  context,
-                                  activeIndicators.length > 3 ? 4 : 8,
-                                ),
-                        ),
-                        child: _buildMockMetric(
-                          context,
-                          label: _overlayMetricLabel(name),
-                          value: _formatPreviewValue(name),
-                          color: signalColor,
-                          theme: previewTheme,
-                          baseFontSize: baseFontSize,
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          SizedBox(height: Responsive.vp(context, isSidePosition ? 0.7 : 0.8)),
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: Responsive.sp(context, 8),
-                  vertical: Responsive.sp(context, isSidePosition ? 3 : 3),
-                ),
-                decoration: BoxDecoration(
-                  color: previewTheme.badgeBackgroundColor,
-                  borderRadius: BorderRadius.circular(
-                    Responsive.sp(context, 4),
-                  ),
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: Responsive.hp(context, isSidePosition ? 9 : 12),
-                  ),
-                  child: Text(
-                    controller
-                        .displayMonitoredAppLabel(monitoredApp)
-                        .toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: previewTheme.badgeTextColor,
-                      fontSize: Responsive.sp(
-                        context,
-                        _scaledFont(baseFontSize, 0.34),
-                      ),
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: Responsive.sp(context, isSidePosition ? 5 : 6)),
-              Flexible(
-                child: Text(
-                  isSidePosition
-                      ? '${_formatDuration(controller.cardDuration.value.toInt())}\n18.3km'
-                      : '${_formatDuration(controller.cardDuration.value.toInt())} - 18.3km',
-                  maxLines: isSidePosition ? 2 : 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: previewTheme.primaryTextColor,
-                    fontSize: Responsive.sp(
-                      context,
-                      _scaledFont(baseFontSize, isSidePosition ? 0.45 : 0.55),
-                    ),
-                    fontWeight: FontWeight.w700,
-                    height: isSidePosition ? 1.05 : null,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+    );
+  }
+
+  Widget _overlayText(
+    String text,
+    double size,
+    Color color, {
+    int maxLines = 1,
+  }) {
+    return Text(
+      text,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontFamily: 'Roboto',
+        fontSize: size,
+        fontWeight: FontWeight.bold,
+        color: color,
+        height: 1.1,
       ),
     );
   }
@@ -506,95 +530,20 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     TrafficLightPosition position,
     Widget child,
   ) {
-    final horizontal = Responsive.hp(context, 0);
-    final vertical = Responsive.vp(context, 2);
-
-    switch (position) {
-      case TrafficLightPosition.topo:
-        return Positioned(
-          top: vertical,
-          left: 0,
-          right: 0,
-          child: Align(alignment: Alignment.topCenter, child: child),
-        );
-      case TrafficLightPosition.esquerda:
-        return Positioned(top: vertical, left: horizontal, child: child);
-      case TrafficLightPosition.direita:
-        return Positioned(top: vertical, right: horizontal, child: child);
-      case TrafficLightPosition.rodape:
-        return Positioned(
-          bottom: Responsive.vp(context, 6),
-          left: 0,
-          right: 0,
-          child: Align(alignment: Alignment.bottomCenter, child: child),
-        );
-    }
-  }
-
-  Widget _buildMockMetric(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required Color color,
-    required _TrafficLightPreviewTheme theme,
-    required double baseFontSize,
-  }) {
-    final isSidePosition =
-        controller.selectedPosition.value == TrafficLightPosition.esquerda ||
-        controller.selectedPosition.value == TrafficLightPosition.direita;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisSize: MainAxisSize.max,
-      children: [
-        Container(
-          width: Responsive.sp(context, 4),
-          height: Responsive.sp(context, isSidePosition ? 22 : 22),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(Responsive.sp(context, 5)),
-          ),
-        ),
-        SizedBox(width: Responsive.sp(context, isSidePosition ? 6 : 7)),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: theme.labelColor,
-                  fontSize: Responsive.sp(
-                    context,
-                    _scaledFont(baseFontSize, isSidePosition ? 0.4 : 0.42),
-                  ),
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: theme.primaryTextColor,
-                    fontSize: Responsive.sp(
-                      context,
-                      _scaledFont(baseFontSize, isSidePosition ? 0.9 : 0.9),
-                    ),
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    final inset =
+        40 * Responsive.hp(context, 55) / MediaQuery.sizeOf(context).width;
+    return Positioned.fill(
+      top: position == TrafficLightPosition.topo ? inset : 0,
+      bottom: position == TrafficLightPosition.rodape ? inset : 0,
+      child: Align(
+        alignment: switch (position) {
+          TrafficLightPosition.topo => Alignment.topCenter,
+          TrafficLightPosition.esquerda => Alignment.centerLeft,
+          TrafficLightPosition.direita => Alignment.centerRight,
+          TrafficLightPosition.rodape => Alignment.bottomCenter,
+        },
+        child: child,
+      ),
     );
   }
 
@@ -726,17 +675,6 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
       return value.toStringAsFixed(1);
     }
     return value.toStringAsFixed(2);
-  }
-
-  String _formatDuration(int seconds) {
-    final minutes = seconds * 4;
-    final hours = minutes ~/ 60;
-    final remainingMinutes = minutes % 60;
-    return '${hours}h${remainingMinutes.toString().padLeft(2, '0')}m';
-  }
-
-  double _scaledFont(double base, double factor) {
-    return (base * factor).clamp(6.0, 22.0);
   }
 }
 
@@ -1319,7 +1257,6 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
     String number,
   ) {
     final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     return Obx(() {
       final isActive = controller.indicators[name] ?? false;
@@ -1331,7 +1268,7 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
             vertical: Responsive.vp(context, 1),
           ),
           decoration: BoxDecoration(
-            color: isDark ? Colors.black : colorScheme.surfaceContainerHighest,
+            color: colorScheme.surface,
             borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
             border: Border.all(
               color: isActive ? AppColors.primary : colorScheme.outlineVariant,
@@ -1525,27 +1462,29 @@ class _ColorBlindToggle extends GetView<TrafficLightSettingsController> {
             size: Responsive.sp(context, 24),
           ),
           SizedBox(width: Responsive.sp(context, 12)),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Modo daltônico',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: Responsive.sp(context, 14),
-                  fontWeight: FontWeight.w600,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Modo daltônico',
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontSize: Responsive.sp(context, 14),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                'Usar paleta adaptada no preview',
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: Responsive.sp(context, 12),
+                Text(
+                  'Usar paleta adaptada no preview',
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: Responsive.sp(context, 12),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const Spacer(),
+          SizedBox(width: Responsive.sp(context, 8)),
           Obx(
             () => Switch(
               value: controller.colorBlindMode.value,
