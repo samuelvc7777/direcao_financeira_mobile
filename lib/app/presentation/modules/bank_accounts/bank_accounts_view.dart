@@ -199,9 +199,17 @@ class _HeroSliverAppBar extends StatelessWidget {
     final onSurface = context.theme.colorScheme.onSurface;
     final formatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final isNegative = totalBalance < 0;
+    final textScaler = MediaQuery.textScalerOf(context);
+    // Allow the expanded header to grow while keeping the toolbar pinned.
+    final extraTextHeight = [22.0, 13.0, 38.0, 14.0, 12.0].fold(
+      0.0,
+      (height, size) =>
+          height +
+          (textScaler.scale(size) - size).clamp(0.0, double.infinity) * 1.4,
+    );
 
     return SliverAppBar(
-      expandedHeight: 280,
+      expandedHeight: 288 + extraTextHeight,
       pinned: true,
       stretch: true,
       backgroundColor: context.theme.scaffoldBackgroundColor,

@@ -477,6 +477,37 @@ class ShiftQuickToggleButton extends StatelessWidget {
   bool get _isTrafficLight => _kind == _QuickToggleKind.trafficLight;
   bool get _isRecording => _kind == _QuickToggleKind.recording;
 
+  Future<void> _onRecordingTap(BuildContext context) async {
+    if (controller.isRecordingBusy.value) return;
+    final wasRecording = controller.isRecordingActive;
+    if (!wasRecording) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Iniciar gravação?'),
+          content: const Text('A gravação registra áudio e vídeo da tela.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Iniciar gravação'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
+
+    await PremiumAccessGuard().run(() async {
+      if (context.mounted && controller.isRecordingActive == wasRecording) {
+        await controller.toggleRecording();
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -526,7 +557,7 @@ class ShiftQuickToggleButton extends StatelessWidget {
         onTap: _isTrafficLight
             ? () => PremiumAccessGuard().run(controller.toggleTrafficLight)
             : _isRecording
-            ? () => PremiumAccessGuard().run(controller.toggleRecording)
+            ? () => _onRecordingTap(context)
             : () => PremiumAccessGuard().run(controller.toggleAssistant),
         borderRadius: BorderRadius.circular(
           Responsive.sp(context, 16).clamp(14.0, 18.0),
