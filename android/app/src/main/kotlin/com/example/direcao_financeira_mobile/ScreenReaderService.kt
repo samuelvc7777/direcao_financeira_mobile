@@ -71,6 +71,50 @@ class ScreenReaderService : AccessibilityService() {
     private val rideOfferDuplicateGuard = RideOfferDuplicateGuard(duplicateOfferWindowMs)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ocrExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val tracker = ActiveRideTracker { SystemClock.elapsedRealtime() }
+    private val expireOffers = Runnable { tracker.expire() }
+    private val activeOverlay by lazy { ActiveRideOverlay(this, ::finishActiveRide, ::removeRide) }
+
+    private fun removeRide(id: Long) {
+        if (tracker.active?.id == id) activeOverlay.hide()
+        tracker.remove(id)
+    }
+
+    private fun resetRides() {
+        mainHandler.removeCallbacks(expireOffers)
+        tracker.clear()
+        activeOverlay.hide()
+    }
+
+    private fun present(ride: ActiveRideTracker.Ride) {
+        stopRideOfferPresentation()
+        activeOverlay.show(ride)
+    }
+
+    private fun finishActiveRide(id: Long, payment: String, done: (Boolean) -> Unit) {
+        val bridge = channel
+        if (bridge == null || tracker.active?.id != id) return done(false)
+        var answered = false
+        val timeout = Runnable {
+            answered = true
+            done(false)
+        }
+        mainHandler.postDelayed(timeout, 30_000)
+        val callback = object : MethodChannel.Result {
+            override fun success(result: Any?) {
+                if (result == true) removeRide(id)
+                mainHandler.removeCallbacks(timeout)
+                if (!answered) done(result == true)
+                answered = true
+            }
+            override fun error(code: String, message: String?, details: Any?) = success(false)
+            override fun notImplemented() = success(false)
+        }
+        runCatching {
+            bridge.invokeMethod("finishActiveRide", mapOf("id" to id, "payment" to payment), callback)
+        }.onFailure { callback.success(false) }
+    }
+
     private var floatingOverlay: FloatingOverlay? = null
     private var rideOfferNotificationDispatcher: RideOfferNotificationDispatcher? = null
     private var lastOfferData: Map<String, Any>? = null
@@ -91,6 +135,28 @@ class ScreenReaderService : AccessibilityService() {
     private var pendingOverlayRunnable: Runnable? = null
 
     companion object {
+        private var connected: ScreenReaderService? = null
+
+        fun pendingRideEdited(id: Long, data: Map<String, Any>) {
+            connected?.let { service ->
+                service.tracker.edit(id, data)?.let { service.activeOverlay.show(it) }
+            }
+        }
+
+        fun pendingRideChanged(id: Long) {
+            connected?.removeRide(id)
+        }
+
+        fun pendingRideSaved(token: Long, id: Long) {
+            connected?.let { service ->
+                service.tracker.saved(token, id)?.let(service::present)
+            }
+        }
+
+        fun runtimeChanged() {
+            if (!SettingsManager.shouldKeepRuntimeActive()) connected?.resetRides()
+        }
+
         private const val CONSENT_PREFERENCES = "accessibility_disclosure"
         private const val CONSENT_KEY = "traffic_light_disclosure_v1_accepted"
 
@@ -181,6 +247,7 @@ class ScreenReaderService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        connected = this
         SettingsManager.initialize(this)
         floatingOverlay = FloatingOverlay(this)
         rideOfferNotificationDispatcher = RideOfferNotificationDispatcher(this)
@@ -192,6 +259,7 @@ class ScreenReaderService : AccessibilityService() {
         logLockscreenEvent("event_received", event = event)
 
         if (!SettingsManager.shouldKeepRuntimeActive()) {
+            resetRides()
             pendingOverlayRunnable?.let(mainHandler::removeCallbacks)
             pendingMoveSjRunnable?.let(mainHandler::removeCallbacks)
             pendingNinetyNineRunnable?.let(mainHandler::removeCallbacks)
@@ -447,6 +515,11 @@ class ScreenReaderService : AccessibilityService() {
             }
 
         rideOfferNotificationDispatcher?.show(detectedOfferData)
+        if (appKey == "Uber" || appKey == "99") {
+            tracker.remember(detectedOfferData)
+            mainHandler.removeCallbacks(expireOffers)
+            mainHandler.postDelayed(expireOffers, 90_001)
+        }
         notifyFlutter(detectedOfferData)
     }
 
@@ -1685,8 +1758,10 @@ class ScreenReaderService : AccessibilityService() {
         displayId: Int,
         attempt: Int,
     ) {
-        val croppedBitmap = cropOfferRegion(bitmap, topFraction = 0.22f)
-        bitmap.recycle()
+        val watching = tracker.watching("99")
+        val offerTop = if (watching) (bitmap.height * 0.22f).toInt() else 0
+        val croppedBitmap = if (watching) bitmap else cropOfferRegion(bitmap, topFraction = 0.22f)
+        if (croppedBitmap !== bitmap) bitmap.recycle()
 
         val image = InputImage.fromBitmap(croppedBitmap, 0)
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -1706,6 +1781,7 @@ class ScreenReaderService : AccessibilityService() {
                             )
                             .mapNotNull { line ->
                                 val bounds = line.boundingBox ?: return@mapNotNull null
+                                if (bounds.bottom < offerTop) return@mapNotNull null
                                 val text = line.text.trim()
                                 if (text.isEmpty()) return@mapNotNull null
                                 NinetyNineOcrParser.OcrLine(
@@ -1718,7 +1794,18 @@ class ScreenReaderService : AccessibilityService() {
                             }
                     val lines = ocrLines.map { it.text }
 
-                    if (isExpiredRideRequestOcrText(visionText.text, lines)) {
+                    val expired = isExpiredRideRequestOcrText(visionText.text, lines)
+                    if (watching) {
+                        val raw = visionText.text
+                        runOnMain {
+                            if (ocrToken == activeOcrToken && SettingsManager.shouldShowTrafficLight() &&
+                                isNinetyNinePackage(lastProcessedPackage.orEmpty())
+                            ) {
+                                tracker.observe("99", raw, expired)?.let(::present)
+                            }
+                        }
+                    }
+                    if (expired) {
                         runOnMain { stopRideOfferPresentation() }
                         logLockscreenMessage(
                             "ocr_expired_ride_request_dialog",
@@ -1802,8 +1889,10 @@ class ScreenReaderService : AccessibilityService() {
         displayId: Int,
         attempt: Int,
     ) {
-        val croppedBitmap = cropOfferRegion(bitmap, topFraction = 0.35f)
-        bitmap.recycle()
+        val watching = tracker.watching("Uber")
+        val offerTop = if (watching) (bitmap.height * 0.35f).toInt() else 0
+        val croppedBitmap = if (watching) bitmap else cropOfferRegion(bitmap, topFraction = 0.35f)
+        if (croppedBitmap !== bitmap) bitmap.recycle()
 
         val image = InputImage.fromBitmap(croppedBitmap, 0)
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -1823,6 +1912,7 @@ class ScreenReaderService : AccessibilityService() {
                             )
                             .mapNotNull { line ->
                                 val bounds = line.boundingBox ?: return@mapNotNull null
+                                if (bounds.bottom < offerTop) return@mapNotNull null
                                 val text = line.text.trim()
                                 if (text.isEmpty()) return@mapNotNull null
                                 UberOcrParser.OcrLine(
@@ -1835,7 +1925,24 @@ class ScreenReaderService : AccessibilityService() {
                             }
                     val lines = ocrLines.map { it.text }
 
-                    if (isExpiredRideRequestOcrText(visionText.text, lines)) {
+                    val expired = isExpiredRideRequestOcrText(visionText.text, lines)
+                    if (watching) {
+                        val raw = visionText.text
+                        val header = visionText.textBlocks.flatMap { it.lines }
+                            .filter { (it.boundingBox?.top ?: Int.MAX_VALUE) < offerTop }
+                            .sortedBy { it.boundingBox?.top }
+                            .joinToString(" ") { it.text }
+                        val footer = ocrLines.filter { it.top >= croppedBitmap.height * 0.78f }
+                            .joinToString(" ") { it.text }
+                        runOnMain {
+                            if (ocrToken == activeOcrToken && SettingsManager.shouldShowTrafficLight() &&
+                                isUberPackage(lastProcessedPackage.orEmpty())
+                            ) {
+                                tracker.observe("Uber", raw, expired, header, footer)?.let(::present)
+                            }
+                        }
+                    }
+                    if (expired) {
                         runOnMain { stopRideOfferPresentation() }
                         logLockscreenMessage(
                             "ocr_expired_ride_request_dialog",
@@ -2001,6 +2108,7 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        resetRides()
         pendingOverlayRunnable?.let(mainHandler::removeCallbacks)
         pendingMoveSjRunnable?.let(mainHandler::removeCallbacks)
         pendingNinetyNineRunnable?.let(mainHandler::removeCallbacks)
@@ -2018,6 +2126,8 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (connected === this) connected = null
+        resetRides()
         ocrExecutor.shutdownNow()
         super.onDestroy()
     }

@@ -10,7 +10,7 @@ class CreateDetectedRideUseCase {
 
   final IRideRepository repository;
 
-  Future<Either<Failure, Unit>> call(DetectedRideDraftEntity ride) {
+  Future<Either<Failure, int>> call(DetectedRideDraftEntity ride) {
     return repository.createDetectedRide(ride);
   }
 }

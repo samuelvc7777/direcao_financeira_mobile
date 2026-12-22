@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide RealtimeClient;
 
+import '../accessibility/accessibility_controller.dart';
 import '../../data/datasources/auth_datasource.dart';
 import '../../data/datasources/bank_account_datasource.dart';
 import '../../data/datasources/category_datasource.dart';
@@ -317,6 +318,8 @@ class ProviderBinding extends Bindings {
     Get.put<IRideRepository>(
       RideRepositoryImpl(
         Get.find(),
+        onPendingChanged: AccessibilityController.pendingRideChanged,
+        onPendingEdited: AccessibilityController.pendingRideEdited,
         localDataSource: Get.find(),
         apiErrorMapper: Get.find<ApiErrorMapper>(),
         apiRequestLogger: Get.find<ApiRequestLogger>(),
@@ -588,6 +591,8 @@ class ProviderBinding extends Bindings {
     Get.put<IRideRepository>(
       RideRepositoryImpl(
         Get.find(),
+        onPendingChanged: AccessibilityController.pendingRideChanged,
+        onPendingEdited: AccessibilityController.pendingRideEdited,
         localDataSource: Get.find(),
         apiErrorMapper: Get.find<ApiErrorMapper>(),
         apiRequestLogger: Get.find<ApiRequestLogger>(),
