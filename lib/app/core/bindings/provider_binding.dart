@@ -44,6 +44,7 @@ import '../../data/providers/supabase/costs_gains/supabase_costs_gains_remote_da
 import '../../data/providers/supabase/finance/supabase_bank_account_remote_datasource.dart';
 import '../../data/providers/supabase/finance/supabase_category_remote_datasource.dart';
 import '../../data/providers/supabase/finance/supabase_credit_card_remote_datasource.dart';
+import '../../data/providers/supabase/finance/supabase_fuel_measurement_repository.dart';
 import '../../data/providers/supabase/finance/supabase_goal_remote_datasource.dart';
 import '../../data/providers/supabase/finance/supabase_transaction_remote_datasource.dart';
 import '../../data/providers/supabase/journey/supabase_journey_remote_datasource.dart';
@@ -69,6 +70,7 @@ import '../../data/repositories/subscription_repository.dart';
 import '../../data/repositories/traffic_light_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../domain/repositories/i_auth_repository.dart';
+import '../../domain/repositories/fuel_measurement_repository.dart';
 import '../../domain/repositories/i_bank_account_repository.dart';
 import '../../domain/repositories/i_category_repository.dart';
 import '../../domain/repositories/i_credit_card_repository.dart';
@@ -375,6 +377,10 @@ class ProviderBinding extends Bindings {
         ? Get.find<SupabaseClient>()
         : Supabase.instance.client;
     Get.put<SupabaseClient>(supabaseClient, permanent: true);
+    Get.put<FuelMeasurementRepository>(
+      SupabaseFuelMeasurementRepository(supabaseClient),
+      permanent: true,
+    );
 
     Get.put<RealtimeClient>(
       SupabaseRealtimeClient(

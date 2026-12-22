@@ -11,6 +11,7 @@ import '../presentation/modules/initial/initial_view.dart';
 import '../presentation/modules/initial/initial_binding.dart';
 import '../presentation/modules/settings/settings_binding.dart';
 import '../presentation/modules/settings/settings_view.dart';
+import '../presentation/modules/fuel_consumption/fuel_consumption_view.dart';
 import '../presentation/modules/subscription/subscription_binding.dart';
 import '../presentation/modules/subscription/subscription_view.dart';
 import '../presentation/modules/categories/categories_binding.dart';
@@ -49,6 +50,7 @@ import '../presentation/modules/help/help_view.dart';
 import '../presentation/modules/referrals/referrals_binding.dart';
 import '../presentation/modules/referrals/referrals_view.dart';
 import '../domain/entities/transaction_entity.dart';
+import '../domain/repositories/fuel_measurement_repository.dart';
 
 class AppRoutes {
   static const String login = '/login';
@@ -57,6 +59,7 @@ class AppRoutes {
   static const String dashboard = '/dashboard';
   static const String initial = '/initial';
   static const String settings = '/settings';
+  static const String fuelConsumption = '/fuel-consumption';
   static const String subscription = '/subscription';
   static const String categories = '/categories';
   static const String bankAccounts = '/bank-accounts';
@@ -169,6 +172,16 @@ class AppPages {
       name: AppRoutes.settings,
       page: () => const SettingsView(),
       binding: SettingsBinding(),
+      transition: Transition.rightToLeft,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: AppRoutes.fuelConsumption,
+      page: () => FuelConsumptionView(
+        repository: Get.isRegistered<FuelMeasurementRepository>()
+            ? Get.find<FuelMeasurementRepository>()
+            : null,
+      ),
       transition: Transition.rightToLeft,
       transitionDuration: const Duration(milliseconds: 300),
     ),

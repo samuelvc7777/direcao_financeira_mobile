@@ -122,6 +122,12 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
           accentColor: AppColors.amber,
         ),
         SettingsItemData(
+          title: 'Consumo de combustível',
+          subtitle: 'Calcule quantos quilômetros o veículo roda por litro',
+          icon: Icons.speed_rounded,
+          accentColor: AppColors.amber,
+        ),
+        SettingsItemData(
           title: 'Configurar semaforo',
           subtitle: 'Posicao, cores, tamanhos e comportamento',
           icon: Icons.grid_view_rounded,
@@ -580,6 +586,11 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
     if (item.title == 'Configurar custo e ganhos') {
       CostsGainsFlowCoordinator.openEntry();
+      return;
+    }
+
+    if (item.title == 'Consumo de combustível') {
+      Get.toNamed(AppRoutes.fuelConsumption);
       return;
     }
 
