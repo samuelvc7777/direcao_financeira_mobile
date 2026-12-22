@@ -71,9 +71,6 @@ coverage/
 tmp/
 .bg-shell/
 supabase/.temp/
-.specify/extensions/.cache/
-.specify/extensions/.backup/
-.specify/extensions/*/local-config.yml
 
 # Codex/local tooling artifacts
 .codex-remote-attachments/
@@ -84,3 +81,9 @@ android/.kotlin-parser-check/
 android/flutter-tools-gradle-codex/
 *.pen
 *.pen.txt
+
+# Rascunhos, entrevistas e materiais gerados localmente
+/.scratch/
+/init-out/
+/docs/entrevistas/
+/stitch_app_dire_o_financeira_transa_es/
