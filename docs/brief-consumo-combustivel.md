@@ -36,4 +36,4 @@ Se faltar permissão ou localização, informar o que impede a medição automá
 
 Ficam para depois o cadastro de veículos, a edição de medições salvas e a transferência de uma medição em andamento entre aparelhos.
 
-[Registro da entrevista](entrevistas/8c3ba8adae41115fd5d29039.md) · [Glossário](../GLOSSARY.md)
+[Glossário](../GLOSSARY.md)
