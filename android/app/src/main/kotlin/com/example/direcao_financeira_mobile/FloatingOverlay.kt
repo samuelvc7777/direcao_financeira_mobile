@@ -327,7 +327,9 @@ class FloatingOverlay(
                     OverlayIndicator.GAIN_PER_KM -> formatMetricValue(metrics.gainPerKm)
                     OverlayIndicator.GAIN_PER_HOUR -> formatMetricValue(metrics.gainPerHour)
                     OverlayIndicator.PROFIT_PER_HOUR -> formatMetricValue(metrics.profitValue)
-                    OverlayIndicator.RATING -> String.format("%.1f", metrics.rating)
+                    OverlayIndicator.RATING -> metrics.rating?.let {
+                        String.format(if (data["platform_name"] == "Uber") "%.2f" else "%.1f", it)
+                    } ?: "—"
                 }
             }
 
@@ -446,7 +448,7 @@ class FloatingOverlay(
                 ?.replace("\u2605", "")
                 ?.replace("\u2B50", "")
                 ?.replace(",", ".")
-                ?.toDoubleOrNull() ?: 5.0
+                ?.toDoubleOrNull() ?: if (data["platform_name"] == "Uber") null else 5.0
 
         return OverlayOfferMetrics(
             totalKm = totalKm,
@@ -491,7 +493,7 @@ class FloatingOverlay(
             )
         }
 
-        if (SettingsManager.indicators["Nota"] == true) {
+        if (SettingsManager.indicators["Nota"] == true && metrics.rating != null) {
             statuses.add(
                 evaluateThreshold(
                     value = metrics.rating,
@@ -728,7 +730,7 @@ class FloatingOverlay(
     private data class OverlayOfferMetrics(
         val totalKm: Double,
         val totalMinutes: Int,
-        val rating: Double,
+        val rating: Double?,
         val gainPerKm: Double,
         val gainPerHour: Double,
         val profitValue: Double,
