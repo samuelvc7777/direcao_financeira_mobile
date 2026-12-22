@@ -15,7 +15,6 @@ class TransactionsCardRecurringSection extends StatelessWidget {
     required this.transactionCount,
     required this.isExpanded,
     required this.amountFormat,
-    required this.compactAmountFormat,
     required this.onToggleExpanded,
     required this.onTransactionTap,
   });
@@ -24,7 +23,6 @@ class TransactionsCardRecurringSection extends StatelessWidget {
   final int transactionCount;
   final bool isExpanded;
   final NumberFormat amountFormat;
-  final NumberFormat compactAmountFormat;
   final VoidCallback onToggleExpanded;
   final ValueChanged<TransactionEntity> onTransactionTap;
 
@@ -120,8 +118,8 @@ class TransactionsCardRecurringSection extends StatelessWidget {
                         TransactionsDayGroupSection(
                           group: groups[index],
                           amountFormat: amountFormat,
-                          compactAmountFormat: compactAmountFormat,
-                          onTransactionTap: onTransactionTap,
+                          onTransactionTap: (entry) =>
+                              onTransactionTap(entry.transaction),
                         ),
                         if (index != groups.length - 1)
                           SizedBox(

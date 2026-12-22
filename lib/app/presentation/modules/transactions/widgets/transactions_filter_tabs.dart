@@ -1,138 +1,82 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../transactions_controller.dart';
+import 'transactions_design.dart';
 
 class TransactionsFilterTabs extends StatelessWidget {
   const TransactionsFilterTabs({
     super.key,
     required this.selectedFilter,
     required this.onFilterChanged,
+    this.isLoading = false,
   });
 
   final TransactionsFilter selectedFilter;
   final ValueChanged<TransactionsFilter> onFilterChanged;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final design = TransactionsDesign(context);
 
-    return SizedBox(
-      height: 48,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: isDark
-              ? Colors.black.withValues(alpha: 0.58)
-              : colorScheme.surfaceContainerHighest.withValues(alpha: 0.78),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : colorScheme.outlineVariant.withValues(alpha: 0.42),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: design.dark
+            ? Colors.black.withValues(alpha: 0.58)
+            : design.neutral.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: design.dark
+              ? Colors.white.withValues(alpha: 0.08)
+              : design.outline.withValues(alpha: 0.42),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: Row(
-            children: [
-              _FilterTab(
-                label: TransactionsFilter.all.label,
-                icon: Icons.filter_list_rounded,
-                accentColor: AppColors.royalBlue,
-                isSelected: selectedFilter == TransactionsFilter.all,
-                onTap: () => onFilterChanged(TransactionsFilter.all),
-              ),
-              const SizedBox(width: 5),
-              _FilterTab(
-                label: TransactionsFilter.income.label,
-                icon: Icons.arrow_upward_rounded,
-                accentColor: AppColors.emerald,
-                isSelected: selectedFilter == TransactionsFilter.income,
-                onTap: () => onFilterChanged(TransactionsFilter.income),
-              ),
-              const SizedBox(width: 5),
-              _FilterTab(
-                label: TransactionsFilter.expense.label,
-                icon: Icons.arrow_downward_rounded,
-                accentColor: AppColors.rose,
-                isSelected: selectedFilter == TransactionsFilter.expense,
-                onTap: () => onFilterChanged(TransactionsFilter.expense),
-              ),
-            ],
-          ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            for (final filter in TransactionsFilter.values)
+              Expanded(child: _buildTab(design, filter)),
+          ],
         ),
       ),
     );
   }
-}
 
-class _FilterTab extends StatelessWidget {
-  const _FilterTab({
-    required this.label,
-    required this.icon,
-    required this.accentColor,
-    required this.isSelected,
-    required this.onTap,
-  });
+  Widget _buildTab(TransactionsDesign design, TransactionsFilter filter) {
+    final selected = filter == selectedFilter;
+    final accent = switch (filter) {
+      TransactionsFilter.all => AppColors.royalBlue,
+      TransactionsFilter.income => AppColors.emerald,
+      TransactionsFilter.expense => AppColors.rose,
+    };
+    final radius = BorderRadius.circular(8);
 
-  final String label;
-  final IconData icon;
-  final Color accentColor;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final neutralColor = isDark
-        ? Colors.white.withValues(alpha: 0.72)
-        : colorScheme.onSurface.withValues(alpha: 0.62);
-    final foregroundColor = isSelected ? accentColor : neutralColor;
-
-    return Expanded(
-      child: SizedBox.expand(
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(19),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 130),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? accentColor.withValues(alpha: isDark ? 0.18 : 0.12)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(19),
-                border: Border.all(
-                  color: isSelected
-                      ? accentColor.withValues(alpha: isDark ? 0.36 : 0.28)
-                      : Colors.transparent,
-                ),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 15, color: foregroundColor),
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: foregroundColor,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected
+            ? accent.withValues(alpha: design.dark ? 0.18 : 0.12)
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: selected
+              ? BorderSide(
+                  color: accent.withValues(alpha: design.dark ? 0.36 : 0.28),
+                )
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: isLoading ? null : () => onFilterChanged(filter),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+            child: Text(
+              filter.label,
+              textAlign: TextAlign.center,
+              style: design.label.copyWith(
+                color: selected ? accent : design.muted,
               ),
             ),
           ),

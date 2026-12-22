@@ -5,6 +5,7 @@ import 'package:direcao_financeira_mobile/app/core/network/realtime_client.dart'
 import 'package:direcao_financeira_mobile/app/domain/entities/bank_account_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/category_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/credit_card_entity.dart';
+import 'package:direcao_financeira_mobile/app/domain/entities/goal_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/plan_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/store_product_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/store_purchase_event_entity.dart';
@@ -27,8 +28,14 @@ import 'package:direcao_financeira_mobile/app/domain/usecases/subscription_use_c
 import 'package:direcao_financeira_mobile/app/domain/usecases/transaction_use_cases.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_controller.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_tab_navigation.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_view.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/home/widgets/expenses_chart_section.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/home/widgets/goals_section.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/home/widgets/home_design.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 class _FakeAuthRepository implements IAuthRepository {
   _FakeAuthRepository({UserEntity? storedUser})
@@ -511,6 +518,82 @@ void main() {
         homeTabNavigation: _FakeHomeTabNavigation(),
         realtimeClient: realtimeClient,
       );
+    });
+
+    testWidgets('mantém o cabeçalho no topo durante a carga do painel', (
+      tester,
+    ) async {
+      await initializeDateFormatting('pt_BR');
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 884);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(() => Get.delete<HomeController>());
+      Get.put(controller);
+      await controller.loadDashboardData();
+
+      controller.isLoading.value = true;
+      await tester.pumpWidget(const MaterialApp(home: HomeView()));
+
+      final title = find.text('Início');
+      final loadingPosition = tester.getTopLeft(title);
+      expect(loadingPosition.dy, lessThan(32));
+
+      controller.isLoading.value = false;
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saldo atual'), findsOneWidget);
+      expect(tester.getTopLeft(title), loadingPosition);
+    });
+
+    testWidgets('o gráfico e as metas usam valores do painel no novo layout', (
+      tester,
+    ) async {
+      await initializeDateFormatting('pt_BR');
+      addTearDown(() => Get.delete<HomeController>());
+      controller.selectedMonth.value = DateTime(2026, 3);
+      Get.put(controller);
+      await controller.loadDashboardData();
+      controller.goals.assignAll([
+        const GoalEntity(
+          id: 1,
+          userId: 1,
+          name: 'Reserva de emergência',
+          targetAmountCents: 500000,
+          currentAmountCents: 500000,
+          status: GoalStatus.completed,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: Column(children: [ExpensesChartSection(), GoalsSection()]),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Distribuição das saídas em Março'), findsOneWidget);
+      expect(find.text('1 categoria'), findsOneWidget);
+      expect(find.byIcon(Icons.local_gas_station_outlined), findsOneWidget);
+      expect(find.text('Meta atingida'), findsOneWidget);
+      expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
+      final bars = tester.widgetList<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bars.map((bar) => bar.color), [
+        HomeDesign.rose,
+        HomeDesign.amber,
+        HomeDesign.green,
+      ]);
+
+      controller.toggleBalanceVisibility();
+      await tester.pumpAndSettle();
+      expect(find.text('R\$ •••••'), findsWidgets);
+      expect(find.text('Meta: R\$ •••••'), findsOneWidget);
     });
 
     test('carrega transacoes usando o mes selecionado', () async {

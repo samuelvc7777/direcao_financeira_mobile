@@ -1,327 +1,271 @@
-import 'dart:math';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+
 import '../home_controller.dart';
 import '../home_expense_chart_item.dart';
-import 'package:direcao_financeira_mobile/app/core/theme/app_colors.dart';
-import '../../../widgets/filtered_data_loading_overlay.dart';
+import 'home_design.dart';
+
+const _chartColors = [
+  HomeDesign.rose,
+  HomeDesign.amber,
+  HomeDesign.cyan,
+  HomeDesign.violet,
+];
+
+Color _chartColor(int index) => _chartColors[index % _chartColors.length];
 
 class ExpensesChartSection extends GetView<HomeController> {
   const ExpensesChartSection({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final design = HomeDesign(context);
     return Obx(() {
-      final gastos = controller.gastosPorCategoria;
-      final totalSaidas = controller.totalSaidas;
-      final isVisible = controller.isBalanceVisible.value;
-      final isLoading = controller.isMonthDataLoading.value;
-
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 430;
-          final chartSize = isCompact
-              ? (constraints.maxWidth - 40).clamp(160.0, 220.0)
-              : 160.0;
-
-          return Container(
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: context.theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.08,
-                ),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      final expenses = controller.gastosPorCategoria.toList();
+      final month = DateFormat.MMMM(
+        'pt_BR',
+      ).format(controller.selectedMonth.value);
+      final capitalizedMonth = month[0].toUpperCase() + month.substring(1);
+      final visible = controller.isBalanceVisible.value;
+      final categoryCount = expenses.length == 1
+          ? '1 categoria'
+          : '${expenses.length} categorias';
+      return Container(
+        padding: const EdgeInsets.all(17),
+        decoration: design.panel(radius: 20),
+        child: Column(
+          spacing: 16,
+          children: [
+            Row(
+              spacing: 8,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.sky.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.pie_chart,
-                        color: AppColors.sky,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Gastos por Categoria',
-                            style: TextStyle(
-                              color: AppColors.sky,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            'Distribuicao das suas saidas no periodo',
-                            style: TextStyle(
-                              color: context.theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.4),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                if (isCompact) ...[
-                  Center(
-                    child: isLoading
-                        ? _buildChartSkeleton(context, chartSize)
-                        : _buildChart(context, gastos, chartSize),
-                  ),
-                  const SizedBox(height: 20),
-                  isLoading
-                      ? _buildLegendSkeleton()
-                      : _buildLegend(context, gastos),
-                ] else ...[
-                  Row(
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      isLoading
-                          ? _buildChartSkeleton(context, chartSize)
-                          : _buildChart(context, gastos, chartSize),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: isLoading
-                            ? _buildLegendSkeleton()
-                            : _buildLegend(context, gastos),
+                      Text('Gastos por categoria', style: design.heading),
+                      Text(
+                        'Distribuição das saídas em $capitalizedMonth',
+                        style: design.body,
                       ),
                     ],
                   ),
-                ],
-                const SizedBox(height: 20),
-                Divider(
-                  color: context.theme.colorScheme.onSurface.withValues(
-                    alpha: 0.08,
-                  ),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Total de saidas',
-                      style: TextStyle(
-                        color: context.theme.colorScheme.onSurface.withValues(
-                          alpha: 0.54,
-                        ),
-                        fontSize: 14,
-                      ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: design.panel(
+                    radius: 99,
+                    color: design.error.withValues(
+                      alpha: design.dark ? .5 : .6,
                     ),
-                    if (isLoading)
-                      const FilteredDataLoadingLine(
-                        width: 96,
-                        height: 18,
-                        alignment: Alignment.centerRight,
-                      )
-                    else
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            isVisible
-                                ? 'R\$ ${totalSaidas.toStringAsFixed(2).replaceAll('.', ',')}'
-                                : 'R\$ ....',
-                            style: const TextStyle(
-                              color: AppColors.rose,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                    outlined: false,
+                  ),
+                  child: Text(
+                    categoryCount,
+                    style: design.badge.copyWith(color: design.onError),
+                  ),
                 ),
               ],
             ),
-          );
-        },
+            if (expenses.isEmpty)
+              Text('Nenhum gasto no período.', style: design.body)
+            else ...[
+              Semantics(
+                image: true,
+                label: 'Distribuição de gastos por categoria',
+                child: SizedBox.square(
+                  dimension: 208,
+                  child: CustomPaint(
+                    painter: _DonutPainter(
+                      expenses,
+                      (design.dark ? design.high : design.container).withValues(
+                        alpha: .6,
+                      ),
+                      design.outline.withValues(alpha: .5),
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 116,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Total de saídas',
+                              textAlign: TextAlign.center,
+                              style: design.body,
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                design.money(controller.totalSaidas, visible),
+                                style: design.heading,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Column(
+                spacing: 8,
+                children: [
+                  for (final (index, expense) in expenses.indexed)
+                    _ExpenseLegendRow(
+                      expense: expense,
+                      money: design.money(expense.amount, visible),
+                      index: index,
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
       );
     });
   }
+}
 
-  Widget _buildChart(
-    BuildContext context,
-    List<HomeExpenseChartItem> gastos,
-    double size,
-  ) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _DonutChartPainter(gastos),
-        child: Center(
-          child: Text(
-            '${gastos.isNotEmpty ? gastos.first.percentage.toStringAsFixed(0) : 0}%',
-            style: TextStyle(
-              color: context.theme.colorScheme.onSurface,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+class _ExpenseLegendRow extends StatelessWidget {
+  const _ExpenseLegendRow({
+    required this.expense,
+    required this.money,
+    required this.index,
+  });
+
+  final HomeExpenseChartItem expense;
+  final String money;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final design = HomeDesign(context);
+    final color = _chartColor(index);
+    final percentInk = switch (color) {
+      HomeDesign.rose => design.tone(0xffbc0b3b, 0xffffb2b7),
+      HomeDesign.amber => design.tone(0xff855300, 0xffffb95f),
+      HomeDesign.cyan => design.tone(0xff00687a, 0xff4cd7f6),
+      _ => design.tone(0xff5516be, 0xffd0bcff),
+    };
+    final icon = switch (expense.categoryLabel.trim().toLowerCase()) {
+      'combustível' || 'combustivel' => Icons.local_gas_station_outlined,
+      'manutenção' || 'manutencao' => Icons.build_outlined,
+      'alimentação' || 'alimentacao' => Icons.restaurant,
+      _ => Icons.category_outlined,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: design.panel(
+        color: (design.dark ? design.high : design.low).withValues(
+          alpha: design.dark ? .5 : .7,
         ),
+        outlined: false,
       ),
-    );
-  }
-
-  Widget _buildChartSkeleton(BuildContext context, double size) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
+      child: Column(
+        spacing: 6,
         children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.12,
-                ),
-                width: 24,
-              ),
-            ),
-          ),
-          const FilteredDataLoadingLine(width: 48, height: 18),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLegendSkeleton() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _LegendSkeletonItem(width: 150),
-        _LegendSkeletonItem(width: 120),
-        _LegendSkeletonItem(width: 170),
-      ],
-    );
-  }
-
-  Widget _buildLegend(BuildContext context, List<HomeExpenseChartItem> gastos) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: gastos.map((g) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
+          Row(
+            spacing: 8,
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: g.color,
-                  shape: BoxShape.circle,
-                ),
+              homeIcon(
+                icon,
+                color.withValues(alpha: .15),
+                color,
+                size: 28,
+                iconSize: 16,
               ),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  g.categoryLabel,
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.7,
-                    ),
-                    fontSize: 13,
-                  ),
+                  expense.categoryLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: design.label,
                 ),
               ),
-              Text(
-                '${g.percentage.toStringAsFixed(0)}%',
-                style: TextStyle(
-                  color: context.theme.colorScheme.onSurface.withValues(
-                    alpha: 0.54,
-                  ),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  money,
+                  textAlign: TextAlign.end,
+                  style: design.label,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: design.panel(
+                  radius: 99,
+                  color: color.withValues(alpha: .15),
+                  outlined: false,
+                ),
+                child: Text(
+                  '${expense.percentage.toStringAsFixed(0)}%',
+                  style: design.badge.copyWith(color: percentInk),
                 ),
               ),
             ],
           ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _LegendSkeletonItem extends StatelessWidget {
-  const _LegendSkeletonItem({required this.width});
-
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          const FilteredDataLoadingLine(width: 10, height: 10),
-          const SizedBox(width: 8),
-          Expanded(child: FilteredDataLoadingLine(width: width, height: 13)),
-          const SizedBox(width: 12),
-          const FilteredDataLoadingLine(width: 28, height: 13),
+          LinearProgressIndicator(
+            value: (expense.percentage / 100).clamp(0.0, 1.0),
+            minHeight: 6,
+            color: color,
+            backgroundColor: design.container,
+            borderRadius: BorderRadius.circular(99),
+            stopIndicatorRadius: 0,
+            trackGap: 0,
+          ),
         ],
       ),
     );
   }
 }
 
-class _DonutChartPainter extends CustomPainter {
-  final List<HomeExpenseChartItem> data;
+class _DonutPainter extends CustomPainter {
+  const _DonutPainter(this.expenses, this.track, this.outline);
 
-  _DonutChartPainter(this.data);
+  final List<HomeExpenseChartItem> expenses;
+  final Color track;
+  final Color outline;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-    const strokeWidth = 28.0;
-
-    final bgPaint = Paint()
-      ..color = Get.theme.colorScheme.onSurface.withValues(alpha: 0.06)
+    final center = size.center(Offset.zero);
+    final scale = size.shortestSide / 140;
+    final radius = scale * 54;
+    final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    canvas.drawCircle(center, radius - strokeWidth / 2, bgPaint);
+      ..strokeWidth = scale;
+    canvas.drawCircle(center, scale * 41, paint..color = outline);
+    paint.strokeWidth = scale * 13;
+    canvas.drawCircle(center, radius, paint..color = track);
 
-    double startAngle = -pi / 2;
-    for (final item in data) {
-      final sweepAngle = 2 * pi * (item.percentage / 100);
-      final paint = Paint()
-        ..color = item.color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
+    final bounds = Rect.fromCircle(center: center, radius: radius);
+    final gap = expenses.length == 1 ? 0.0 : .4 * math.pi / expenses.length;
+    paint.strokeCap = StrokeCap.round;
+    var start = -math.pi / 2;
+    for (final (index, expense) in expenses.indexed) {
+      final sweep = 2 * math.pi * expense.percentage / 100;
+      if (sweep <= 0) continue;
+      final segmentGap = math.min(gap, sweep * .5);
       canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius - strokeWidth / 2),
-        startAngle,
-        sweepAngle,
+        bounds,
+        start,
+        sweep - segmentGap,
         false,
-        paint,
+        paint..color = _chartColor(index),
       );
-      startAngle += sweepAngle;
+      start += sweep;
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(_DonutPainter oldDelegate) =>
+      oldDelegate.track != track ||
+      oldDelegate.outline != outline ||
+      oldDelegate.expenses != expenses;
 }

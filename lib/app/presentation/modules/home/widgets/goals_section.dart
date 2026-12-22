@@ -1,367 +1,260 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/entities/goal_entity.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../home_controller.dart';
+import 'home_design.dart';
 
 class GoalsSection extends GetView<HomeController> {
-  GoalsSection({super.key});
-
-  final NumberFormat _currencyFormat = NumberFormat.simpleCurrency(
-    locale: 'pt_BR',
-  );
+  const GoalsSection({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final design = HomeDesign(context);
     return Obx(() {
       final goals = controller.goals;
-      final totalGoals = goals.length;
+      final visible = controller.isBalanceVisible.value;
       final completed = goals.where((goal) => goal.isCompleted).length;
-      final overallProgress = totalGoals > 0
-          ? goals.fold<double>(
+      final overall = goals.isEmpty
+          ? 0.0
+          : goals.fold<double>(
                   0,
-                  (total, goal) => total + goal.cappedProgressPercent,
+                  (sum, goal) => sum + goal.cappedProgressRatio,
                 ) /
-                totalGoals
-          : 0.0;
-
-      return Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: context.theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                goals.length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          HomeSectionHeading(
+            'Minhas metas',
+            dot: HomeDesign.amber,
+            onPressed: () => PremiumAccessGuard().run(controller.openGoals),
           ),
-        ),
-        child: Column(
-          children: [
-            _Header(
-              completed: completed,
-              total: totalGoals,
-              onManage: () => PremiumAccessGuard().run(controller.openGoals),
-            ),
-            const SizedBox(height: 20),
-            if (goals.isEmpty)
-              _EmptyGoalsSummary(
-                onManage: () => PremiumAccessGuard().run(controller.openGoals),
-              )
-            else ...[
-              _OverallProgress(progressPercent: overallProgress),
-              const SizedBox(height: 16),
-              ...goals
-                  .take(3)
-                  .map(
-                    (goal) =>
-                        _GoalItem(goal: goal, currencyFormat: _currencyFormat),
-                  ),
-            ],
-          ],
-        ),
-      );
-    });
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.completed,
-    required this.total,
-    required this.onManage,
-  });
-
-  final int completed;
-  final int total;
-  final VoidCallback onManage;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stackHeader = constraints.maxWidth < 400;
-        final title = Row(
-          children: [
+          if (goals.isEmpty)
+            homeEmpty(
+              design,
+              'Nenhuma meta cadastrada ainda',
+              Icons.flag_outlined,
+              design.goal,
+              design.onGoal,
+              title: 'Minhas metas',
+            )
+          else
             Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.amber.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.flag_rounded,
-                color: AppColors.amber,
-                size: 18,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
+              padding: const EdgeInsets.all(17),
+              decoration: design.panel(radius: 20),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
                 children: [
-                  Text(
-                    'Minhas Metas',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: design.panel(
+                      color: Color.alphaBlend(
+                        design.goal.withValues(alpha: design.dark ? .5 : .6),
+                        design.surface,
+                      ),
+                      outlined: false,
+                    ),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 8,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    'Progresso geral',
+                                    style: design.labelLarge,
+                                  ),
+                                  _badge(
+                                    design,
+                                    '$completed de ${goals.length} concluídas',
+                                    success: true,
+                                  ),
+                                ],
+                              ),
+                              _progress(
+                                overall,
+                                design.dark ? design.high : design.surface,
+                                8,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(_percent(overall), style: design.headline),
+                            Text('acumulado', style: design.body),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    '$completed de $total concluidas',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface.withValues(
-                        alpha: 0.4,
-                      ),
-                      fontSize: 12,
-                    ),
+                  Column(
+                    spacing: 8,
+                    children: [
+                      for (final goal in goals.take(3))
+                        _goal(design, goal, visible),
+                    ],
                   ),
                 ],
               ),
             ),
-          ],
-        );
-
-        if (stackHeader) {
-          return Column(
-            children: [
-              title,
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _ManageButton(onTap: onManage),
-              ),
-            ],
-          );
-        }
-
-        return Row(
-          children: [
-            Expanded(child: title),
-            _ManageButton(onTap: onManage),
-          ],
-        );
-      },
-    );
+        ],
+      );
+    });
   }
-}
 
-class _ManageButton extends StatelessWidget {
-  const _ManageButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.1),
-          ),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Gerenciar',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.6,
-                ),
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.chevron_right,
-              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.6),
-              size: 16,
-            ),
-          ],
-        ),
-      ),
+  Widget _goal(HomeDesign design, GoalEntity goal, bool visible) {
+    final remaining = (goal.targetAmount - goal.currentAmount).clamp(
+      0,
+      double.infinity,
     );
-  }
-}
-
-class _OverallProgress extends StatelessWidget {
-  const _OverallProgress({required this.progressPercent});
-
-  final double progressPercent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Progresso Geral',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.54,
-                ),
-                fontSize: 13,
-              ),
-            ),
-            Text(
-              '${progressPercent.toStringAsFixed(0)}%',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.54,
-                ),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: progressPercent / 100,
-            backgroundColor: context.theme.colorScheme.onSurface.withValues(
-              alpha: 0.08,
-            ),
-            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.lime),
-            minHeight: 6,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _EmptyGoalsSummary extends StatelessWidget {
-  const _EmptyGoalsSummary({required this.onManage});
-
-  final VoidCallback onManage;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onManage,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.05),
-          ),
-        ),
-        child: Text(
-          'Nenhuma meta cadastrada ainda.',
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.54),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GoalItem extends StatelessWidget {
-  const _GoalItem({required this.goal, required this.currencyFormat});
-
-  final GoalEntity goal;
-  final NumberFormat currencyFormat;
-
-  @override
-  Widget build(BuildContext context) {
+    final name = goal.name.toLowerCase();
+    final reached = goal.isCompleted || goal.isReached;
+    final icon = switch (name) {
+      _ when name.contains('reserva') => Icons.shield_outlined,
+      _ when name.contains('pneu') => Icons.tire_repair_outlined,
+      _ when name.contains('manutenção') || name.contains('manutencao') =>
+        Icons.build_outlined,
+      _ => Icons.flag_outlined,
+    };
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.05),
+      padding: const EdgeInsets.all(13),
+      decoration: design.panel(
+        color: Color.alphaBlend(
+          (design.dark ? design.high : design.low).withValues(
+            alpha: design.dark ? .5 : .7,
+          ),
+          design.surface,
         ),
+        border: design.outline.withValues(alpha: design.dark ? 1 : .6),
       ),
       child: Column(
+        spacing: 8,
         children: [
           Row(
+            spacing: 8,
             children: [
-              Icon(
-                goal.isCompleted
-                    ? Icons.check_circle_outline_rounded
-                    : Icons.flag_outlined,
-                color: goal.isCompleted
-                    ? AppColors.success
-                    : context.theme.colorScheme.onSurface.withValues(
-                        alpha: 0.38,
-                      ),
-                size: 18,
+              homeIcon(
+                icon,
+                reached ? design.income : design.goal,
+                reached ? design.onIncome : design.onGoal,
+                size: 36,
+                iconSize: 18,
               ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  goal.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      goal.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: design.labelLarge,
+                    ),
+                    Text(
+                      reached
+                          ? 'Meta atingida'
+                          : 'Faltam ${design.money(remaining, visible)}',
+                      style: reached
+                          ? design.body.copyWith(
+                              color: design.tone(0xff006c49, 0xff4edea3),
+                            )
+                          : design.body,
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                '${goal.cappedProgressPercent.toStringAsFixed(0)}%',
-                style: TextStyle(
-                  color: context.theme.colorScheme.onSurface.withValues(
-                    alpha: 0.54,
-                  ),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+              _badge(
+                design,
+                _percent(goal.cappedProgressRatio),
+                success: reached,
+                showIcon: false,
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '${currencyFormat.format(goal.currentAmount)} de ${currencyFormat.format(goal.targetAmount)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.4,
-                ),
-                fontSize: 12,
-              ),
-            ),
+          _progress(
+            goal.cappedProgressRatio,
+            design.dark ? design.high : design.container,
+            10,
+            color: reached ? HomeDesign.green : HomeDesign.amber,
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: goal.cappedProgressRatio,
-              backgroundColor: context.theme.colorScheme.onSurface.withValues(
-                alpha: 0.08,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Flexible(
+                child: Text(
+                  design.money(goal.currentAmount, visible),
+                  style: design.label,
+                ),
               ),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.teal),
-              minHeight: 5,
-            ),
+              Flexible(
+                child: Text(
+                  'Meta: ${design.money(goal.targetAmount, visible)}',
+                  textAlign: TextAlign.end,
+                  style: design.body,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+
+  String _percent(double progress) => '${(progress * 100).round()}%';
+
+  Widget _progress(
+    double value,
+    Color track,
+    double height, {
+    Color color = HomeDesign.amber,
+  }) => LinearProgressIndicator(
+    value: value,
+    minHeight: height,
+    borderRadius: BorderRadius.circular(99),
+    backgroundColor: track,
+    color: color,
+    stopIndicatorRadius: 0,
+    trackGap: 0,
+  );
+
+  Widget _badge(
+    HomeDesign design,
+    String label, {
+    bool success = false,
+    bool showIcon = true,
+  }) => Container(
+    decoration: design.panel(
+      radius: 99,
+      color: success ? design.income : design.goal,
+      outlined: false,
+    ),
+    padding: EdgeInsets.symmetric(horizontal: showIcon ? 8 : 10, vertical: 2),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (success && showIcon)
+          Icon(Icons.check_circle_outline, size: 14, color: design.onIncome),
+        Text(
+          label,
+          style: design.badge.copyWith(
+            color: success ? design.onIncome : design.onGoal,
+          ),
+        ),
+      ],
+    ),
+  );
 }

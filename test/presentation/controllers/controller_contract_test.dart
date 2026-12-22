@@ -51,8 +51,10 @@ import 'package:direcao_financeira_mobile/app/domain/usecases/ride_status_use_ca
 import 'package:direcao_financeira_mobile/app/domain/usecases/subscription_use_cases.dart';
 import 'package:direcao_financeira_mobile/app/domain/usecases/transaction_use_cases.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/bank_accounts/bank_accounts_controller.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/bank_accounts/bank_accounts_view.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/categories/categories_controller.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/credit_cards/credit_cards_controller.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/credit_cards/credit_cards_view.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_controller.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_tab_navigation.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/journey/journey_controller.dart';
@@ -60,6 +62,11 @@ import 'package:direcao_financeira_mobile/app/presentation/modules/journey/journ
 import 'package:direcao_financeira_mobile/app/presentation/modules/journey/shift_lifecycle_coordinator.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/subscription/subscription_controller.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/transactions/transactions_controller.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/transactions/views/credit_card_form_view.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/transactions/views/transaction_form_view.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/transactions/widgets/transaction_type_selector_sheet.dart';
+import 'package:direcao_financeira_mobile/app/routes/app_pages.dart';
+import 'package:direcao_financeira_mobile/app/presentation/widgets/finance_management_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -128,9 +135,14 @@ class _FakeBankAccountRepository implements IBankAccountRepository {
     required AccountType accountType,
     required int initialBalanceCents,
   }) async {
-    final created = buildBankAccount(
+    final created = BankAccountEntity(
       id: accounts.isEmpty ? 1 : accounts.last.id + 1,
       name: name,
+      bankName: bankName,
+      color: color,
+      accountType: accountType,
+      initialBalanceCents: initialBalanceCents,
+      currentBalanceCents: initialBalanceCents,
       isActive: true,
     );
     accounts = [...accounts, created];
@@ -241,7 +253,22 @@ class _FakeCreditCardRepository implements ICreditCardRepository {
     required int closingDay,
     required int dueDay,
     required String lastFourDigits,
-  }) async => Right(buildCreditCard(name: name));
+  }) async {
+    final card = CreditCardEntity(
+      id: cards.isEmpty ? 1 : cards.last.id + 1,
+      name: name,
+      brand: brand,
+      color: color,
+      limitCents: limitCents,
+      availableLimitCents: limitCents,
+      closingDay: closingDay,
+      dueDay: dueDay,
+      lastFourDigits: lastFourDigits,
+      isActive: true,
+    );
+    cards = [...cards, card];
+    return Right(card);
+  }
 
   @override
   Future<Either<Failure, void>> deactivateCreditCard(int id) async =>
@@ -845,6 +872,20 @@ JourneyController _buildJourneyController({
   );
 }
 
+Future<void> _enterFinanceField(
+  WidgetTester tester,
+  String label,
+  String value,
+) async {
+  final field = find.descendant(
+    of: find.widgetWithText(FinanceTextField, label),
+    matching: find.byType(TextFormField),
+  );
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(() async {
     WidgetsFlutterBinding.ensureInitialized();
@@ -965,6 +1006,57 @@ void main() {
 
     expect(notifier.refreshTick.value, before + 1);
     expect(controller.bankAccounts.length, 3);
+  });
+
+  testWidgets('Minhas contas oculta saldos e cadastra uma poupança', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _FakeBankAccountRepository()
+      ..accounts = [buildBankAccount(name: 'Conta principal')];
+    Get.put(
+      BankAccountsController(
+        loadBankAccountsUseCase: LoadBankAccountsUseCase(repository),
+        createBankAccountUseCase: CreateBankAccountUseCase(repository),
+        updateBankAccountUseCase: UpdateBankAccountUseCase(repository),
+        deactivateBankAccountUseCase: DeactivateBankAccountUseCase(repository),
+        reactivateBankAccountUseCase: ReactivateBankAccountUseCase(repository),
+        dashboardRefreshNotifier: DefaultDashboardRefreshNotifier(),
+      ),
+    );
+    await tester.pumpWidget(
+      GetMaterialApp(theme: ThemeData.light(), home: const BankAccountsView()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minhas contas'), findsOneWidget);
+    final balance = find.textContaining(RegExp(r'R\$\s*150,00'));
+    expect(balance, findsNWidgets(2));
+    await tester.tap(find.byTooltip('Ocultar valores'));
+    await tester.pumpAndSettle();
+    expect(balance, findsNothing);
+    expect(find.text('R\$ •••••'), findsNWidgets(2));
+
+    await tester.tap(find.text('Adicionar conta'));
+    await tester.pumpAndSettle();
+    await _enterFinanceField(tester, 'Nome da conta', 'Reserva');
+    await _enterFinanceField(tester, 'Banco ou instituição', 'Banco X');
+    final typeSelect = find.byType(DropdownButtonFormField<AccountType>);
+    await tester.ensureVisible(typeSelect);
+    await tester.pumpAndSettle();
+    await tester.tap(typeSelect);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Poupança').last);
+    await tester.pumpAndSettle();
+    await _enterFinanceField(tester, 'Saldo inicial', '125000');
+    await tester.tap(find.text('Salvar conta'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minhas contas'), findsOneWidget);
+    expect(repository.accounts.last.name, 'Reserva');
+    expect(repository.accounts.last.accountType, AccountType.savings);
+    expect(repository.accounts.last.initialBalanceCents, 125000);
   });
 
   test('CategoriesController carrega categorias e separa por tipo', () async {
@@ -1094,6 +1186,200 @@ void main() {
     );
     expect(notifier.refreshTick.value, before + 1);
   });
+
+  testWidgets('Meus cartões abre fatura fechada e salva os dígitos digitados', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _FakeCreditCardRepository()
+      ..cards = [
+        CreditCardEntity(
+          id: 1,
+          name: 'Cartão principal',
+          brand: 'Visa',
+          color: '#8B5CF6',
+          limitCents: 384000,
+          availableLimitCents: 216000,
+          closingDay: 12,
+          dueDay: 19,
+          lastFourDigits: '4821',
+          isActive: true,
+          openInvoiceCents: 84000,
+          closedInvoiceCents: 84000,
+          payableInvoiceCents: 84000,
+          isInvoiceDueToday: true,
+        ),
+      ];
+    final bankRepository = _FakeBankAccountRepository()
+      ..accounts = [buildBankAccount()];
+    final categoryRepository = _FakeCategoryRepository();
+    Get.put(
+      CreditCardsController(
+        loadCreditCardsUseCase: LoadCreditCardsUseCase(repository),
+        createCreditCardUseCase: CreateCreditCardUseCase(repository),
+        updateCreditCardUseCase: UpdateCreditCardUseCase(repository),
+        deactivateCreditCardUseCase: DeactivateCreditCardUseCase(repository),
+        reactivateCreditCardUseCase: ReactivateCreditCardUseCase(repository),
+        loadBankAccountsUseCase: LoadBankAccountsUseCase(bankRepository),
+        loadCategoriesUseCase: LoadCategoriesUseCase(categoryRepository),
+        createCategoryUseCase: CreateCategoryUseCase(categoryRepository),
+        createInvoicePaymentUseCase: CreateInvoicePaymentUseCase(
+          _FakeTransactionRepository(),
+        ),
+        invoicePaymentValidator: const InvoicePaymentValidator(),
+        dashboardRefreshNotifier: DefaultDashboardRefreshNotifier(),
+      ),
+    );
+    await tester.pumpWidget(
+      GetMaterialApp(theme: ThemeData.dark(), home: const CreditCardsView()),
+    );
+    await tester.pumpAndSettle();
+
+    final closedTab = find.text('Faturas fechadas');
+    await tester.scrollUntilVisible(closedTab.hitTestable(), 80);
+    await tester.tap(closedTab);
+    await tester.pumpAndSettle();
+    final payButton = find.text('Pagar fatura');
+    await tester.scrollUntilVisible(payButton.hitTestable(), 80);
+    await tester.tap(payButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar fatura — Cartão principal'), findsOneWidget);
+    expect(find.text('Conta de origem'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar pagamento'));
+    await tester.pumpAndSettle();
+
+    final add = find.text('Adicionar cartão');
+    await tester.scrollUntilVisible(add.hitTestable(), -80);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await _enterFinanceField(tester, 'Nome do cartão', 'Cartão reserva');
+    await _enterFinanceField(tester, 'Últimos 4 dígitos', '0729');
+    await _enterFinanceField(tester, 'Limite total', '384000');
+    await _enterFinanceField(tester, 'Dia de fechamento', '12');
+    await _enterFinanceField(tester, 'Dia de vencimento', '19');
+    await tester.tap(find.text('Salvar cartão'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meus cartões'), findsOneWidget);
+    expect(repository.cards.last.lastFourDigits, '0729');
+    expect(repository.cards.last.limitCents, 384000);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'Seletor abre entrada e compra com salvamento fixo em ${brightness.name}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 640);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final transactions = _FakeTransactionRepository();
+        final categories = _FakeCategoryRepository()
+          ..categories = [
+            buildCategory(type: CategoryType.expense, name: 'Manutenção'),
+          ];
+        final accounts = _FakeBankAccountRepository()
+          ..accounts = [buildBankAccount()];
+        final cards = _FakeCreditCardRepository()
+          ..cards = [buildCreditCard(name: 'Cartão de teste')];
+        Get.put(
+          TransactionsController(
+            createTransactionUseCase: CreateTransactionUseCase(transactions),
+            updateTransactionUseCase: UpdateTransactionUseCase(transactions),
+            deleteTransactionUseCase: DeleteTransactionUseCase(transactions),
+            getTransactionsUseCase: GetTransactionsUseCase(transactions),
+            getCategoriesUseCase: GetCategoriesUseCase(categories),
+            getBankAccountsUseCase: GetBankAccountsUseCase(accounts),
+            getCreditCardsUseCase: GetCreditCardsUseCase(cards),
+            dashboardRefreshNotifier: DefaultDashboardRefreshNotifier(),
+          ),
+        );
+        await tester.pumpWidget(
+          GetMaterialApp(
+            theme: ThemeData(brightness: brightness),
+            getPages: [
+              GetPage(
+                name: AppRoutes.transactionIncome,
+                page: TransactionFormView.new,
+              ),
+              GetPage(
+                name: AppRoutes.transactionCreditCard,
+                page: CreditCardFormView.new,
+              ),
+            ],
+            home: Scaffold(
+              body: TextButton(
+                onPressed: () => Get.bottomSheet(
+                  const TransactionTypeSelectorSheet(),
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                ),
+                child: const Text('Adicionar'),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Adicionar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Nova entrada'));
+        await tester.pumpAndSettle();
+        expect(find.text('Valor da entrada'), findsOneWidget);
+        expect(find.text('Recebido'), findsOneWidget);
+
+        await tester.tap(find.text('Saída'));
+        await tester.pumpAndSettle();
+        expect(find.text('Valor da saída'), findsOneWidget);
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        expect(find.text('Meses de recorrência'), findsOneWidget);
+        expect(find.text('Salvar transação').hitTestable(), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Voltar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Adicionar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Compra no cartão'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Salvar compra'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Informe um valor maior que R\$ 0,00.'),
+          findsOneWidget,
+        );
+
+        await tester.enterText(find.byType(TextFormField).first, '24000');
+        await tester.tap(find.byTooltip('Aumentar parcelas'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(RegExp(r'2x de R\$\s120,00')),
+          findsOneWidget,
+        );
+
+        await tester.ensureVisible(find.text('Selecione um cartão'));
+        await tester.tap(find.text('Selecione um cartão'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cartão de teste'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Selecione uma categoria'));
+        await tester.tap(find.text('Selecione uma categoria').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Manutenção'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Salvar compra'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+
+        expect(transactions.transactions.single.id, 99);
+        expect(find.text('Adicionar'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('TransactionsController publica refresh ao criar transacao', (
     tester,

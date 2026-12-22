@@ -1,7 +1,9 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/dashboard/dashboard_refresh_notifier.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../domain/entities/bank_account_entity.dart';
 import '../../../domain/usecases/bank_account_use_cases.dart';
@@ -27,6 +29,7 @@ class BankAccountsController extends GetxController {
   final isSubmitting = false.obs;
   final errorMessage = RxnString();
   final bankAccounts = <BankAccountEntity>[].obs;
+  DateTime? lastLoadedAt;
 
   final colorOptions = const <String>[
     '#22c55e',
@@ -58,22 +61,22 @@ class BankAccountsController extends GetxController {
     errorMessage.value = null;
     final result = await loadBankAccountsUseCase();
 
-    result.fold(
-      (failure) => errorMessage.value = failure.message,
-      (data) => bankAccounts.assignAll(data),
-    );
+    result.fold((failure) => errorMessage.value = failure.message, (data) {
+      lastLoadedAt = DateTime.now();
+      bankAccounts.assignAll(data);
+    });
 
     isLoading.value = false;
   }
 
-  Future<void> createBankAccount({
+  Future<bool> createBankAccount({
     required String name,
     required String bankName,
     required String color,
     required AccountType accountType,
     required int initialBalanceCents,
   }) async {
-    await _runSubmission(
+    return _runSubmission(
       action: () => createBankAccountUseCase(
         name: name,
         bankName: bankName,
@@ -85,7 +88,7 @@ class BankAccountsController extends GetxController {
     );
   }
 
-  Future<void> updateBankAccount({
+  Future<bool> updateBankAccount({
     required int id,
     required String name,
     required String bankName,
@@ -93,7 +96,7 @@ class BankAccountsController extends GetxController {
     required AccountType accountType,
     required int initialBalanceCents,
   }) async {
-    await _runSubmission(
+    return _runSubmission(
       action: () => updateBankAccountUseCase(
         id: id,
         name: name,
@@ -106,7 +109,7 @@ class BankAccountsController extends GetxController {
     );
   }
 
-  Future<void> toggleAccountStatus(BankAccountEntity account) async {
+  Future<bool> toggleAccountStatus(BankAccountEntity account) async {
     final isDeactivating = account.isActive;
     final actionName = isDeactivating ? 'desativar' : 'reativar';
     final actionNameCap = isDeactivating ? 'Desativar' : 'Reativar';
@@ -145,48 +148,39 @@ class BankAccountsController extends GetxController {
         ) ??
         false;
 
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
-    isSubmitting.value = true;
-    final result = isDeactivating
-        ? await deactivateBankAccountUseCase(account.id)
-        : await reactivateBankAccountUseCase(account.id);
-
-    await result.fold(
-      (failure) async => _showFeedback('Erro', failure.message, isError: true),
-      (_) async {
-        await loadBankAccounts();
-        dashboardRefreshNotifier.requestRefresh();
-        if (Get.isBottomSheetOpen ?? false) {
-          Get.back();
-        }
-        _showFeedback('Sucesso', 'Conta ${actionName}ada com sucesso.');
-      },
+    return _runSubmission(
+      action: () => isDeactivating
+          ? deactivateBankAccountUseCase(account.id)
+          : reactivateBankAccountUseCase(account.id),
+      successMessage: 'Conta ${actionName}ada com sucesso.',
     );
-
-    isSubmitting.value = false;
   }
 
-  Future<void> _runSubmission({
-    required Future<dynamic> Function() action,
+  Future<bool> _runSubmission<T>({
+    required Future<Either<Failure, T>> Function() action,
     required String successMessage,
   }) async {
+    if (isSubmitting.value) return false;
     isSubmitting.value = true;
-    final result = await action();
-
-    await result.fold(
-      (failure) async => _showFeedback('Erro', failure.message, isError: true),
-      (_) async {
-        await loadBankAccounts();
-        dashboardRefreshNotifier.requestRefresh();
-        if (Get.isBottomSheetOpen ?? false) {
-          Get.back();
-        }
-        _showFeedback('Sucesso', successMessage);
-      },
-    );
-
-    isSubmitting.value = false;
+    try {
+      final result = await action();
+      return await result.fold(
+        (failure) async {
+          _showFeedback('Erro', failure.message, isError: true);
+          return false;
+        },
+        (_) async {
+          await loadBankAccounts();
+          dashboardRefreshNotifier.requestRefresh();
+          _showFeedback('Sucesso', successMessage);
+          return true;
+        },
+      );
+    } finally {
+      isSubmitting.value = false;
+    }
   }
 
   void _showFeedback(String title, String message, {bool isError = false}) {

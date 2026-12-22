@@ -1,905 +1,313 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/bank_account_entity.dart';
-import '../../widgets/app_loading_indicator.dart';
+import '../../widgets/finance_management_design.dart';
+import '../home/home_controller.dart';
+import '../home/widgets/home_design.dart';
 import 'bank_accounts_controller.dart';
 import 'widgets/bank_account_form_sheet.dart';
 
-class BankAccountsView extends GetView<BankAccountsController> {
+class BankAccountsView extends StatefulWidget {
   const BankAccountsView({super.key});
 
   @override
+  State<BankAccountsView> createState() => _BankAccountsViewState();
+}
+
+class _BankAccountsViewState extends State<BankAccountsView> {
+  static const _section = FinanceSection.accounts;
+  late final _controller = Get.find<BankAccountsController>();
+  late final _visible = Get.isRegistered<HomeController>()
+      ? Get.find<HomeController>().isBalanceVisible
+      : true.obs;
+
+  void _openForm([BankAccountEntity? account]) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            BankAccountFormSheet(account: account, controller: _controller),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
-      body: Obx(() {
-        if (controller.isLoading.value) {
-          return const AppLoadingScreen(
-            label: 'Carregando contas...',
-            accentColor: AppColors.accountsAccent,
+    final design = HomeDesign(context);
+    return FinancePage(
+      section: _section,
+      child: Obx(() {
+        if (_controller.isLoading.value) {
+          return const FinanceLoading(section: _section);
+        }
+        if (_controller.errorMessage.value case final message?) {
+          return FinanceLoadError(message, _controller.loadBankAccounts);
+        }
+        final active = _controller.activeAccounts;
+        final inactive = _controller.inactiveAccounts;
+        if (active.isEmpty && inactive.isEmpty) {
+          return FinanceEmpty(
+            section: _section,
+            title: 'Nenhuma conta cadastrada',
+            message:
+                'Cadastre sua primeira conta corrente, poupança, carteira ou investimento para acompanhar seu saldo total.',
+            onAdd: _openForm,
           );
         }
 
-        final error = controller.errorMessage.value;
-        if (error != null) {
-          return _ErrorState(
-            message: error,
-            onRetry: controller.loadBankAccounts,
-          );
-        }
-
-        return _BankAccountsBody(
-          activeAccounts: controller.activeAccounts,
-          inactiveAccounts: controller.inactiveAccounts,
-          onCreatePressed: () => _showAccountForm(),
-          onAccountPressed: (account) =>
-              _showAccountForm(accountId: account.id),
-          controller: controller,
+        final visible = _visible.value;
+        final totalCents = active.fold(
+          0,
+          (sum, account) => sum + account.currentBalanceCents,
+        );
+        final accounts = [...active, ...inactive];
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          itemCount: accounts.length + 2,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: _AccountSummary(
+                  balance: design.money(totalCents / 100, visible),
+                  visible: visible,
+                  active: active.length,
+                  inactive: inactive.length,
+                  refreshedAt: _controller.lastLoadedAt,
+                  onVisibilityChanged: _visible.toggle,
+                ),
+              );
+            }
+            if (index == 1) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FinanceSectionTitle(section: _section, onAdd: _openForm),
+              );
+            }
+            final account = accounts[index - 2];
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: index == accounts.length + 1 ? 0 : 12,
+              ),
+              child: _AccountRow(
+                account: account,
+                balance: design.money(account.currentBalance, visible),
+                onEdit: () => _openForm(account),
+              ),
+            );
+          },
         );
       }),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAccountForm(),
-        backgroundColor: AppColors.accountsAccent,
-        elevation: 8,
-        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
-      ),
-    );
-  }
-
-  void _showAccountForm({int? accountId}) {
-    final account = accountId == null
-        ? null
-        : controller.bankAccounts.firstWhereOrNull(
-            (item) => item.id == accountId,
-          );
-
-    Get.bottomSheet(
-      BankAccountFormSheet(account: account, controller: controller),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// BODY PRINCIPAL
-// ─────────────────────────────────────────────────────────
-
-class _BankAccountsBody extends StatelessWidget {
-  const _BankAccountsBody({
-    required this.activeAccounts,
-    required this.inactiveAccounts,
-    required this.onCreatePressed,
-    required this.onAccountPressed,
-    required this.controller,
+class _AccountSummary extends StatelessWidget {
+  const _AccountSummary({
+    required this.balance,
+    required this.visible,
+    required this.active,
+    required this.inactive,
+    required this.refreshedAt,
+    required this.onVisibilityChanged,
   });
 
-  final List<BankAccountEntity> activeAccounts;
-  final List<BankAccountEntity> inactiveAccounts;
-  final VoidCallback onCreatePressed;
-  final void Function(BankAccountEntity) onAccountPressed;
-  final BankAccountsController controller;
+  final String balance;
+  final bool visible;
+  final int active;
+  final int inactive;
+  final DateTime? refreshedAt;
+  final VoidCallback onVisibilityChanged;
 
   @override
   Widget build(BuildContext context) {
-    if (activeAccounts.isEmpty && inactiveAccounts.isEmpty) {
-      return _EmptyState(onCreatePressed: onCreatePressed);
-    }
-
-    final totalBalance = activeAccounts.fold<int>(
-      0,
-      (sum, a) => sum + a.currentBalanceCents,
-    );
-
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
+    final design = HomeDesign(context);
+    const section = FinanceSection.accounts;
+    final fill = design.dark
+        ? section.container(design)
+        : section.accent(design);
+    final ink = design.dark
+        ? section.onContainer(design)
+        : section.onAccent(design);
+    return Container(
+      decoration: design.panel(
+        radius: 20,
+        color: fill,
+        outlined: false,
+        shadow: true,
       ),
-      slivers: [
-        // ── SliverAppBar com Hero ──
-        _HeroSliverAppBar(
-          totalBalance: totalBalance,
-          activeCount: activeAccounts.length,
-          inactiveCount: inactiveAccounts.length,
-          controller: controller,
-        ),
-
-        // ── Contas Ativas ──
-        if (activeAccounts.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: _SectionLabel(
-                title: 'Contas Ativas',
-                count: activeAccounts.length,
-                color: AppColors.accountsAccent,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      'Saldo total',
+                      style: design.label.copyWith(
+                        color: ink.withValues(alpha: .9),
+                      ),
+                    ),
+                    Text(
+                      balance,
+                      style: design.style(
+                        32,
+                        38,
+                        weight: FontWeight.w700,
+                        color: ink,
+                        spacing: -.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              IconButton(
+                tooltip: visible ? 'Ocultar valores' : 'Mostrar valores',
+                onPressed: onVisibilityChanged,
+                icon: Icon(
+                  visible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20,
+                ),
+                style: IconButton.styleFrom(
+                  foregroundColor: ink,
+                  backgroundColor: ink.withValues(alpha: .15),
+                  minimumSize: const Size.square(40),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
           ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverList.builder(
-              itemCount: activeAccounts.length,
-              itemBuilder: (context, index) {
-                final account = activeAccounts[index];
-                return _AccountCard(
-                  account: account,
-                  controller: controller,
-                  onTap: () => onAccountPressed(account),
-                  index: index,
-                );
-              },
+          Container(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: ink.withValues(alpha: .2))),
+            ),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              spacing: 8,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    '$active ${active == 1 ? 'conta ativa' : 'contas ativas'} • $inactive ${inactive == 1 ? 'inativa' : 'inativas'}',
+                    style: design.body.copyWith(
+                      color: ink.withValues(alpha: .85),
+                    ),
+                  ),
+                ),
+                if (refreshedAt case final date?
+                    when DateUtils.isSameDay(date, DateTime.now()))
+                  Flexible(
+                    child: Text(
+                      'Atualizado hoje',
+                      textAlign: TextAlign.end,
+                      style: design.label.copyWith(color: ink),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
-
-        // ── Contas Inativas ──
-        if (inactiveAccounts.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
-              child: _SectionLabel(
-                title: 'Pausadas',
-                count: inactiveAccounts.length,
-                color: Colors.grey,
-                subtle: true,
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverList.builder(
-              itemCount: inactiveAccounts.length,
-              itemBuilder: (context, index) {
-                final account = inactiveAccounts[index];
-                return Opacity(
-                  opacity: 0.55,
-                  child: _AccountCard(
-                    account: account,
-                    controller: controller,
-                    onTap: () => onAccountPressed(account),
-                    index: index,
-                    isInactive: true,
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-
-        const SliverToBoxAdapter(child: SizedBox(height: 100)),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-// SLIVER APP BAR HERO
-// ─────────────────────────────────────────────────────────
-
-class _HeroSliverAppBar extends StatelessWidget {
-  const _HeroSliverAppBar({
-    required this.totalBalance,
-    required this.activeCount,
-    required this.inactiveCount,
-    required this.controller,
-  });
-
-  final int totalBalance;
-  final int activeCount;
-  final int inactiveCount;
-  final BankAccountsController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    final onSurface = context.theme.colorScheme.onSurface;
-    final formatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-    final isNegative = totalBalance < 0;
-    final textScaler = MediaQuery.textScalerOf(context);
-    // Allow the expanded header to grow while keeping the toolbar pinned.
-    final extraTextHeight = [22.0, 13.0, 38.0, 14.0, 12.0].fold(
-      0.0,
-      (height, size) =>
-          height +
-          (textScaler.scale(size) - size).clamp(0.0, double.infinity) * 1.4,
-    );
-
-    return SliverAppBar(
-      expandedHeight: 288 + extraTextHeight,
-      pinned: true,
-      stretch: true,
-      backgroundColor: context.theme.scaffoldBackgroundColor,
-      surfaceTintColor: Colors.transparent,
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back_ios_new_rounded, color: onSurface),
-        onPressed: () => Get.back(),
-      ),
-      flexibleSpace: FlexibleSpaceBar(
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      AppColors.accountsAccent.withValues(alpha: 0.18),
-                      context.theme.scaffoldBackgroundColor,
-                    ]
-                  : [
-                      AppColors.accountsAccent.withValues(alpha: 0.10),
-                      context.theme.scaffoldBackgroundColor,
-                    ],
-            ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 60, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Icone + Badge
-                  Row(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.accountsAccent,
-                              AppColors.accountsAccent.withValues(alpha: 0.7),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.accountsAccent.withValues(
-                                alpha: 0.35,
-                              ),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_rounded,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Minhas Contas',
-                            style: TextStyle(
-                              color: onSurface,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              height: 1,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Patrimônio consolidado',
-                            style: TextStyle(
-                              color: onSurface.withValues(alpha: 0.5),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-
-                  // Valor total
-                  Text(
-                    formatter.format(totalBalance / 100.0),
-                    style: TextStyle(
-                      color: isNegative
-                          ? AppColors.rose
-                          : (isDark ? Colors.white : onSurface),
-                      fontSize: 38,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
-                      height: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Saldo total disponível',
-                    style: TextStyle(
-                      color: onSurface.withValues(alpha: 0.45),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Pills
-                  Row(
-                    children: [
-                      _StatusPill(
-                        label: '$activeCount ativas',
-                        color: AppColors.emerald,
-                      ),
-                      const SizedBox(width: 8),
-                      if (inactiveCount > 0)
-                        _StatusPill(
-                          label: '$inactiveCount pausadas',
-                          color: Colors.grey,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// CARD DE CONTA
-// ─────────────────────────────────────────────────────────
-
-class _AccountCard extends StatelessWidget {
-  const _AccountCard({
+class _AccountRow extends StatelessWidget {
+  const _AccountRow({
     required this.account,
-    required this.controller,
-    required this.onTap,
-    required this.index,
-    this.isInactive = false,
+    required this.balance,
+    required this.onEdit,
   });
 
   final BankAccountEntity account;
-  final BankAccountsController controller;
-  final VoidCallback onTap;
-  final int index;
-  final bool isInactive;
-
-  IconData _iconForType(AccountType type) {
-    switch (type) {
-      case AccountType.checking:
-        return Icons.account_balance_rounded;
-      case AccountType.savings:
-        return Icons.savings_rounded;
-      case AccountType.wallet:
-        return Icons.account_balance_wallet_rounded;
-      case AccountType.investment:
-        return Icons.trending_up_rounded;
-      case AccountType.other:
-        return Icons.folder_rounded;
-    }
-  }
+  final String balance;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    final onSurface = context.theme.colorScheme.onSurface;
-    final accentColor = controller.colorFromHex(account.color);
-    final formatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-    final isNegative = account.currentBalanceCents < 0;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              color: isDark
-                  ? onSurface.withValues(alpha: 0.04)
-                  : context.theme.colorScheme.surface,
-              border: Border.all(
-                color: accentColor.withValues(alpha: isDark ? 0.25 : 0.12),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: accentColor.withValues(alpha: isDark ? 0.08 : 0.06),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
+    final design = HomeDesign(context);
+    const section = FinanceSection.accounts;
+    final active = account.isActive;
+    final (icon, type) = switch (account.accountType) {
+      AccountType.checking => (
+        Icons.account_balance_outlined,
+        'Conta corrente',
+      ),
+      AccountType.savings => (Icons.savings_outlined, 'Poupança'),
+      AccountType.wallet => (Icons.account_balance_wallet_outlined, 'Carteira'),
+      AccountType.investment => (Icons.trending_up, 'Investimento'),
+      AccountType.other => (Icons.folder_outlined, 'Outro'),
+    };
+    final (iconFill, iconInk) = active
+        ? (section.container(design), section.onContainer(design))
+        : (design.high, design.muted);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: design.panel(color: active ? design.surface : design.low),
+      child: Row(
+        spacing: 12,
+        children: [
+          homeIcon(icon, iconFill, iconInk),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: design.title,
+                ),
+                if (!active)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: design.panel(
+                      radius: 99,
+                      color: design.high,
+                      outlined: false,
+                    ),
+                    child: Text(
+                      'Inativa',
+                      style: design.badge.copyWith(color: design.muted),
+                    ),
+                  ),
+                Text(type, style: design.body),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  balance,
+                  textAlign: TextAlign.end,
+                  style: design.title.copyWith(
+                    color: active ? design.ink : design.muted,
+                  ),
+                ),
+                FinanceEditButton(
+                  section: section,
+                  label: 'Editar conta',
+                  onPressed: onEdit,
                 ),
               ],
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header: Icon + Nome + Tipo
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              accentColor,
-                              accentColor.withValues(alpha: 0.7),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: accentColor.withValues(alpha: 0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          _iconForType(account.accountType),
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              account.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: onSurface,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              account.bankName,
-                              style: TextStyle(
-                                color: onSurface.withValues(alpha: 0.5),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accentColor.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: accentColor.withValues(alpha: 0.15),
-                          ),
-                        ),
-                        child: Text(
-                          account.accountType.label,
-                          style: TextStyle(
-                            color: accentColor,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Divider estilizado
-                  Container(
-                    height: 1,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          accentColor.withValues(alpha: 0.3),
-                          accentColor.withValues(alpha: 0.05),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Saldo atual
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Saldo atual',
-                              style: TextStyle(
-                                color: onSurface.withValues(alpha: 0.45),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              formatter.format(account.currentBalance),
-                              style: TextStyle(
-                                color: isNegative ? AppColors.rose : onSurface,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w900,
-                                height: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'Saldo inicial',
-                            style: TextStyle(
-                              color: onSurface.withValues(alpha: 0.35),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            formatter.format(account.initialBalance),
-                            style: TextStyle(
-                              color: onSurface.withValues(alpha: 0.55),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Indicador de variação
-                  _BalanceVariationIndicator(
-                    current: account.currentBalanceCents,
-                    initial: account.initialBalanceCents,
-                    accentColor: accentColor,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-// INDICADOR DE VARIAÇÃO DE SALDO
-// ─────────────────────────────────────────────────────────
-
-class _BalanceVariationIndicator extends StatelessWidget {
-  const _BalanceVariationIndicator({
-    required this.current,
-    required this.initial,
-    required this.accentColor,
-  });
-
-  final int current;
-  final int initial;
-  final Color accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final diff = current - initial;
-    final isPositive = diff >= 0;
-    final formatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-    final color = isPositive ? AppColors.emerald : AppColors.rose;
-
-    double percentage = 0;
-    if (initial != 0) {
-      percentage = (diff / initial.abs()) * 100;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isPositive
-                ? Icons.trending_up_rounded
-                : Icons.trending_down_rounded,
-            color: color,
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${isPositive ? '+' : ''}${formatter.format(diff / 100.0)}',
-            style: TextStyle(
-              color: color,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            '${isPositive ? '+' : ''}${percentage.toStringAsFixed(1)}%',
-            style: TextStyle(
-              color: color.withValues(alpha: 0.8),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-// WIDGETS AUXILIARES
-// ─────────────────────────────────────────────────────────
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({
-    required this.title,
-    required this.count,
-    required this.color,
-    this.subtle = false,
-  });
-
-  final String title;
-  final int count;
-  final Color color;
-  final bool subtle;
-
-  @override
-  Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
-
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 28,
-          decoration: BoxDecoration(
-            color: subtle ? onSurface.withValues(alpha: 0.12) : color,
-            borderRadius: BorderRadius.circular(999),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            color: onSurface.withValues(alpha: subtle ? 0.5 : 0.85),
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            '$count',
-            style: TextStyle(
-              color: color,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.15)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-// ESTADOS
-// ─────────────────────────────────────────────────────────
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.amber.withValues(alpha: 0.12),
-              ),
-              child: const Icon(
-                Icons.cloud_off_rounded,
-                color: AppColors.amber,
-                size: 36,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Erro ao carregar',
-              style: TextStyle(
-                color: onSurface,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: onSurface.withValues(alpha: 0.5),
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Tentar novamente'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accountsAccent,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onCreatePressed});
-
-  final VoidCallback onCreatePressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.accountsAccent.withValues(alpha: 0.18),
-                    AppColors.accountsAccent.withValues(alpha: 0.06),
-                  ],
-                ),
-                border: Border.all(
-                  color: AppColors.accountsAccent.withValues(alpha: 0.15),
-                ),
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_rounded,
-                color: AppColors.accountsAccent,
-                size: 44,
-              ),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              'Nenhuma conta cadastrada',
-              style: TextStyle(
-                color: onSurface,
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Cadastre sua primeira conta e comece a acompanhar seu patrimônio.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: onSurface.withValues(alpha: 0.5),
-                fontSize: 15,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 32),
-            FilledButton.icon(
-              onPressed: onCreatePressed,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Cadastrar conta'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accountsAccent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 16,
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

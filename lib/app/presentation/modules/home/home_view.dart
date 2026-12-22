@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../widgets/app_loading_indicator.dart';
-import '../../widgets/custom_app_bar.dart';
 import 'home_controller.dart';
 import 'widgets/accounts_section.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/credit_cards_section.dart';
 import 'widgets/expenses_chart_section.dart';
 import 'widgets/goals_section.dart';
+import 'widgets/home_design.dart';
 import 'widgets/month_selector.dart';
 import 'widgets/recent_transactions_section.dart';
 
@@ -18,67 +16,75 @@ class HomeView extends GetView<HomeController> {
 
   @override
   Widget build(BuildContext context) {
+    final design = HomeDesign(context);
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
-      appBar: const CustomAppBar(
-        title: 'Início',
-        subtitle: 'Resumo financeiro do mes',
-        leadingIcon: Icons.dashboard_rounded,
-        showBackButton: false,
-      ),
-      body: Obx(() {
-        if (controller.isLoading.value) {
-          return const AppLoadingScreen(
-            label: 'Carregando dashboard...',
-            accentColor: AppColors.royalBlue,
-          );
-        }
+      backgroundColor: design.background,
+      body: SafeArea(
+        bottom: false,
+        child: Obx(() {
+          final loading = controller.isLoading.value;
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final horizontalPadding = width < 360
-                ? 12.0
-                : width < 430
-                ? 16.0
-                : 20.0;
-
-            return Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: context.theme.scaffoldBackgroundColor,
-              ),
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 448),
               child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  8,
-                  horizontalPadding,
-                  100,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Column(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      spacing: 12,
                       children: [
-                        const MonthSelector(),
-                        const BalanceCard(),
-                        const AccountsSection(),
-                        CreditCardsSection(controller: controller),
-                        const ExpensesChartSection(),
-                        RecentTransactionsSection(
-                          onViewAllTransactions: controller.openTransactionsTab,
+                        homeIcon(
+                          Icons.dashboard,
+                          design.tone(0xffdde1ff, 0xff1e40af),
+                          design.tone(0xff001453, 0xffffffff),
+                          radius: 12,
+                          iconSize: 24,
                         ),
-                        GoalsSection(),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Início', style: design.headline),
+                              Text(
+                                'Resumo financeiro do mês',
+                                style: design.body,
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    const MonthSelector(),
+                    const SizedBox(height: 12),
+                    if (loading)
+                      const HomeBalanceSkeleton()
+                    else
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 20,
+                        children: [
+                          const BalanceCard(),
+                          const AccountsSection(),
+                          CreditCardsSection(controller: controller),
+                          const ExpensesChartSection(),
+                          RecentTransactionsSection(
+                            onViewAllTransactions:
+                                controller.openTransactionsTab,
+                          ),
+                          const GoalsSection(),
+                        ],
+                      ),
+                  ],
                 ),
               ),
-            );
-          },
-        );
-      }),
+            ),
+          );
+        }),
+      ),
     );
   }
 }

@@ -697,12 +697,14 @@ class _CategoryTile extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              category.name,
-                              style: TextStyle(
-                                color: context.theme.colorScheme.onSurface,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                category.name,
+                                style: TextStyle(
+                                  color: context.theme.colorScheme.onSurface,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             if (!isActive) ...[

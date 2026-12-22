@@ -24,12 +24,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Escolha a conta'), findsOneWidget);
-    expect(find.text('Tipo de pagamento'), findsOneWidget);
+    expect(find.text('Conta de origem'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tipo de pagamento'), findsOneWidget);
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('Parcial'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('invoice-account-10')));
+    await _selectAccount(tester);
     await tester.tap(find.byKey(const Key('invoice-payment-confirm-button')));
     await tester.pumpAndSettle();
 
@@ -60,8 +60,8 @@ void main() {
 
     expect(find.byKey(const Key('invoice-partial-amount-field')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('invoice-account-10')));
-    await tester.tap(find.byKey(const Key('invoice-partial-mode-option')));
+    await _selectAccount(tester);
+    await tester.tap(find.text('Parcial'));
     await tester.pumpAndSettle();
 
     expect(
@@ -99,13 +99,20 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('invoice-account-10')));
+    await _selectAccount(tester);
     await tester.tap(find.byKey(const Key('invoice-payment-confirm-button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('invoice-payment-error')), findsOneWidget);
     expect(find.text('Valor invalido.'), findsOneWidget);
   });
+}
+
+Future<void> _selectAccount(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('invoice-origin-account')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('invoice-account-10')).last);
+  await tester.pumpAndSettle();
 }
 
 BankAccountEntity _account() {

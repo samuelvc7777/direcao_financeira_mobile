@@ -4,152 +4,167 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/responsive.dart';
 import '../../../domain/entities/transaction_entity.dart';
 import '../../../routes/app_pages.dart';
-import '../../widgets/app_month_selector.dart';
-import '../../widgets/app_loading_indicator.dart';
-import '../../widgets/custom_app_bar.dart';
 import '../../widgets/filtered_data_loading_overlay.dart';
 import '../../widgets/premium_access_guard.dart';
 import 'transactions_controller.dart';
+import 'widgets/transaction_form_theme.dart';
 import 'widgets/transaction_type_selector_sheet.dart';
 import 'widgets/transactions_day_group_section.dart';
+import 'widgets/transactions_design.dart';
 import 'widgets/transactions_empty_state.dart';
 import 'widgets/transactions_filter_tabs.dart';
+import 'widgets/transactions_header.dart';
 import 'widgets/transactions_summary_cards.dart';
 
 class TransactionsView extends GetView<TransactionsController> {
   const TransactionsView({super.key});
 
+  static final _amountFormat = NumberFormat.currency(
+    locale: 'pt_BR',
+    symbol: 'R\$ ',
+  );
+  static final _monthFormat = DateFormat('MMMM yyyy', 'pt_BR');
+
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight + 40),
-        child: Obx(
-          () => CustomAppBar(
-            title: 'Transações',
-            subtitle: controller.selectedMonthSubtitle,
-            leadingIcon: Icons.receipt_long_rounded,
-            showBackButton: false,
-          ),
-        ),
-      ),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton(
-        onPressed: () => PremiumAccessGuard().run(_openCreateTransactionFlow),
-        backgroundColor: colorScheme.primary,
+        tooltip: 'Nova transação',
+        onPressed: () =>
+            PremiumAccessGuard().run(() => _openCreateTransactionFlow(context)),
+        backgroundColor: Theme.of(context).colorScheme.primary,
         elevation: 8,
         child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       ),
-      body: Obx(() {
-        if (controller.isLoading.value) {
-          return const AppLoadingScreen(
-            label: 'Carregando transações',
-            accentColor: AppColors.violet,
-          );
-        }
-
-        final currencyFormat = NumberFormat.currency(
-          locale: 'pt_BR',
-          symbol: 'R\$ ',
-        );
-        final compactCurrencyFormat = NumberFormat.currency(
-          locale: 'pt_BR',
-          symbol: 'R\$ ',
-          decimalDigits: 0,
-        );
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 720;
-            final horizontalPadding = isWide
-                ? 0.0
-                : Responsive.hp(context, 4.8).clamp(16.0, 18.0);
-            final verticalGapSmall = Responsive.vp(
-              context,
-              1.2,
-            ).clamp(8.0, 10.0);
-            final verticalGapMedium = Responsive.vp(
-              context,
-              2.2,
-            ).clamp(16.0, 18.0);
-            final listTopGap = Responsive.vp(context, 3).clamp(20.0, 24.0);
-            final bottomPadding = Responsive.vp(
-              context,
-              18,
-            ).clamp(132.0, 148.0);
-
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    0,
-                    horizontalPadding,
-                    0,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 12),
+                    child: Obx(() {
+                      final loading =
+                          controller.isLoading.value ||
+                          controller.isMonthDataLoading.value;
+                      return TransactionsHeader(
+                        monthLabel: toBeginningOfSentenceCase(
+                          _monthFormat.format(controller.selectedMonth.value),
+                        ),
+                        onPrevious: loading
+                            ? null
+                            : controller.goToPreviousMonth,
+                        onNext: loading ? null : controller.goToNextMonth,
+                      );
+                    }),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Obx(
-                        () => AppMonthSelector(
-                          label: controller.selectedMonthLabelUppercase,
-                          onPrevious: controller.goToPreviousMonth,
-                          onNext: controller.goToNextMonth,
-                        ),
-                      ),
-                      SizedBox(height: verticalGapSmall),
-                      Obx(
-                        () => TransactionsSummaryCards(
-                          incomeAmount: currencyFormat.format(
-                            controller.totalIncomeCents / 100,
+                  Expanded(
+                    child: Obx(() {
+                      final isLoading =
+                          controller.isLoading.value ||
+                          controller.isMonthDataLoading.value;
+                      final selectedFilter = controller.selectedFilter.value;
+                      final groups = isLoading
+                          ? const <TransactionsDayGroup>[]
+                          : controller.groupedVisibleTransactions;
+                      final hasMonthTransactions =
+                          !isLoading && controller.monthTransactions.isNotEmpty;
+                      final income = isLoading
+                          ? 0
+                          : controller.totalIncomeCents;
+                      final expense = isLoading
+                          ? 0
+                          : controller.totalExpenseCents;
+
+                      return CustomScrollView(
+                        key: ValueKey((
+                          controller.selectedMonth.value,
+                          selectedFilter,
+                        )),
+                        semanticChildCount: groups.length,
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: TransactionsSummaryCards(
+                              incomeAmount: _amountFormat.format(income / 100),
+                              expenseAmount: _amountFormat.format(
+                                expense / 100,
+                              ),
+                              hasIncome: income != 0,
+                              hasExpense: expense != 0,
+                              isLoading: isLoading,
+                            ),
                           ),
-                          expenseAmount: currencyFormat.format(
-                            controller.totalExpenseCents / 100,
-                          ),
-                          isLoading: controller.isMonthDataLoading.value,
-                        ),
-                      ),
-                      SizedBox(height: verticalGapMedium),
-                      Obx(
-                        () => TransactionsFilterTabs(
-                          selectedFilter: controller.selectedFilter.value,
-                          onFilterChanged: controller.changeFilter,
-                        ),
-                      ),
-                      SizedBox(height: listTopGap),
-                      Expanded(
-                        child: _TransactionsListViewport(
-                          amountFormat: currencyFormat,
-                          compactAmountFormat: compactCurrencyFormat,
-                          bottomPadding: bottomPadding,
-                          itemSpacing: verticalGapMedium,
-                          onTransactionTap: (transaction) => unawaited(
-                            _showTransactionActions(context, transaction),
-                          ),
-                        ),
-                      ),
-                    ],
+                          if (hasMonthTransactions || isLoading)
+                            SliverPadding(
+                              padding: const EdgeInsets.only(top: 16),
+                              sliver: SliverToBoxAdapter(
+                                child: TransactionsFilterTabs(
+                                  selectedFilter: selectedFilter,
+                                  onFilterChanged: controller.changeFilter,
+                                  isLoading: isLoading,
+                                ),
+                              ),
+                            ),
+                          if (groups.isEmpty)
+                            SliverPadding(
+                              padding: const EdgeInsets.only(top: 16),
+                              sliver: SliverToBoxAdapter(
+                                child: isLoading
+                                    ? const _TransactionsListSkeleton()
+                                    : TransactionsEmptyState(
+                                        isFiltered: hasMonthTransactions,
+                                      ),
+                              ),
+                            )
+                          else
+                            SliverList.builder(
+                              itemCount: groups.length,
+                              itemBuilder: (context, index) => Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: TransactionsDayGroupSection(
+                                  group: groups[index],
+                                  amountFormat: _amountFormat,
+                                  onTransactionTap: (entry) => unawaited(
+                                    _showTransactionActions(context, entry),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          const SliverToBoxAdapter(child: SizedBox(height: 88)),
+                        ],
+                      );
+                    }),
                   ),
-                ),
+                ],
               ),
-            );
-          },
-        );
-      }),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  Future<void> _openCreateTransactionFlow() async {
-    Get.bottomSheet(
-      const TransactionTypeSelectorSheet(),
+  Future<void> _openCreateTransactionFlow(BuildContext context) async {
+    if (!context.mounted) return;
+    await Get.bottomSheet<void>(
+      Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 448),
+          child: const TransactionTypeSelectorSheet(),
+        ),
+      ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: transactionFormTheme(context).colorScheme.formBackdrop,
     );
   }
 
@@ -163,169 +178,109 @@ class TransactionsView extends GetView<TransactionsController> {
 
   Future<void> _showTransactionActions(
     BuildContext context,
-    TransactionEntity transaction,
+    DisplayedTransactionEntry entry,
   ) async {
     final action = await showModalBottomSheet<_TransactionAction>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _TransactionActionsSheet(transaction: transaction),
+      barrierColor: TransactionsDesign(context).backdrop,
+      constraints: const BoxConstraints(maxWidth: 448),
+      builder: (_) =>
+          _TransactionActionsSheet(entry: entry, amountFormat: _amountFormat),
     );
+    if (!context.mounted) return;
 
+    final transaction = entry.transaction;
     switch (action) {
       case _TransactionAction.edit:
         await PremiumAccessGuard().run(() => _onEditTransaction(transaction));
-        return;
       case _TransactionAction.delete:
-        _onDeleteTransaction(transaction);
-        return;
-      case _TransactionAction.cancel:
+        await _confirmDelete(context, transaction);
       case null:
         return;
     }
   }
 
-  void _onDeleteTransaction(TransactionEntity transaction) {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    TransactionEntity transaction,
+  ) async {
     final isInstallment = transaction.installmentGroupId != null;
     final isRecurring = transaction.recurrenceGroupId != null;
     final isGrouped = isInstallment || isRecurring;
-    final theme = Get.theme;
-    final colorScheme = theme.colorScheme;
-    final surfaceColor = colorScheme.surface;
-    final titleColor = colorScheme.onSurface;
-    final bodyColor = colorScheme.onSurface.withValues(alpha: 0.72);
-    final secondaryActionColor = colorScheme.errorContainer;
+    final design = TransactionsDesign(context);
     Get.closeAllSnackbars();
 
-    Get.dialog(
-      AlertDialog(
-        backgroundColor: surfaceColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(
-          'Excluir Transação',
-          style: TextStyle(color: titleColor, fontWeight: FontWeight.bold),
+    final scope = await showDialog<TransactionMutationScope>(
+      context: context,
+      barrierColor: design.backdrop,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        backgroundColor: design.surface,
+        surfaceTintColor: Colors.transparent,
+        constraints: const BoxConstraints(maxWidth: 358),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: design.outline),
         ),
-        content: Text(
-          isInstallment
-              ? 'Esta transação faz parte de uma compra parcelada. O que deseja fazer?'
-              : isRecurring
-              ? 'Esta transação faz parte de uma recorrência mensal. O que deseja fazer?'
-              : 'Deseja realmente excluir esta transação?',
-          style: TextStyle(color: bodyColor),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(
-              'Cancelar',
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.62),
+        title: Text('Excluir transação?', style: design.heading),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              isInstallment
+                  ? 'Esta compra é parcelada. Deseja excluir apenas esta parcela ou todas as parcelas?'
+                  : isRecurring
+                  ? 'Este lançamento é recorrente. Deseja excluir apenas esta ocorrência ou todas as ocorrências?'
+                  : 'Esta ação removerá o lançamento selecionado do seu histórico.',
+              style: design.text(
+                14,
+                20,
+                weight: FontWeight.w400,
+                color: design.muted,
               ),
             ),
-          ),
-          if (isGrouped)
-            ElevatedButton(
-              onPressed: () {
-                if (controller.isDeletingTransaction(transaction.id)) {
-                  return;
-                }
-
-                Get.closeAllSnackbars();
-                Get.back();
-                controller.deleteTransaction(
-                  transaction.id,
-                  scope: TransactionMutationScope.all,
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: secondaryActionColor,
-                foregroundColor: colorScheme.onErrorContainer,
-                elevation: 0,
+            const SizedBox(height: 16),
+            _TransactionButton(
+              label: isGrouped ? 'Apenas esta' : 'Excluir transação',
+              background: design.error,
+              foreground: design.onError,
+              onPressed: () =>
+                  Navigator.pop(context, TransactionMutationScope.current),
+            ),
+            if (isGrouped) ...[
+              const SizedBox(height: 8),
+              _TransactionButton(
+                label: isInstallment
+                    ? 'Todas as parcelas'
+                    : 'Todas as ocorrências',
+                background: design.errorFill,
+                foreground: design.onErrorFill,
+                onPressed: () =>
+                    Navigator.pop(context, TransactionMutationScope.all),
               ),
-              child: Text(isRecurring ? 'Todas Ocorrências' : 'Todas Parcelas'),
+            ],
+            const SizedBox(height: 8),
+            _TransactionButton(
+              label: 'Cancelar',
+              background: design.low,
+              foreground: design.ink,
+              onPressed: () => Navigator.pop(context),
             ),
-          ElevatedButton(
-            onPressed: () {
-              if (controller.isDeletingTransaction(transaction.id)) {
-                return;
-              }
-
-              Get.closeAllSnackbars();
-              Get.back();
-              controller.deleteTransaction(
-                transaction.id,
-                scope: TransactionMutationScope.current,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colorScheme.error,
-              foregroundColor: colorScheme.onError,
-              elevation: 0,
-            ),
-            child: Text(isGrouped ? 'Apenas esta' : 'Excluir'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
-  }
-}
 
-class _TransactionsListViewport extends GetView<TransactionsController> {
-  const _TransactionsListViewport({
-    required this.amountFormat,
-    required this.compactAmountFormat,
-    required this.bottomPadding,
-    required this.itemSpacing,
-    required this.onTransactionTap,
-  });
-
-  final NumberFormat amountFormat;
-  final NumberFormat compactAmountFormat;
-  final double bottomPadding;
-  final double itemSpacing;
-  final ValueChanged<TransactionEntity> onTransactionTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final visibleGroups = controller.groupedVisibleTransactions;
-      final hasVisibleTransactions = visibleGroups.isNotEmpty;
-      final selectedFilter = controller.selectedFilter.value;
-      final isLoading = controller.isMonthDataLoading.value;
-
-      return SingleChildScrollView(
-        key: ValueKey(selectedFilter),
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.only(bottom: bottomPadding),
-        child: isLoading
-            ? const _TransactionsListSkeleton()
-            : !hasVisibleTransactions
-            ? TransactionsEmptyState(
-                monthLabel: controller.selectedMonthSubtitle,
-                hasTransactionsLoaded: controller.transactions.isNotEmpty,
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (
-                    var index = 0;
-                    index < visibleGroups.length;
-                    index++
-                  ) ...[
-                    TransactionsDayGroupSection(
-                      group: visibleGroups[index],
-                      amountFormat: amountFormat,
-                      compactAmountFormat: compactAmountFormat,
-                      onTransactionTap: onTransactionTap,
-                    ),
-                    if (index != visibleGroups.length - 1)
-                      SizedBox(height: itemSpacing),
-                  ],
-                ],
-              ),
-      );
-    });
+    if (!context.mounted ||
+        scope == null ||
+        controller.isDeletingTransaction(transaction.id)) {
+      return;
+    }
+    Get.closeAllSnackbars();
+    await controller.deleteTransaction(transaction.id, scope: scope);
   }
 }
 
@@ -334,214 +289,140 @@ class _TransactionsListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        FilteredDataLoadingLine(width: 118, height: 14),
-        SizedBox(height: 12),
-        _TransactionSkeletonTile(width: 170),
-        SizedBox(height: 10),
-        _TransactionSkeletonTile(width: 132),
-        SizedBox(height: 10),
-        _TransactionSkeletonTile(width: 190),
-        SizedBox(height: 18),
-        FilteredDataLoadingLine(width: 96, height: 14),
-        SizedBox(height: 12),
-        _TransactionSkeletonTile(width: 150),
-        SizedBox(height: 10),
-        _TransactionSkeletonTile(width: 176),
-      ],
-    );
-  }
-}
-
-class _TransactionSkeletonTile extends StatelessWidget {
-  const _TransactionSkeletonTile({required this.width});
-
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Row(
+    final design = TransactionsDesign(context);
+    return Semantics(
+      label: 'Carregando transações',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const FilteredDataLoadingLine(width: 42, height: 42),
-          const SizedBox(width: 12),
-          Expanded(
+          const FilteredDataLoadingLine(width: 128, height: 14),
+          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: design.panel(
+              color: Theme.of(context).colorScheme.surface,
+            ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FilteredDataLoadingLine(width: width, height: 14),
-                const SizedBox(height: 7),
-                const FilteredDataLoadingLine(width: 104, height: 11),
+                for (final (index, width) in [96.0, 72.0, 112.0].indexed) ...[
+                  if (index > 0)
+                    Divider(height: 1, thickness: 1, color: design.outline),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        const FilteredDataLoadingLine(width: 40, height: 40),
+                        Expanded(
+                          child: Column(
+                            spacing: 8,
+                            children: [
+                              FilteredDataLoadingLine(width: width, height: 14),
+                              const FilteredDataLoadingLine(
+                                width: 60,
+                                height: 12,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const FilteredDataLoadingLine(width: 64, height: 14),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          const FilteredDataLoadingLine(width: 76, height: 15),
         ],
       ),
     );
   }
 }
 
-enum _TransactionAction { edit, delete, cancel }
+enum _TransactionAction { edit, delete }
 
 class _TransactionActionsSheet extends StatelessWidget {
-  const _TransactionActionsSheet({required this.transaction});
+  const _TransactionActionsSheet({
+    required this.entry,
+    required this.amountFormat,
+  });
 
-  final TransactionEntity transaction;
+  final DisplayedTransactionEntry entry;
+  final NumberFormat amountFormat;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isGrouped =
-        transaction.installmentGroupId != null ||
-        transaction.recurrenceGroupId != null;
-    final canEditOrDelete = !transaction.isInternalInvoicePayment;
-    final statusColor = transaction.type == TransactionType.expense
-        ? AppColors.rose
-        : AppColors.emerald;
-    final statusLabel = transaction.type == TransactionType.expense
-        ? 'Saída'
-        : 'Entrada';
-    final title = transaction.categoryName?.trim().isNotEmpty == true
-        ? transaction.categoryName!.trim()
-        : transaction.description.trim();
-    final amountLabel = NumberFormat.currency(
-      locale: 'pt_BR',
-      symbol: 'R\$ ',
-    ).format(transaction.displayedAmount);
-
-    return SafeArea(
-      top: false,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 720),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: colorScheme.outlineVariant),
-          ),
+    final design = TransactionsDesign(context);
+    return Material(
+      color: design.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: design.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Center(
                 child: Container(
-                  width: 42,
+                  width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(999),
+                    color: design.outline,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      transaction.type == TransactionType.expense
-                          ? Icons.trending_down_rounded
-                          : Icons.trending_up_rounded,
-                      color: statusColor,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '$statusLabel - $amountLabel',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: design.panel(color: design.low),
+                child: TransactionDisplayContent(
+                  entry: entry,
+                  amountFormat: amountFormat,
+                  compact: true,
+                ),
               ),
-              const SizedBox(height: 18),
-              if (canEditOrDelete) ...[
-                _TransactionActionTile(
+              const SizedBox(height: 16),
+              if (entry.canEditOrDelete &&
+                  !entry.transaction.isInternalInvoicePayment) ...[
+                _TransactionButton(
+                  label: 'Editar transação',
                   icon: Icons.edit_outlined,
-                  title: 'Editar transação',
-                  subtitle: 'Abrir a tela para ajustar os dados',
-                  color: AppColors.amber,
-                  onTap: () =>
-                      Navigator.of(context).pop(_TransactionAction.edit),
+                  background: design.surface,
+                  foreground: design.ink,
+                  border: design.outline,
+                  onPressed: () =>
+                      Navigator.pop(context, _TransactionAction.edit),
                 ),
-                const SizedBox(height: 10),
-                _TransactionActionTile(
-                  icon: Icons.delete_outline_rounded,
-                  title: 'Excluir transação',
-                  subtitle: isGrouped
-                      ? 'Você ainda escolhe se remove só esta ocorrência'
-                      : 'Remover este lançamento da lista',
-                  color: AppColors.rose,
-                  onTap: () =>
-                      Navigator.of(context).pop(_TransactionAction.delete),
+                const SizedBox(height: 8),
+                _TransactionButton(
+                  label: 'Excluir transação',
+                  icon: Icons.delete_outline,
+                  background: design.surface,
+                  foreground: design.error,
+                  border: design.outline,
+                  onPressed: () =>
+                      Navigator.pop(context, _TransactionAction.delete),
                 ),
               ] else
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.62,
-                    ),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Text(
-                    'Lançamento interno. Não há ações de edição ou exclusão.',
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                Text(
+                  'Pagamento de fatura gerado pelo sistema.',
+                  style: design.body,
                 ),
-              const SizedBox(height: 10),
-              _TransactionActionTile(
-                icon: Icons.close_rounded,
-                title: 'Cancelar',
-                subtitle: 'Fechar este menu',
-                color: colorScheme.onSurfaceVariant,
-                isEmphasis: false,
-                onTap: () =>
-                    Navigator.of(context).pop(_TransactionAction.cancel),
+              const SizedBox(height: 12),
+              _TransactionButton(
+                label: 'Cancelar',
+                background: design.low,
+                foreground: design.ink,
+                onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
@@ -551,81 +432,49 @@ class _TransactionActionsSheet extends StatelessWidget {
   }
 }
 
-class _TransactionActionTile extends StatelessWidget {
-  const _TransactionActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-    this.isEmphasis = true,
+class _TransactionButton extends StatelessWidget {
+  const _TransactionButton({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.onPressed,
+    this.icon,
+    this.border,
   });
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-  final bool isEmphasis;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback onPressed;
+  final IconData? icon;
+  final Color? border;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final design = TransactionsDesign(context);
+    final leading = icon;
 
-    return Material(
-      color: colorScheme.surfaceContainerHighest.withValues(
-        alpha: isEmphasis ? 0.62 : 0.42,
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: foreground,
+        backgroundColor: background,
+        textStyle: design.title,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.all(12),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: border == null ? null : BorderSide(color: border!),
       ),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: color, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: leading == null
+          ? Text(label, textAlign: TextAlign.center)
+          : Row(
+              spacing: 12,
+              children: [
+                Icon(leading, size: 20),
+                Expanded(child: Text(label)),
+              ],
+            ),
     );
   }
 }

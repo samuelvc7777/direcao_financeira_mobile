@@ -1,305 +1,203 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../../../../routes/app_pages.dart';
-import '../../../widgets/scale_button.dart';
+import 'transaction_form_theme.dart';
 
 class TransactionTypeSelectorSheet extends StatelessWidget {
   const TransactionTypeSelectorSheet({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: colorScheme.onSurface.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
+    final theme = transactionFormTheme(context);
+    final colors = theme.colorScheme;
+    return Theme(
+      data: theme,
+      child: Material(
+        color: colors.formSheetSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Nova transação',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Nova transação',
+                            style: transactionFormTitle.copyWith(
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'O que deseja registrar?',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 14,
+                              height: 20 / 14,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'O que deseja registrar?',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.68),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                    IconButton.filled(
+                      tooltip: 'Fechar',
+                      style: IconButton.styleFrom(
+                        backgroundColor: colors.brightness == Brightness.dark
+                            ? colors.surfaceContainer
+                            : colors.surfaceContainerLow,
+                        foregroundColor: colors.onSurfaceVariant,
                       ),
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: () => Get.back(),
                     ),
                   ],
                 ),
-              ),
-              GestureDetector(
-                onTap: () => Get.back(),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.close_rounded,
-                    color: colorScheme.onSurface,
-                    size: 18,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _SelectorItem(
-                    title: 'Nova Saída',
-                    subtitle: 'Despesas e gastos',
-                    icon: Icons.arrow_downward_rounded,
-                    color: AppColors.rose,
-                    onTap: () {
-                      Get.back();
-                      Get.toNamed(
-                        AppRoutes.transactionExpense,
-                        arguments: TransactionType.expense,
-                      );
-                    },
+                const SizedBox(height: 16),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _Option(
+                          kind: TransactionFormKind.expense,
+                          subtitle: 'Despesa ou pagamento',
+                          onTap: () => _open(
+                            AppRoutes.transactionExpense,
+                            TransactionType.expense,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _Option(
+                          kind: TransactionFormKind.income,
+                          subtitle: 'Ganho ou recebimento',
+                          onTap: () => _open(
+                            AppRoutes.transactionIncome,
+                            TransactionType.income,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _SelectorItem(
-                    title: 'Nova Entrada',
-                    subtitle: 'Receitas e ganhos',
-                    icon: Icons.arrow_upward_rounded,
-                    color: AppColors.emerald,
-                    onTap: () {
-                      Get.back();
-                      Get.toNamed(
-                        AppRoutes.transactionIncome,
-                        arguments: TransactionType.income,
-                      );
-                    },
-                  ),
+                const SizedBox(height: 12),
+                _Option(
+                  kind: TransactionFormKind.purchase,
+                  subtitle: 'Lançamento à vista ou parcelado na fatura',
+                  onTap: () => _open(AppRoutes.transactionCreditCard),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          _SelectorItemRow(
-            title: 'Compra no Cartão',
-            subtitle: 'Crédito • Parcelas • Fatura',
-            icon: Icons.credit_card_rounded,
-            color: AppColors.violet,
-            onTap: () {
-              Get.back();
-              Get.toNamed(AppRoutes.transactionCreditCard);
-            },
+        ),
+      ),
+    );
+  }
+
+  void _open(String route, [TransactionType? type]) {
+    Get.back();
+    Get.toNamed(route, arguments: type);
+  }
+}
+
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.kind,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final TransactionFormKind kind;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final purchase = kind == TransactionFormKind.purchase;
+    final badge = CircleAvatar(
+      radius: 22,
+      backgroundColor: kind.container(colors),
+      foregroundColor: kind.accent(colors),
+      child: Icon(kind.icon, size: 24),
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          purchase ? 'Compra no cartão' : kind.title,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 16,
+            height: 22 / 16,
+            fontWeight: FontWeight.w600,
           ),
-          SizedBox(height: 16 + MediaQuery.of(context).padding.bottom),
-        ],
-      ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: transactionFormCaption.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
-  }
-}
-
-class _SelectorItem extends StatelessWidget {
-  const _SelectorItem({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-
-    return ScaleButton(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withValues(alpha: 0.24), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.04),
-              blurRadius: 16,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Icon(icon, color: colorScheme.onPrimary, size: 22),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.68),
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return Material(
+      color: colors.brightness == Brightness.dark
+          ? colors.surfaceContainer
+          : colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.outlineVariant),
       ),
-    );
-  }
-}
-
-class _SelectorItemRow extends StatelessWidget {
-  const _SelectorItemRow({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-
-    return ScaleButton(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withValues(alpha: 0.24), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.04),
-              blurRadius: 16,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Icon(icon, color: colorScheme.onPrimary, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: purchase
+              ? Row(
+                  children: [
+                    badge,
+                    const SizedBox(width: 12),
+                    Expanded(child: text),
+                    const SizedBox(width: 12),
+                    Icon(
+                      Icons.chevron_right,
+                      color: colors.onSurfaceVariant,
+                      size: 20,
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.68),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: color.withValues(alpha: 0.8),
-              size: 22,
-            ),
-          ],
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [badge, const SizedBox(height: 12), text],
+                ),
         ),
       ),
     );

@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/dashboard/dashboard_refresh_notifier.dart';
+import '../../../core/errors/failures.dart';
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../domain/entities/bank_account_entity.dart';
 import '../../../domain/entities/category_entity.dart';
@@ -187,7 +189,7 @@ class CreditCardsController extends GetxController {
     }
   }
 
-  Future<void> createCreditCard({
+  Future<bool> createCreditCard({
     required String name,
     required String brand,
     required String color,
@@ -196,7 +198,7 @@ class CreditCardsController extends GetxController {
     required int dueDay,
     required String lastFourDigits,
   }) async {
-    await _runSubmission(
+    return _runSubmission(
       action: () => createCreditCardUseCase(
         name: name,
         brand: brand,
@@ -210,7 +212,7 @@ class CreditCardsController extends GetxController {
     );
   }
 
-  Future<void> updateCreditCard({
+  Future<bool> updateCreditCard({
     required int id,
     required String name,
     required String brand,
@@ -220,7 +222,7 @@ class CreditCardsController extends GetxController {
     required int dueDay,
     required String lastFourDigits,
   }) async {
-    await _runSubmission(
+    return _runSubmission(
       action: () => updateCreditCardUseCase(
         id: id,
         name: name,
@@ -235,7 +237,7 @@ class CreditCardsController extends GetxController {
     );
   }
 
-  Future<void> toggleCardStatus(CreditCardEntity card) async {
+  Future<bool> toggleCardStatus(CreditCardEntity card) async {
     final isDeactivating = card.isActive;
     final actionName = isDeactivating ? 'desativar' : 'reativar';
     final actionNameCap = isDeactivating ? 'Desativar' : 'Reativar';
@@ -274,48 +276,39 @@ class CreditCardsController extends GetxController {
         ) ??
         false;
 
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
-    isSubmitting.value = true;
-    final result = isDeactivating
-        ? await deactivateCreditCardUseCase(card.id)
-        : await reactivateCreditCardUseCase(card.id);
-
-    await result.fold(
-      (failure) async => _showFeedback('Erro', failure.message, isError: true),
-      (_) async {
-        await loadCreditCards();
-        dashboardRefreshNotifier.requestRefresh();
-        if (Get.isBottomSheetOpen ?? false) {
-          Get.back();
-        }
-        _showFeedback('Sucesso', 'Cartao ${actionName}ado com sucesso.');
-      },
+    return _runSubmission(
+      action: () => isDeactivating
+          ? deactivateCreditCardUseCase(card.id)
+          : reactivateCreditCardUseCase(card.id),
+      successMessage: 'Cartao ${actionName}ado com sucesso.',
     );
-
-    isSubmitting.value = false;
   }
 
-  Future<void> _runSubmission({
-    required Future<dynamic> Function() action,
+  Future<bool> _runSubmission<T>({
+    required Future<Either<Failure, T>> Function() action,
     required String successMessage,
   }) async {
+    if (isSubmitting.value) return false;
     isSubmitting.value = true;
-    final result = await action();
-
-    await result.fold(
-      (failure) async => _showFeedback('Erro', failure.message, isError: true),
-      (_) async {
-        await loadCreditCards();
-        dashboardRefreshNotifier.requestRefresh();
-        if (Get.isBottomSheetOpen ?? false) {
-          Get.back();
-        }
-        _showFeedback('Sucesso', successMessage);
-      },
-    );
-
-    isSubmitting.value = false;
+    try {
+      final result = await action();
+      return await result.fold(
+        (failure) async {
+          _showFeedback('Erro', failure.message, isError: true);
+          return false;
+        },
+        (_) async {
+          await loadCreditCards();
+          dashboardRefreshNotifier.requestRefresh();
+          _showFeedback('Sucesso', successMessage);
+          return true;
+        },
+      );
+    } finally {
+      isSubmitting.value = false;
+    }
   }
 
   Future<int> _ensureInternalCategoryId({

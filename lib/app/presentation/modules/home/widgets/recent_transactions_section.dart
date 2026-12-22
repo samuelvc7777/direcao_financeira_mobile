@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import '../home_controller.dart';
-import 'package:direcao_financeira_mobile/app/core/theme/app_colors.dart';
+
 import '../../../../domain/entities/transaction_entity.dart';
-import '../../../widgets/filtered_data_loading_overlay.dart';
+import '../home_controller.dart';
+import 'home_design.dart';
 
 class RecentTransactionsSection extends GetView<HomeController> {
   const RecentTransactionsSection({
@@ -16,286 +16,102 @@ class RecentTransactionsSection extends GetView<HomeController> {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.simpleCurrency(locale: 'pt_BR');
-    final dateFormat = DateFormat('dd/MM', 'pt_BR');
-
+    final design = HomeDesign(context);
     return Obx(() {
-      final transacoes = controller.ultimasTransacoes.take(5).toList();
-      final isVisible = controller.isBalanceVisible.value;
-      final isLoading = controller.isMonthDataLoading.value;
-
-      return Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: context.theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
+      final transactions = controller.ultimasTransacoes.take(5).toList();
+      final visible = controller.isBalanceVisible.value;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          HomeSectionHeading(
+            'Últimas transações',
+            action: 'Ver todas',
+            onPressed: onViewAllTransactions,
           ),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.royalBlue.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.receipt_long,
-                          color: AppColors.royalBlue,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          'Últimas transações',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.royalBlue,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: onViewAllTransactions,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      'Ver todas',
-                      style: TextStyle(
-                        color: AppColors.royalBlue.withValues(alpha: 0.7),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (isLoading)
-              const Column(
+          if (transactions.isEmpty)
+            homeEmpty(
+              design,
+              'Nenhuma transação registrada',
+              Icons.swap_horiz,
+              design.container,
+              design.muted,
+              title: 'Últimas transações',
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 17),
+              decoration: design.panel(radius: 20),
+              child: Column(
                 children: [
-                  _RecentTransactionSkeletonItem(width: 160),
-                  _RecentTransactionSkeletonItem(width: 120),
-                  _RecentTransactionSkeletonItem(width: 180),
+                  for (final (index, transaction) in transactions.indexed) ...[
+                    if (index != 0)
+                      Divider(height: 1, thickness: 1, color: design.outline),
+                    _row(design, transaction, visible),
+                  ],
                 ],
-              )
-            else ...[
-              ...transacoes.map(
-                (t) => _buildTransactionItem(
-                  context,
-                  t,
-                  isVisible,
-                  currencyFormat,
-                  dateFormat,
-                ),
               ),
-            ],
-            if (!isLoading && transacoes.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Text(
-                  'Nenhuma transacao registrada.',
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.3,
-                    ),
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-          ],
-        ),
+            ),
+        ],
       );
     });
   }
 
-  Widget _buildTransactionItem(
-    BuildContext context,
-    TransactionEntity transacao,
-    bool isVisible,
-    NumberFormat currencyFormat,
-    DateFormat dateFormat,
-  ) {
-    final valor = transacao.amount;
-    final isNegativo = transacao.type == TransactionType.expense;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 390;
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: context.theme.colorScheme.onSurface.withValues(
-                alpha: 0.05,
-              ),
-            ),
-          ),
-          child: isCompact
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _buildLeading(isNegativo),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: _buildInfo(context, transacao, dateFormat),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _buildValue(
-                        valor,
-                        isNegativo,
-                        isVisible,
-                        currencyFormat,
-                      ),
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    _buildLeading(isNegativo),
-                    const SizedBox(width: 14),
-                    Expanded(child: _buildInfo(context, transacao, dateFormat)),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: _buildValue(
-                          valor,
-                          isNegativo,
-                          isVisible,
-                          currencyFormat,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-        );
+  Widget _row(HomeDesign design, TransactionEntity transaction, bool visible) {
+    final income = transaction.type == TransactionType.income;
+    final date = DateFormat('dd/MM/yyyy').format(transaction.transactionDate);
+    final category = transaction.categoryName ?? 'Sem categoria';
+    final icon = switch (transaction.categoryIcon) {
+      'directions_car' => Icons.directions_car_outlined,
+      'local_gas_station' => Icons.local_gas_station_outlined,
+      'restaurant' => Icons.restaurant,
+      'build' => Icons.build_outlined,
+      _ => switch (category.toLowerCase()) {
+        'combustível' => Icons.local_gas_station_outlined,
+        'alimentação' => Icons.restaurant,
+        'manutenção' => Icons.build_outlined,
+        'ganhos app' => Icons.directions_car_outlined,
+        _ => income ? Icons.payments_outlined : Icons.arrow_upward,
       },
-    );
-  }
-
-  Widget _buildLeading(bool isNegativo) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: (isNegativo ? AppColors.rose : AppColors.emerald).withValues(
-          alpha: 0.1,
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(
-        isNegativo ? Icons.arrow_downward : Icons.arrow_upward,
-        color: isNegativo ? AppColors.rose : AppColors.emerald,
-        size: 18,
-      ),
-    );
-  }
-
-  Widget _buildInfo(
-    BuildContext context,
-    TransactionEntity transacao,
-    DateFormat dateFormat,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          transacao.description,
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${transacao.categoryName ?? 'Sem categoria'} • ${dateFormat.format(transacao.transactionDate)}',
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.4),
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildValue(
-    double valor,
-    bool isNegativo,
-    bool isVisible,
-    NumberFormat currencyFormat,
-  ) {
-    return Text(
-      isVisible
-          ? '${isNegativo ? '- ' : '+ '}${currencyFormat.format(valor)}'
-          : 'R\$ ....',
-      style: TextStyle(
-        color: isNegativo ? AppColors.rose : AppColors.emerald,
-        fontSize: 15,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
-}
-
-class _RecentTransactionSkeletonItem extends StatelessWidget {
-  const _RecentTransactionSkeletonItem({required this.width});
-
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.05),
-        ),
-      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
+        spacing: 12,
         children: [
-          const FilteredDataLoadingLine(width: 38, height: 38),
-          const SizedBox(width: 14),
+          homeIcon(
+            icon,
+            income ? design.income : design.error,
+            income ? design.onIncome : design.onError,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FilteredDataLoadingLine(width: width, height: 14),
-                const SizedBox(height: 7),
-                const FilteredDataLoadingLine(width: 90, height: 11),
+                Text(
+                  transaction.description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: design.labelLarge,
+                ),
+                Text('$category • $date', style: design.body),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          const FilteredDataLoadingLine(width: 72, height: 15),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 128),
+            child: Text(
+              visible
+                  ? '${income ? '+' : '-'} ${design.money(transaction.amount.abs(), true)}'
+                  : design.money(0, false),
+              textAlign: TextAlign.end,
+              style: design.labelLarge.copyWith(
+                color: income
+                    ? design.tone(0xff006c49, 0xff4edea3)
+                    : design.tone(0xffbc0b3b, 0xffffb2b7),
+              ),
+            ),
+          ),
         ],
       ),
     );
