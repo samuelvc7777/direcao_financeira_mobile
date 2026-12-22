@@ -26,6 +26,35 @@ class UberOcrParserTest {
     private fun read(lines: List<UberOcrParser.OcrLine>) =
         parser.parsePositionedOffer(lines.joinToString("\n") { it.text }, lines)
 
+    @Test fun shortPriceBoxKeepsUberHeader() {
+        assertEquals(read(card), read(card.map { if (it.top == 839) it.copy(bottom = 867) else it }))
+    }
+
+    @Test fun routeFragmentsOnAdjacentRowsKeepBothAddresses() {
+        val split = card.filterNot { it.top == 1048 } + listOf(
+            line("7 min", 1046, 120, 80, 20), line("(2.2 km)", 1068, 208, 112, 20),
+        )
+        assertEquals(read(card), read(split))
+    }
+
+    @Test fun acceptsCommonOcrVariationsInsideUberCard() {
+        val expected = read(card)
+        for (price in listOf("RS 20,20", "R $ 20, 20", "R$ 20,2 0")) {
+            assertEquals(price, expected, read(card.map { if (it.top == 839) it.copy(text = price) else it }))
+        }
+    }
+
+    @Test fun lostParenthesesAndMeters() {
+        val data = read(card.map { if (it.top == 1048) it.copy(text = "7 min 850 m") else it })
+        assertEquals(0.85, data?.get("pickup_km"))
+        assertEquals(5.25, data?.get("km_total"))
+    }
+
+    @Test fun rejectsUnrelatedMapAndIncompleteRoute() {
+        assertEquals(null, read(card.drop(1)))
+        assertEquals(null, read(card.filterNot { it.top == 1048 }))
+    }
+
     @Test fun realUberXCard() {
         val data = requireNotNull(read(card))
         assertEquals("R$ 20,20", data["valor_bruto"])

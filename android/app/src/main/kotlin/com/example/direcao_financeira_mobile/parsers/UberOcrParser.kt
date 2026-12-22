@@ -11,11 +11,17 @@ class UberOcrParser {
         val bottom: Int,
     )
 
-    private val priceRegex = Regex("""R\s*\x24\s*(\d{1,4})\s*[.,]\s*(\d{2})(?!\d|[.,]\d|\s*/\s*(?:km|h))""", RegexOption.IGNORE_CASE)
-    private val routeStatsRegex = Regex(
-        """\b(\d{1,3})\s*min(?:utos?)?\.?\s*\(\s*(\d+(?:[.,]\s*\d+)?)\s*km\s*\)""",
+    private val priceRegex = Regex(
+        """\bR[ \t]*[\x24S][ \t]*(\d{1,4})[ \t]*[.,][ \t]*(\d)[ \t]*(\d)(?!\d|[.,]\d|\s*/\s*(?:km|h))""",
         RegexOption.IGNORE_CASE,
     )
+    private val routeStatsRegex = Regex(
+        """\b(\d{1,3})\s*min(?:utos?)?\.?\s*\(?\s*(\d+(?:[.,]\s*\d+)?)\s*(km|m)\b[ \t]*\)?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val uberHeader = Regex("""\b(?:uber\w*|comfort|black)\b""", RegexOption.IGNORE_CASE)
+    private val partialTime = Regex("""\b\d{1,3}\s*min(?:utos?)?\.?\s*\(?\s*$""", RegexOption.IGNORE_CASE)
+    private val currencyOnly = Regex("""R\s*[\x24S]""", RegexOption.IGNORE_CASE)
     private val ratingRegex = Regex("""\b([1-5][.,]\s*\d{1,2})\s*\(\s*(\d+)\s*\)""")
     private val decimalGap = Regex("""(?<=\d)([.,])\s+(?=\d)""")
 
@@ -27,17 +33,40 @@ class UberOcrParser {
             return null
         }
 
-        val rows = visualRows(ocrLines)
+        val rows = joinFragments(visualRows(ocrLines))
         val firstLeg = rows.indexOfFirst { routeStatsRegex.containsMatchIn(it.text) }
         if (firstLeg <= 0) return null
-        // Pick the largest fare above the route, even if a smaller rate appeared first.
-        val fare = rows.take(firstLeg)
-            .filter { priceRegex.containsMatchIn(it.text) }
+        val header = rows.take(firstLeg)
+        val fare = header.filter { priceRegex.containsMatchIn(it.text) }
             .maxByOrNull { it.bottom - it.top } ?: return null
-        val top = fare.top - 2 * (fare.bottom - fare.top)
+        // The category badge can sit far above a tightly cropped price box.
+        val badge = header.lastOrNull { uberHeader.containsMatchIn(it.text) } ?: return null
+        val top = minOf(badge.top, fare.top)
         val card = rows.filter { it.top >= top && (it === fare || !priceRegex.containsMatchIn(it.text)) }
             .map { it.text }
         return parseOffer(card.joinToString("\n"), card)
+    }
+
+    private fun joinFragments(rows: List<OcrLine>): List<OcrLine> {
+        val result = mutableListOf<OcrLine>()
+        for (row in rows) {
+            val prev = result.lastOrNull()
+            if (prev != null && row.top - prev.bottom <= maxOf(prev.bottom - prev.top, row.bottom - row.top)) {
+                val time = partialTime.containsMatchIn(prev.text)
+                val currency = currencyOnly.matches(prev.text)
+                if (time || currency) {
+                    val joined = prev.text + " " + row.text
+                    if ((time && routeStatsRegex.containsMatchIn(joined)) ||
+                        (currency && priceRegex.containsMatchIn(joined))
+                    ) {
+                        result[result.lastIndex] = prev.copy(text = joined, bottom = row.bottom)
+                        continue
+                    }
+                }
+            }
+            result.add(row)
+        }
+        return result
     }
 
     /** ML Kit can report the currency symbol, digits and distance as separate blocks. */
@@ -73,24 +102,21 @@ class UberOcrParser {
     }
 
     fun parseOffer(rawText: String, lines: List<String>): Map<String, Any>? {
-        val normalizedText = normalize(rawText)
         val amount = priceRegex.find(rawText)?.groupValues ?: return null
-        val price = "R$ " + amount[1] + "," + amount[2]
+        val price = "R$ " + amount[1] + "," + amount[2] + amount[3]
         val stats = routeStatsRegex.findAll(rawText.replace(decimalGap, "$1")).toList()
-        val hasUberMarker =
-            normalizedText.contains("uberx") ||
-                normalizedText.contains("comfort") ||
-                normalizedText.contains("uber")
+        if (stats.size < 2 || !uberHeader.containsMatchIn(rawText)) return null
 
-        if (stats.size < 2 || !hasUberMarker) {
-            return null
+        fun distanceKm(match: MatchResult): Double {
+            val value = match.groupValues[2].replace(",", ".").toDouble()
+            return if (match.groupValues[3].equals("m", ignoreCase = true)) value / 1000.0 else value
         }
 
         var totalMinutes = 0
         var totalKm = 0.0
         stats.forEach { match ->
             totalMinutes += match.groupValues[1].toIntOrNull() ?: 0
-            totalKm += match.groupValues[2].replace(",", ".").toDoubleOrNull() ?: 0.0
+            totalKm += distanceKm(match)
         }
 
         val addresses = extractAddresses(lines)
@@ -103,7 +129,7 @@ class UberOcrParser {
             put("platform_name", "Uber")
             put("valor_bruto", price)
             put("pickup_minutes", stats.first().groupValues[1].toIntOrNull() ?: 0)
-            put("pickup_km", stats.first().groupValues[2].replace(",", ".").toDoubleOrNull() ?: 0.0)
+            put("pickup_km", distanceKm(stats.first()))
             put("km_total", totalKm)
             put("minutos_total", totalMinutes)
             put("avaliacao", rating.orEmpty())

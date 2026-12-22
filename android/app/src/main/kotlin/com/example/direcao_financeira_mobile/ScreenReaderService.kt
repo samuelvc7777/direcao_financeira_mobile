@@ -1890,8 +1890,11 @@ class ScreenReaderService : AccessibilityService() {
         attempt: Int,
     ) {
         val watching = tracker.watching("Uber")
-        val offerTop = if (watching) (bitmap.height * 0.35f).toInt() else 0
-        val croppedBitmap = if (watching) bitmap else cropOfferRegion(bitmap, topFraction = 0.35f)
+        // Keep the fast initial crop. On retries the Uber badge may be above that crop.
+        val fullFrame = watching || attempt > 1
+        val headerBottom = (bitmap.height * 0.35f).toInt()
+        val offerTop = if (watching && attempt == 1) headerBottom else 0
+        val croppedBitmap = if (fullFrame) bitmap else cropOfferRegion(bitmap, topFraction = 0.35f)
         if (croppedBitmap !== bitmap) bitmap.recycle()
 
         val image = InputImage.fromBitmap(croppedBitmap, 0)
@@ -1929,7 +1932,7 @@ class ScreenReaderService : AccessibilityService() {
                     if (watching) {
                         val raw = visionText.text
                         val header = visionText.textBlocks.flatMap { it.lines }
-                            .filter { (it.boundingBox?.top ?: Int.MAX_VALUE) < offerTop }
+                            .filter { (it.boundingBox?.top ?: Int.MAX_VALUE) < headerBottom }
                             .sortedBy { it.boundingBox?.top }
                             .joinToString(" ") { it.text }
                         val footer = ocrLines.filter { it.top >= croppedBitmap.height * 0.78f }
