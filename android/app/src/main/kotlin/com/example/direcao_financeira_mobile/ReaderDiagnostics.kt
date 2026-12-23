@@ -25,6 +25,7 @@ internal class ReaderDiagnostics {
 
     private val apps = mapOf("Uber" to Counts(), "99" to Counts(), "GooglePhotos" to Counts())
     private var photoPlatform: String? = null
+    @Volatile var photoStatus: String? = null
 
     @Synchronized
     fun photoOffer(platform: String) {
@@ -46,7 +47,10 @@ internal class ReaderDiagnostics {
                 counts.lastOffer = clock.format(Date())
             }
             "card" -> counts.cards++
-            "duplicate" -> counts.duplicates++
+            "duplicate" -> {
+                counts.duplicates++
+                if (app == "GooglePhotos") photoStatus = "Releitura bloqueada"
+            }
             "ocr_start_failure", "ocr_failure" -> if (app == "GooglePhotos") {
                 counts.failures++
                 counts.error = "Falha ao processar o print"
@@ -88,6 +92,7 @@ internal class ReaderDiagnostics {
             "Com texto: ${c.texts} · Ofertas: ${c.offers} · Cards: ${c.cards}" +
             "\nReleituras bloqueadas: ${c.duplicates}" +
             (if (app == "GooglePhotos" && photoPlatform != null) "\nÚltimo print reconhecido: $photoPlatform" else "") +
+            (if (app == "GooglePhotos" && photoStatus != null) "\nÚltima análise: $photoStatus" else "") +
             (c.lastOffer?.let { "\nÚltima oferta: $it" } ?: "") +
             (c.lastOcrError?.let { "\nÚltimo erro OCR: $it" } ?: "") +
             (c.error?.let { "\nOutra falha: $it" } ?: "")

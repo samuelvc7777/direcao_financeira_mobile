@@ -18,6 +18,35 @@ import java.io.File
 import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
+    private val offerImageRequest = 47631
+    private var offerImageResult: MethodChannel.Result? = null
+
+    @Deprecated("FlutterActivity forwards activity results to plugins")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != offerImageRequest) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val result = offerImageResult ?: return
+        offerImageResult = null
+        ScreenReaderService.selectingPhoto = false
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null || uri.scheme != "content") {
+            result.success(null)
+            return
+        }
+        ScreenReaderService.readSelectedPhoto(uri, result)
+    }
+
+    override fun onDestroy() {
+        if (offerImageResult != null) {
+            ScreenReaderService.selectingPhoto = false
+            offerImageResult?.success(null)
+            offerImageResult = null
+        }
+        super.onDestroy()
+    }
+
     private val accessibilityChannelName = "com.direcao_financeira/accessibility"
     private val appBubbleChannelName = "com.direcao_financeira/app_bubble"
     private val appBubbleActionsChannelName = "com.direcao_financeira/app_bubble_actions"
@@ -39,6 +68,27 @@ class MainActivity : FlutterActivity() {
         
         accessibilityChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "testOfferImage" -> {
+                    if (offerImageResult != null || !ScreenReaderService.photoTestEnabled()) {
+                        result.success("Ligue o Semáforo e salve Google Fotos nos apps monitorados.")
+                        return@setMethodCallHandler
+                    }
+                    offerImageResult = result
+                    ScreenReaderService.selectingPhoto = true
+                    try {
+                        startActivityForResult(
+                            Intent(Intent.ACTION_GET_CONTENT).apply {
+                                type = "image/*"
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                            },
+                            offerImageRequest,
+                        )
+                    } catch (_: Exception) {
+                        ScreenReaderService.selectingPhoto = false
+                        offerImageResult = null
+                        result.success("Não foi possível abrir o seletor de imagens.")
+                    }
+                }
                 "readerStatus" -> result.success(
                     ScreenReaderService.readerStatus(
                         this, isAccessibilityServiceEnabled(this, ScreenReaderService::class.java),

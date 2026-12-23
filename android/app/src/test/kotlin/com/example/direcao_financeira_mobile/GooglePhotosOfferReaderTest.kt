@@ -21,7 +21,7 @@ class GooglePhotosOfferReaderTest {
 
     private fun read(text: List<String>) = reader.read(text.mapIndexed { i, line ->
         OcrLine(line, 50, i * 30, 420, i * 30 + 25)
-    })
+    }).offer
 
     @Test fun uberRetainsCleanFieldsAndBothLegs() {
         val offer = read(uber)!!
@@ -40,12 +40,33 @@ class GooglePhotosOfferReaderTest {
         assertEquals(18, offer["minutos_total"])
     }
 
+    @Test fun acceptsFragmentedCurrencyOnPhoto() {
+        val offer = read(uber.map { it.replace("R$", "R $") })
+        assertEquals("R$ 20,20", offer?.get("valor_bruto"))
+    }
+
+    @Test fun keepsUberHeaderWhenPriceBoundsAreShort() {
+        val lines = uber.mapIndexed { i, text ->
+            OcrLine(text, 50, i * 42, 420, i * 42 + if (i == 1) 19 else 26)
+        }
+        assertEquals("Uber", reader.read(lines).offer?.get("platform_name"))
+    }
+
+    @Test fun acceptsSpacesInsideRouteParentheses() {
+        val offer = read(uber.map { it.replace("(2.2 km)", "( 2.2 km )") })
+        assertEquals(18, offer?.get("minutos_total"))
+    }
+
     @Test fun rejectsMixedIncompleteAndUnidentifiedScreens() {
         assertNull(read(uber + ride99))
         assertNull(read(listOf("Perfil Premium") + uber))
         assertNull(read(uber.drop(1)))
         assertNull(read(ride99.take(4)))
         assertNull(read(listOf("Google Fotos", "Hoje", "Galeria")))
+    }
+
+    @Test fun floating99IconIsNotASecondCard() {
+        assertEquals("Uber", read(listOf("99") + uber)?.get("platform_name"))
     }
 
     @Test fun keepsMeLevaSupport() {

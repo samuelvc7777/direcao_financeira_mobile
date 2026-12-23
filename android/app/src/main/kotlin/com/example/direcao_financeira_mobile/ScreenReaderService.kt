@@ -98,6 +98,18 @@ class ScreenReaderService : AccessibilityService() {
 
     companion object {
         @Volatile private var connected: ScreenReaderService? = null
+        @Volatile var selectingPhoto = false
+
+        fun photoTestEnabled() = connected?.canReadPhotos() == true
+
+        fun readSelectedPhoto(uri: android.net.Uri, result: MethodChannel.Result) {
+            val service = connected
+            if (service == null || !service.canReadPhotos()) {
+                result.success("O leitor do Google Fotos está desativado.")
+                return
+            }
+            service.processSelectedPhoto(uri, result)
+        }
 
         fun readerStatus(context: Context, enabled: Boolean): String = buildString {
             appendLine("Android API ${Build.VERSION.SDK_INT}")
@@ -270,11 +282,12 @@ class ScreenReaderService : AccessibilityService() {
 
         diagnostics.record(resolveAppKey(packageName), "event")
         if (packageName == googlePhotosPackage) {
+            if (selectingPhoto) return
             // Wait until the viewer finishes opening or sliding to the next image.
             schedulePhotoRead(event.displayId, 1)
             return
         }
-        cancelPhotoRead()
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) cancelPhotoRead()
         if (shouldThrottle(packageName)) {
             logLockscreenEvent(
                 "throttled",
@@ -320,16 +333,17 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     private fun schedulePhotoRead(displayId: Int, attempt: Int) {
-        cancelPhotoRead()
+        // A stream of content updates must not postpone the first capture indefinitely.
+        if (pendingPhotoRunnable != null) return
         pendingPhotoRunnable = Runnable {
             pendingPhotoRunnable = null
             if (!canReadPhotos()) return@Runnable
             if (ocrInFlight) {
-                if (attempt == 1) schedulePhotoRead(displayId, 2)
+                if (attempt < 3) schedulePhotoRead(displayId, attempt + 1)
                 return@Runnable
             }
             requestMoveSjOcr(displayId, attempt, "GooglePhotos")
-        }.also { mainHandler.postDelayed(it, 450L) }
+        }.also { mainHandler.postDelayed(it, if (attempt == 1) 450L else 700L) }
     }
 
     private fun scheduleMoveSjOcrProcessing(
@@ -1382,6 +1396,48 @@ class ScreenReaderService : AccessibilityService() {
             normalized.contains("min")
     }
 
+    private fun processSelectedPhoto(uri: android.net.Uri, result: MethodChannel.Result) {
+        cancelPhotoRead()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            result.success("A seleção de prints exige Android 9 ou superior.")
+            return
+        }
+        if (ocrInFlight) {
+            result.success("Leitura em andamento. Aguarde um instante e tente novamente.")
+            return
+        }
+        val token = beginOcrRequest(mapOf("source" to "GooglePhotos"))
+        diagnostics.photoStatus = "Abrindo imagem selecionada"
+        ocrExecutor.execute {
+            var bitmap: Bitmap? = null
+            try {
+                val source = android.graphics.ImageDecoder.createSource(contentResolver, uri)
+                val decoded = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    val longest = maxOf(info.size.width, info.size.height)
+                    if (longest > 2560) {
+                        decoder.setTargetSize(
+                            (info.size.width * 2560L / longest).toInt().coerceAtLeast(1),
+                            (info.size.height * 2560L / longest).toInt().coerceAtLeast(1),
+                        )
+                    }
+                }
+                bitmap = decoded
+                check(canReadPhotos() && activeOcrToken == token)
+                diagnostics.record("GooglePhotos", "ocr_screenshot_success")
+                // Last attempt prevents a retry from capturing the settings screen.
+                runMoveSjOcr(decoded, Display.DEFAULT_DISPLAY, maxMoveSjOcrAttempts, token, "GooglePhotos")
+                result.success("Print enviado ao leitor. Confira o diagnóstico.")
+            } catch (_: Exception) {
+                bitmap?.recycle()
+                diagnostics.photoStatus = "Não foi possível abrir a imagem"
+                diagnostics.record("GooglePhotos", "ocr_start_failure")
+                finishOcrRequest(token, "photo_decode_failure", dispatchPendingMoveSj = true)
+                result.success("Não foi possível abrir a imagem selecionada.")
+            }
+        }
+    }
+
     private fun runMoveSjOcr(
         bitmap: Bitmap,
         displayId: Int,
@@ -1424,12 +1480,15 @@ class ScreenReaderService : AccessibilityService() {
                     if (sourceAppKey == "GooglePhotos") {
                         diagnostics.record(sourceAppKey, if (lines.isEmpty()) "empty" else "text")
                         if (!canReadPhotos() || isExpiredRideRequestOcrText(visionText.text, lines)) return@runCatching
-                        val offer = photosReader.read(ocrLines)
-                        if (offer == null) observeNavigation(sourceAppKey, visionText, bitmap.height)
+                        val reading = photosReader.read(ocrLines)
+                        val offer = reading.offer
+                        diagnostics.photoStatus = reading.status
+                        val navigation = offer == null && observeNavigation(sourceAppKey, visionText, bitmap.height)
+                        if (navigation) diagnostics.photoStatus = "Navegação detectada"
                         runOnMain {
                             if (!canReadPhotos()) return@runOnMain
                             if (offer == null) {
-                                if (lines.isEmpty() || visionText.text.contains("R$")) {
+                                if (!navigation) {
                                     scheduleMoveSjRetry(displayId, attempt, "photo_not_recognized", sourceAppKey)
                                 }
                                 return@runOnMain
@@ -1438,7 +1497,7 @@ class ScreenReaderService : AccessibilityService() {
                             if (offer["platform_name"] == "MeLevaSJ") {
                                 enrichRouteIfNeededAndProcess(offer, displayId, attempt, ocrToken)
                             } else {
-                                processOffer(offer, lines, sourceAppKey)
+                                processOffer(offer, reading.lines, sourceAppKey)
                             }
                         }
                         return@runCatching
@@ -1568,7 +1627,7 @@ class ScreenReaderService : AccessibilityService() {
             }
     }
 
-    private fun canReadPhotos() = connected === this && hasDisclosureConsent(this) &&
+    private fun canReadPhotos() = !selectingPhoto && connected === this && hasDisclosureConsent(this) &&
         SettingsManager.shouldShowTrafficLight() && SettingsManager.shouldKeepRuntimeActive() &&
         SettingsManager.isMonitoredAppEnabled("GooglePhotos")
 
@@ -2088,20 +2147,24 @@ class ScreenReaderService : AccessibilityService() {
         }
     }
 
-    private fun observeNavigation(source: String, text: com.google.mlkit.vision.text.Text, height: Int) {
-        if (SystemClock.elapsedRealtime() >= (navigationUntil[source] ?: 0L)) return
-        runCatching {
+    private fun observeNavigation(source: String, text: com.google.mlkit.vision.text.Text, height: Int): Boolean {
+        if (SystemClock.elapsedRealtime() >= (navigationUntil[source] ?: 0L)) return false
+        return runCatching {
             val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
                 val box = line.boundingBox ?: return@mapNotNull null
                 PickupNavigation.Line(line.text, box.left, box.top, box.right, box.bottom)
             }
-            val signal = PickupNavigation.detect(source, lines, height) ?: return
+            val signal = PickupNavigation.detect(source, lines, height) ?: return false
             runOnMain {
                 if (connected !== this || !SettingsManager.shouldShowTrafficLight()) return@runOnMain
                 runCatching { channel?.invokeMethod("onPickupNavigation", signal) }
                     .onFailure { navigationErrors++ }
             }
-        }.onFailure { navigationErrors++ }
+            true
+        }.getOrElse {
+            navigationErrors++
+            false
+        }
     }
 
     private fun notifyFlutter(data: Map<String, Any>, lines: List<String>?, fromPhotos: Boolean) {
@@ -2123,6 +2186,10 @@ class ScreenReaderService : AccessibilityService() {
                     if (fromPhotos) liveData + ("from_photos" to true) else liveData,
                     object : MethodChannel.Result {
                         override fun success(result: Any?) {
+                            if (fromPhotos) {
+                                diagnostics.photoStatus = if (result == true) "Oferta salva como pendente"
+                                    else "Oferta não salva. Confira se já está em Corridas."
+                            }
                             if (result == true && lines != null) {
                                 val source = if (fromPhotos) "GooglePhotos" else data["platform_name"].toString()
                                 navigationUntil[source] = SystemClock.elapsedRealtime() + 90_000L

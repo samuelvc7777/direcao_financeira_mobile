@@ -44,6 +44,17 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
           ),
         ),
         actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.photo_outlined),
+            label: const Text('Testar print'),
+            onPressed: () async {
+              final message = await reader.testOfferImage();
+              if (message == null || !dialog.mounted) return;
+              ScaffoldMessenger.of(dialog).showSnackBar(
+                SnackBar(content: Text(message)),
+              );
+            },
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(),
             child: const Text('Fechar'),

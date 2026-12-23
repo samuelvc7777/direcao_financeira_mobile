@@ -657,6 +657,14 @@ class AccessibilityController extends GetxController
     ].join('|');
   }
 
+  Future<String?> testOfferImage() async {
+    try {
+      return await _platform.invokeMethod<String>('testOfferImage');
+    } on PlatformException {
+      return 'Não foi possível abrir o print.';
+    }
+  }
+
   Future<String> readerStatus() async {
     try {
       final status = await _platform.invokeMethod<String>('readerStatus') ??
