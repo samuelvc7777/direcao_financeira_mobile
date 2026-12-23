@@ -27,9 +27,13 @@ internal class RideOfferDuplicateGuard(
         pruneExpired(nowElapsed)
 
         val current = buildFingerprint(offerData, nowElapsed)
-        return recentAcceptedOffers
-            .asReversed()
-            .firstNotNullOfOrNull { previous -> duplicateReason(previous, current) }
+        for (previous in recentAcceptedOffers.asReversed()) {
+            val reason = duplicateReason(previous, current) ?: continue
+            // Keep the original route as the reference, even after a partial reread.
+            if (current.appKey == "uber") previous.lastSeenElapsed = nowElapsed
+            return reason
+        }
+        return null
     }
 
     fun hasReliableMoveSjOfferData(offerData: Map<String, Any>): Boolean {
@@ -52,16 +56,16 @@ internal class RideOfferDuplicateGuard(
     }
 
     private fun pruneExpired(nowElapsed: Long) {
-        recentAcceptedOffers.removeAll { nowElapsed - it.acceptedAtElapsed > duplicateWindowMs }
+        recentAcceptedOffers.removeAll { nowElapsed - it.lastSeenElapsed > duplicateWindowMs }
     }
 
     private fun duplicateReason(
         previous: AcceptedOfferFingerprint,
         current: AcceptedOfferFingerprint,
     ): String? {
-        if (previous.appKey != current.appKey || current.appKey != "movesj") {
-            return null
-        }
+        if (previous.appKey != current.appKey) return null
+        if (current.appKey == "uber") return uberDuplicateReason(previous, current)
+        if (current.appKey != "movesj") return null
 
         val samePrice =
             previous.priceCents > 0 &&
@@ -94,6 +98,54 @@ internal class RideOfferDuplicateGuard(
         }
     }
 
+    private fun uberDuplicateReason(
+        previous: AcceptedOfferFingerprint,
+        current: AcceptedOfferFingerprint,
+    ): String? {
+        if (current.priceCents <= 0 || previous.priceCents != current.priceCents ||
+            current.kmTotal <= 0 || abs(previous.kmTotal - current.kmTotal) > 0.000001 ||
+            current.minutesTotal <= 0 || previous.minutesTotal != current.minutesTotal
+        ) return null
+
+        val origin = current.originAddress
+        val destination = current.destinationAddress
+        if (origin.isBlank() || destination.isBlank()) return null
+        val sameOrigin = previous.originAddress == origin
+        val sameDestination = previous.destinationAddress == destination
+        return when {
+            sameOrigin && sameDestination -> "uber_same_route"
+            sameOrigin && sameStreetWithOcrNoise(previous.destinationStreet, current.destinationStreet,
+                previous.destinationAddress, destination) -> "uber_destination_ocr"
+            sameDestination && sameStreetWithOcrNoise(previous.originStreet, current.originStreet,
+                previous.originAddress, origin) -> "uber_origin_ocr"
+            sameOrigin && truncatedAddress(previous.destinationAddress, destination) -> "uber_partial_destination"
+            sameDestination && truncatedAddress(previous.originAddress, origin) -> "uber_partial_origin"
+            else -> null
+        }
+    }
+
+    // Compare only the locality after a known street. Never tolerate a changed house number.
+    private fun sameStreetWithOcrNoise(street: String, otherStreet: String, a: String, b: String): Boolean {
+        if (street.length < 8 || street != otherStreet) return false
+        val x = a.removePrefix(street).trim()
+        val y = b.removePrefix(street).trim()
+        if (minOf(x.length, y.length) < 8 || abs(x.length - y.length) > 1) return false
+        val i = x.commonPrefixWith(y).length
+        val skipX = if (x.length >= y.length) 1 else 0
+        val skipY = if (y.length >= x.length) 1 else 0
+        if (skipX == 1 && x.getOrNull(i)?.isLetter() != true) return false
+        if (skipY == 1 && y.getOrNull(i)?.isLetter() != true) return false
+        return x.substring(i + skipX) == y.substring(i + skipY)
+    }
+
+    private fun truncatedAddress(a: String, b: String): Boolean {
+        val shorter = if (a.length < b.length) a else b
+        val longer = if (a.length < b.length) b else a
+        // Require a complete numbered prefix. Number 42 must never match 420.
+        return shorter.length >= 8 && shorter.any { it.isLetter() } &&
+            shorter.any { it.isDigit() } && longer.startsWith("$shorter ")
+    }
+
     private fun buildFingerprint(
         offerData: Map<String, Any>,
         acceptedAtElapsed: Long,
@@ -101,15 +153,25 @@ internal class RideOfferDuplicateGuard(
         val originAddress = offerData["origin_address"]?.toString().orEmpty()
         val destinationAddress = offerData["destination_address"]?.toString().orEmpty()
 
+        val appKey = normalizeFingerprintValue(resolveOfferAppKey(offerData))
+        fun address(text: String): String {
+            val normalized = normalizedRouteText(text)
+            return if (appKey == "uber") normalized.removePrefix("voce esta offline ") else normalized
+        }
+        fun street(text: String): String =
+            if (appKey == "uber" && ',' in text) address(text.substringBefore(',')) else ""
+
         return AcceptedOfferFingerprint(
-            appKey = normalizeFingerprintValue(resolveOfferAppKey(offerData)),
-            acceptedAtElapsed = acceptedAtElapsed,
-            priceCents = parsePriceCents(offerData["valor_bruto"]?.toString()),
+            appKey = appKey,
+            lastSeenElapsed = acceptedAtElapsed,
+            priceCents = parsePriceCents(offerData["valor_bruto"]?.toString(), roundCents = appKey == "uber"),
             kmTotal = (offerData["km_total"] as? Number)?.toDouble() ?: 0.0,
             minutesTotal = (offerData["minutos_total"] as? Number)?.toInt() ?: 0,
             passengerName = normalizeFingerprintValue(offerData["passenger_name"]?.toString()),
-            originAddress = normalizedRouteText(originAddress),
-            destinationAddress = normalizedRouteText(destinationAddress),
+            originAddress = address(originAddress),
+            destinationAddress = address(destinationAddress),
+            originStreet = street(originAddress),
+            destinationStreet = street(destinationAddress),
             routeTokens = routeTokens(originAddress) + routeTokens(destinationAddress),
         )
     }
@@ -128,7 +190,7 @@ internal class RideOfferDuplicateGuard(
         }
     }
 
-    private fun parsePriceCents(value: String?): Int {
+    private fun parsePriceCents(value: String?, roundCents: Boolean = false): Int {
         if (value.isNullOrBlank()) {
             return 0
         }
@@ -146,7 +208,7 @@ internal class RideOfferDuplicateGuard(
             }
 
         val parsed = normalized.toDoubleOrNull() ?: return 0
-        return (parsed * 100).toInt()
+        return if (roundCents) kotlin.math.round(parsed * 100).toInt() else (parsed * 100).toInt()
     }
 
     private fun tokenOverlap(
@@ -244,13 +306,15 @@ internal class RideOfferDuplicateGuard(
 
     private data class AcceptedOfferFingerprint(
         val appKey: String,
-        val acceptedAtElapsed: Long,
+        var lastSeenElapsed: Long,
         val priceCents: Int,
         val kmTotal: Double,
         val minutesTotal: Int,
         val passengerName: String,
         val originAddress: String,
         val destinationAddress: String,
+        val originStreet: String,
+        val destinationStreet: String,
         val routeTokens: Set<String>,
     )
 }

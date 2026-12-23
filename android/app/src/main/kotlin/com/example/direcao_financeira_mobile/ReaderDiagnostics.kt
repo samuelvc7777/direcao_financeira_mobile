@@ -19,6 +19,7 @@ internal class ReaderDiagnostics {
         var failures = 0
         var offers = 0
         var cards = 0
+        var duplicates = 0
         var error: String? = null
     }
 
@@ -38,6 +39,7 @@ internal class ReaderDiagnostics {
                 counts.lastOffer = clock.format(Date())
             }
             "card" -> counts.cards++
+            "duplicate" -> counts.duplicates++
             "ocr_screenshot_failure" -> counts.error = "Captura recusada pelo Android (código $code)"
             "ocr_screenshot_request_throw", "ocr_bitmap_null" -> counts.error = "Falha na captura"
             "ocr_parse_failure" -> counts.error = "Falha na leitura da oferta"
@@ -73,6 +75,7 @@ internal class ReaderDiagnostics {
         return "Eventos: ${c.events} · Capturas: ${c.captures}\n" +
             "Sem texto: ${c.empty} · Falhas OCR: ${c.failures}\n" +
             "Com texto: ${c.texts} · Ofertas: ${c.offers} · Cards: ${c.cards}" +
+            "\nReleituras bloqueadas: ${c.duplicates}" +
             (c.lastOffer?.let { "\nÚltima oferta: $it" } ?: "") +
             (c.lastOcrError?.let { "\nÚltimo erro OCR: $it" } ?: "") +
             (c.error?.let { "\nOutra falha: $it" } ?: "")

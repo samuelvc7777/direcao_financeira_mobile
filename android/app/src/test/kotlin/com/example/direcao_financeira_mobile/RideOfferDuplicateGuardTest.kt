@@ -9,6 +9,83 @@ import org.junit.Test
 class RideOfferDuplicateGuardTest {
     private val guard = RideOfferDuplicateGuard(duplicateWindowMs = 20_000L)
 
+    private val uber = mapOf(
+        "platform_name" to "Uber", "valor_bruto" to "R$ 15,50",
+        "km_total" to 8.2, "minutos_total" to 19,
+        "origin_address" to "Rua das Flores, 10 - Centro",
+        "destination_address" to "Av. Brasil, 42 - Centro",
+    )
+
+    @Test
+    fun `Uber nao duplica quando OCR troca Centro por Centros na mesma oferta`() {
+        val original = uber + mapOf(
+            "valor_bruto" to "R$ 20,76", "minutos_total" to 16,
+            "origin_address" to "Acácias Sítio Mãe do Coração",
+            "destination_address" to "Você está offline Rua Comendador Bastos, Centro, São João del Rei",
+        )
+        val reread = original + ("destination_address" to
+            "Você está offline Rua Comendador Bastos, Centros São João del Rei")
+        guard.rememberAcceptedOffer(original, 1_000)
+        assertNotNull(guard.recentDuplicateReason(reread, 2_000))
+    }
+
+    @Test
+    fun `Uber preserva ruas e numeros distintos mesmo quando muda um caractere`() {
+        val prefix = "Rua Comendador "
+        val suffix = ", Centro, São João del Rei"
+        val original = uber + ("destination_address" to "${prefix}Bastos 12$suffix")
+        guard.rememberAcceptedOffer(original, 1_000)
+        for (street in listOf("Bastos 13", "Bastos 123", "Barros 12", "Basto 12")) {
+            val other = original + ("destination_address" to "$prefix$street$suffix")
+            assertNull(guard.recentDuplicateReason(other, 2_000))
+        }
+    }
+
+    @Test
+    fun `nao esconde outra oferta com mesmo preco e medidas`() {
+        guard.rememberAcceptedOffer(uber, 1_000)
+        for (change in listOf(
+            "destination_address" to "Av. Brasil, 420 - Centro",
+            "origin_address" to "Rua das Flores, 11 - Centro",
+            "destination_address" to "Rua das Palmeiras, 42 - Centro",
+            "valor_bruto" to "R$ 15,51",
+            "km_total" to 9.2,
+        )) {
+            assertNull(guard.recentDuplicateReason(uber + change, 2_000))
+        }
+    }
+
+    @Test
+    fun `nao prolonga bloqueio Uber sem novas leituras`() {
+        guard.rememberAcceptedOffer(uber, 1_000)
+        assertNull(guard.recentDuplicateReason(uber, 21_001))
+    }
+
+    @Test
+    fun `bloqueia releitura Uber com destino truncado`() {
+        guard.rememberAcceptedOffer(uber, 1_000)
+        val reread = uber + ("destination_address" to "Av. Brasil, 42")
+        assertNotNull(guard.recentDuplicateReason(reread, 2_000))
+    }
+
+    @Test
+    fun `bloqueia Uber repetida depois de outra plataforma`() {
+        guard.rememberAcceptedOffer(uber, 1_000)
+        val other = uber + ("platform_name" to "99")
+        assertNull(guard.recentDuplicateReason(other, 2_000))
+        guard.rememberAcceptedOffer(other, 2_000)
+        assertNotNull(guard.recentDuplicateReason(uber, 3_000))
+    }
+
+    @Test
+    fun `mantem bloqueio enquanto o mesmo card continua visivel`() {
+        guard.rememberAcceptedOffer(uber, 1_000)
+        for (time in 2_000L..25_000L step 1_000L) {
+            assertNotNull(guard.recentDuplicateReason(uber, time))
+        }
+        assertNull(guard.recentDuplicateReason(uber, 46_000))
+    }
+
     @Test
     fun `bloqueia mesma corrida movesj mesmo com destino truncado pelo ocr`() {
         val original =

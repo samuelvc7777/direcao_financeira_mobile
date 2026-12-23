@@ -431,6 +431,7 @@ class ScreenReaderService : AccessibilityService() {
                 )
             )
         ) {
+            diagnostics.record(appKey, "duplicate")
             debugLog("MoveSj oferta ignorada por assinatura duplicada.")
             logLockscreenMessage(
                 "process_offer_duplicate_signature",
