@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/accessibility/accessibility_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../domain/entities/traffic_light_settings_entity.dart';
@@ -10,6 +11,33 @@ import 'widgets/traffic_light_monitored_apps_section.dart';
 
 class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
   const TrafficLightSettingsView({super.key});
+
+  Future<void> _showReaderStatus(BuildContext context) async {
+    final reader = Get.find<AccessibilityController>();
+    final updates = Stream.periodic(const Duration(seconds: 2))
+        .asyncMap((_) => reader.readerStatus())
+        .distinct();
+    final first = await reader.readerStatus();
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Diagnóstico do leitor'),
+        scrollable: true,
+        content: StreamBuilder<String>(
+          stream: updates,
+          initialData: first,
+          builder: (_, snapshot) => SelectableText(snapshot.requireData),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('Fechar'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +58,13 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             _buildSectionHeader(context, 'PREVIEW AO VIVO', isLive: true),
             SizedBox(height: Responsive.vp(context, 2)),
             const _PreviewCard(),
+            if (GetPlatform.isAndroid &&
+                Get.isRegistered<AccessibilityController>())
+              TextButton.icon(
+                icon: const Icon(Icons.monitor_heart_outlined),
+                label: const Text('Diagnóstico do leitor'),
+                onPressed: () => _showReaderStatus(context),
+              ),
             SizedBox(height: Responsive.vp(context, 2.6)),
             _buildSectionHeader(
               context,

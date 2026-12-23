@@ -16,15 +16,10 @@ class RideRepositoryImpl implements IRideRepository {
   RideRepositoryImpl(
     this.remoteDataSource, {
     required this.localDataSource,
-    this.onPendingChanged,
-    this.onPendingEdited,
     required this.apiErrorMapper,
     required this.apiRequestLogger,
   });
 
-  final void Function(int id)? onPendingChanged;
-  final void Function(RideEntity ride)? onPendingEdited;
-  final _pendingWrites = <int>{};
   final IRideDataSource remoteDataSource;
   final IRideLocalDataSource localDataSource;
   final ApiErrorMapper apiErrorMapper;
@@ -149,12 +144,12 @@ class RideRepositoryImpl implements IRideRepository {
   }
 
   @override
-  Future<Either<Failure, int>> createDetectedRide(
+  Future<Either<Failure, Unit>> createDetectedRide(
     DetectedRideDraftEntity ride,
   ) async {
     try {
-      final saved = await localDataSource.savePendingRide(ride);
-      return Right(saved.id);
+      await localDataSource.savePendingRide(ride);
+      return const Right(unit);
     } catch (e) {
       apiRequestLogger.logRepositoryFailure(
         source: 'RideRepositoryImpl.createDetectedRide',
@@ -220,9 +215,6 @@ class RideRepositoryImpl implements IRideRepository {
   Future<Either<Failure, Unit>> updateRideDetails({
     required RideEntity ride,
   }) async {
-    if (!_pendingWrites.add(ride.id)) {
-      return Left(ValidationFailure('Esta corrida já está sendo alterada.'));
-    }
     try {
       if (_isLocalRideId(ride.id)) {
         await localDataSource.updatePendingRide(
@@ -247,7 +239,6 @@ class RideRepositoryImpl implements IRideRepository {
             gainPerHourCents: ride.gainPerHourCents,
           ),
         );
-        onPendingEdited?.call(ride);
       } else {
         await remoteDataSource.updateRideDetails(ride: ride);
       }
@@ -263,8 +254,6 @@ class RideRepositoryImpl implements IRideRepository {
           fallback: 'Erro ao atualizar detalhes da corrida.',
         ),
       );
-    } finally {
-      _pendingWrites.remove(ride.id);
     }
   }
 
@@ -273,9 +262,6 @@ class RideRepositoryImpl implements IRideRepository {
     required int rideId,
     required String paymentMethod,
   }) async {
-    if (!_pendingWrites.add(rideId)) {
-      return Left(ValidationFailure('Esta corrida já está sendo alterada.'));
-    }
     try {
       if (_isLocalRideId(rideId)) {
         final localRide = await localDataSource.getPendingRideById(rideId);
@@ -291,7 +277,6 @@ class RideRepositoryImpl implements IRideRepository {
           paymentMethod: paymentMethod,
         );
         await localDataSource.removePendingRide(rideId);
-        onPendingChanged?.call(rideId);
       } else {
         await remoteDataSource.finishRide(
           rideId: rideId,
@@ -307,8 +292,6 @@ class RideRepositoryImpl implements IRideRepository {
       return Left(
         apiErrorMapper.mapToFailure(e, fallback: 'Erro ao finalizar corrida.'),
       );
-    } finally {
-      _pendingWrites.remove(rideId);
     }
   }
 
@@ -317,9 +300,6 @@ class RideRepositoryImpl implements IRideRepository {
     required int rideId,
     required String cancelReason,
   }) async {
-    if (!_pendingWrites.add(rideId)) {
-      return Left(ValidationFailure('Esta corrida já está sendo alterada.'));
-    }
     try {
       if (_isLocalRideId(rideId)) {
         final localRide = await localDataSource.getPendingRideById(rideId);
@@ -333,7 +313,6 @@ class RideRepositoryImpl implements IRideRepository {
           cancelReason: cancelReason,
         );
         await localDataSource.removePendingRide(rideId);
-        onPendingChanged?.call(rideId);
       } else {
         await remoteDataSource.cancelRide(
           rideId: rideId,
@@ -349,20 +328,14 @@ class RideRepositoryImpl implements IRideRepository {
       return Left(
         apiErrorMapper.mapToFailure(e, fallback: 'Erro ao cancelar corrida.'),
       );
-    } finally {
-      _pendingWrites.remove(rideId);
     }
   }
 
   @override
   Future<Either<Failure, Unit>> deleteRide({required int rideId}) async {
-    if (!_pendingWrites.add(rideId)) {
-      return Left(ValidationFailure('Esta corrida já está sendo alterada.'));
-    }
     try {
       if (_isLocalRideId(rideId)) {
         await localDataSource.removePendingRide(rideId);
-        onPendingChanged?.call(rideId);
       } else {
         await remoteDataSource.deleteRide(rideId: rideId);
       }
@@ -375,8 +348,6 @@ class RideRepositoryImpl implements IRideRepository {
       return Left(
         apiErrorMapper.mapToFailure(e, fallback: 'Erro ao excluir corrida.'),
       );
-    } finally {
-      _pendingWrites.remove(rideId);
     }
   }
 

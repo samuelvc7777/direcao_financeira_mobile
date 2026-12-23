@@ -9,11 +9,9 @@ import 'package:get_storage/get_storage.dart';
 
 import '../config/app_environment.dart';
 import '../../domain/entities/detected_ride_draft_entity.dart';
-import '../../domain/entities/ride_entity.dart';
 import '../../domain/entities/costs_gains_settings_entity.dart';
 import '../../domain/services/resolved_google_api_key_service.dart';
 import '../../domain/usecases/create_detected_ride_usecase.dart';
-import '../../domain/usecases/ride_status_use_cases.dart';
 import '../../domain/usecases/costs_gains_settings_use_cases.dart';
 import '../../presentation/modules/journey/journey_controller.dart';
 import 'accessibility_service.dart';
@@ -66,26 +64,6 @@ class AccessibilityController extends GetxController
   void _initChannel() {
     _platform.setMethodCallHandler((call) async {
       switch (call.method) {
-        case 'finishActiveRide':
-          final args = call.arguments;
-          if (args is! Map || !Get.isRegistered<FinishRideUseCase>()) {
-            return false;
-          }
-          final id = args['id'];
-          final payment = args['payment'];
-          if (id is! int ||
-              id >= 0 ||
-              payment is! String ||
-              !const {'CARD', 'CASH', 'PIX', 'VOUCHER'}.contains(payment)) {
-            return false;
-          }
-          final result = await Get.find<FinishRideUseCase>()(
-            rideId: id,
-            paymentMethod: payment,
-          );
-          if (result.isLeft()) return false;
-          _refreshJourneyRides();
-          return true;
         case 'onRaceDetected':
           await _handleRaceDetected(call.arguments);
           return true;
@@ -338,49 +316,12 @@ class AccessibilityController extends GetxController
       (failure) => developer.log(
         'Erro ao salvar corrida detectada localmente: ${failure.message}',
       ),
-      (id) {
-        final token = data['detected_at_epoch_ms'];
-        if (token is int) {
-          unawaited(
-            _notifyNative('pendingRideSaved', {'token': token, 'id': id}),
-          );
-        }
+      (_) {
         _rememberPersistedRide(ride);
         _debugLog('Corrida detectada salva localmente como PENDING.');
         _refreshJourneyRides();
       },
     );
-  }
-
-  static void pendingRideEdited(RideEntity ride) {
-    final amount = (ride.grossValueCents / 100)
-        .toStringAsFixed(2)
-        .replaceAll('.', ',');
-    unawaited(
-      _notifyNative('pendingRideEdited', {
-        'id': ride.id,
-        'platform_name': ride.appName,
-        'valor_bruto': 'R\$ $amount',
-        'km_total': ride.totalKm,
-        'minutos_total': ride.durationMinutes,
-        'origin_address': ride.origin,
-        'destination_address': ride.destination,
-      }),
-    );
-  }
-
-  static void pendingRideChanged(int id) {
-    unawaited(_notifyNative('pendingRideChanged', id));
-  }
-
-  static Future<void> _notifyNative(String method, Object payload) async {
-    try {
-      await _platform.invokeMethod<void>(method, payload);
-    } on MissingPluginException {
-      // Plataforma sem o overlay Android.
-    } on PlatformException catch (error) {
-      developer.log('Falha ao sincronizar corrida ativa: ${error.code}');
-    }
   }
 
   void _refreshJourneyRides() {
@@ -675,6 +616,15 @@ class AccessibilityController extends GetxController
       ride.originAddress ?? '',
       ride.destinationAddress ?? '',
     ].join('|');
+  }
+
+  Future<String> readerStatus() async {
+    try {
+      return await _platform.invokeMethod<String>('readerStatus') ??
+          'O Android não retornou o estado do leitor.';
+    } catch (_) {
+      return 'Não foi possível consultar o leitor do Android.';
+    }
   }
 
   Future<void> checkServiceStatus() async {

@@ -25,7 +25,7 @@ abstract class IRideRepository {
     int limit = 100,
   });
 
-  Future<Either<Failure, int>> createDetectedRide(
+  Future<Either<Failure, Unit>> createDetectedRide(
     DetectedRideDraftEntity ride,
   );
 

@@ -39,6 +39,11 @@ class MainActivity : FlutterActivity() {
         
         accessibilityChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "readerStatus" -> result.success(
+                    ScreenReaderService.readerStatus(
+                        this, isAccessibilityServiceEnabled(this, ScreenReaderService::class.java),
+                    ),
+                )
                 "isServiceEnabled" -> {
                     result.success(
                         ScreenReaderService.hasDisclosureConsent(this) &&
@@ -73,27 +78,10 @@ class MainActivity : FlutterActivity() {
                             trafficLightActive = state["traffic_light_active"] as? Boolean,
                             journeyActive = state["journey_active"] as? Boolean,
                         )
-                        ScreenReaderService.runtimeChanged()
                         result.success(true)
                     } else {
                         result.error("INVALID_ARGUMENTS", "Runtime state data is null", null)
                     }
-                }
-                "pendingRideSaved" -> {
-                    val token = call.argument<Number>("token")
-                    val id = call.argument<Number>("id")
-                    if (token != null && id != null) ScreenReaderService.pendingRideSaved(token.toLong(), id.toLong())
-                    result.success(null)
-                }
-                "pendingRideEdited" -> {
-                    val data = call.arguments as? Map<String, Any>
-                    val id = data?.get("id") as? Number
-                    if (data != null && id != null) ScreenReaderService.pendingRideEdited(id.toLong(), data)
-                    result.success(null)
-                }
-                "pendingRideChanged" -> {
-                    (call.arguments as? Number)?.let { ScreenReaderService.pendingRideChanged(it.toLong()) }
-                    result.success(null)
                 }
                 "consumePendingDetectedRides" -> {
                     result.success(ScreenReaderService.consumePendingDetectedRides(this))

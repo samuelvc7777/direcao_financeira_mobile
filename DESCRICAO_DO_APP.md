@@ -4,7 +4,7 @@ O **Direção Financeira** é um aplicativo de gestão financeira e de jornada d
 
 Um dos principais recursos é o **Semáforo de Corridas**. No Android, com as permissões necessárias, ele exibe um painel sobre os aplicativos de corrida compatíveis e usa cores para indicar como a oferta se encaixa nos critérios do motorista, como ganhos por quilômetro, ganhos por hora e avaliação do passageiro. O app também calcula quanto o motorista precisa faturar para cobrir os custos e alcançar o lucro desejado.
 
-Quando o OCR identifica uma corrida aceita da Uber ou da 99, o motorista pode abrir o resumo pelo botão flutuante, escolher a forma de pagamento e finalizar a corrida. A aba Corridas também permite a finalização manual.
+O motorista pode finalizar a corrida manualmente na aba Corridas.
 
 ## Navegação
 
