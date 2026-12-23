@@ -27,7 +27,21 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
         content: StreamBuilder<String>(
           stream: updates,
           initialData: first,
-          builder: (_, snapshot) => SelectableText(snapshot.requireData),
+          builder: (_, snapshot) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SelectableText(snapshot.requireData),
+              if (reader.canResetPickupDetection)
+                TextButton(
+                  onPressed: () {
+                    reader.resetPickupDetection();
+                    Navigator.of(dialog).pop();
+                  },
+                  child: const Text('Limpar identificação e cache sem excluir corridas'),
+                ),
+            ],
+          ),
         ),
         actions: [
           TextButton(

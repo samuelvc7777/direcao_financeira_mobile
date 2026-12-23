@@ -14,6 +14,7 @@ class RecentOffer {
     required this.destination,
     required this.pickup,
     required this.trip,
+    this.fromPhotos = false,
   });
 
   final int id;
@@ -24,6 +25,7 @@ class RecentOffer {
   final String? destination;
   final OfferLeg? pickup;
   final OfferLeg? trip;
+  final bool fromPhotos;
 }
 
 class RecentOfferCache {
@@ -41,6 +43,7 @@ class RecentOfferCache {
     DetectedRideDraftEntity ride,
     Object? legs, {
     bool legsError = false,
+    bool fromPhotos = false,
   }) {
     // A cache failure must never cause a successfully saved ride to be queued again.
     try {
@@ -81,6 +84,7 @@ class RecentOfferCache {
           destination: ride.destinationAddress,
           pickup: complete ? pickup : null,
           trip: complete ? trip : null,
+          fromPhotos: fromPhotos,
         ),
       );
       offers.sort((a, b) => a.detectedAt.compareTo(b.detectedAt));

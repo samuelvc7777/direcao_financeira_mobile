@@ -3,6 +3,12 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:direcao_financeira_mobile/app/core/accessibility/accessibility_controller.dart';
 import 'package:direcao_financeira_mobile/app/core/errors/failures.dart';
+import 'package:direcao_financeira_mobile/app/core/network/api_error_mapper.dart';
+import 'package:direcao_financeira_mobile/app/core/network/api_request_logger.dart';
+import 'package:direcao_financeira_mobile/app/data/datasources/i_ride_datasource.dart';
+import 'package:direcao_financeira_mobile/app/data/datasources/ride_local_datasource.dart';
+import 'package:direcao_financeira_mobile/app/data/repositories/ride_repository_impl.dart';
+import 'package:direcao_financeira_mobile/app/domain/usecases/create_detected_ride_usecase.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/costs_gains_settings_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/entities/google_api_config_entity.dart';
 import 'package:direcao_financeira_mobile/app/domain/repositories/i_costs_gains_repository.dart';
@@ -13,6 +19,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+class _UnusedRemote extends Fake implements IRideDataSource {}
 
 class _FakeCostsGainsRepository implements ICostsGainsRepository {
   _FakeCostsGainsRepository(this.settings);
@@ -92,6 +100,73 @@ void main() {
         .setMockMethodCallHandler(accessibilityChannel, null);
     await GetStorage(storageName).erase();
     Get.reset();
+  });
+
+  test('o canal ativa a pendência do print sem salvar outra corrida', () async {
+    final storage = GetStorage(storageName);
+    final local = Get.put<IRideLocalDataSource>(
+      RideLocalDataSourceImpl(storage: storage),
+    );
+    const mapper = ApiErrorMapper();
+    Get.put(
+      CreateDetectedRideUseCase(
+        RideRepositoryImpl(
+          _UnusedRemote(),
+          localDataSource: local,
+          apiErrorMapper: mapper,
+          apiRequestLogger: ApiRequestLogger(apiErrorMapper: mapper),
+        ),
+      ),
+    );
+    final controller = AccessibilityController(storage: storage);
+    controller.onInit();
+    addTearDown(() {
+      controller.onClose();
+      accessibilityChannel.setMethodCallHandler(null);
+    });
+    Future<void> send(String method, Map<String, Object> data) async {
+      const codec = StandardMethodCodec();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final result = await messenger.handlePlatformMessage(
+        accessibilityChannel.name,
+        codec.encodeMethodCall(MethodCall(method, data)),
+        null,
+      );
+      expect(codec.decodeEnvelope(result!), isTrue);
+    }
+
+    await send('onRaceDetected', {
+      'platform_name': 'Uber',
+      'from_photos': true,
+      'valor_bruto': r'R$ 20,20',
+      'km_total': 6.6,
+      'minutos_total': 18,
+      'origin_address': 'Rua Caetana Gatti',
+      'destination_address': 'Tiradentes',
+      'detected_at_epoch_ms': DateTime.now().millisecondsSinceEpoch,
+      'offer_legs': {
+        'pickup_km': 2.2,
+        'pickup_minutes': 7,
+        'trip_km': 4.4,
+        'trip_minutes': 11,
+      },
+    });
+    final id = (await local.getPendingRides()).single.id;
+    await send('onPickupNavigation', {
+      'platform': 'Uber',
+      'photo': true,
+      'minutes': 6,
+      'km': 2.2,
+    });
+    expect(
+      await controller.readerStatus(),
+      contains(r'Corrida ativa: Uber · R$ 20,20'),
+    );
+    controller.resetPickupDetection();
+    final pending = (await local.getPendingRides()).single;
+    expect(pending.id, id);
+    expect(pending.status, 'PENDING');
   });
 
   test(

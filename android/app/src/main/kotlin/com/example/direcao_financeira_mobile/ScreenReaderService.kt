@@ -93,6 +93,8 @@ class ScreenReaderService : AccessibilityService() {
     private var pendingOverlayRunnable: Runnable? = null
 
     private val diagnostics = ReaderDiagnostics()
+    private val navigationUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    @Volatile private var navigationErrors = 0
 
     companion object {
         @Volatile private var connected: ScreenReaderService? = null
@@ -115,7 +117,8 @@ class ScreenReaderService : AccessibilityService() {
                 appendLine("\n$label · $state")
                 connected?.let { appendLine(it.diagnostics.summary(app)) }
             }
-            append("\nContadores desde a conexão do serviço. Uma oferta pode aparecer em várias capturas.")
+            appendLine("\nContadores desde a conexão do serviço. Uma oferta pode aparecer em várias capturas.")
+            append("Falhas na leitura de navegação: ${connected?.navigationErrors ?: 0}")
         }
 
         private const val CONSENT_PREFERENCES = "accessibility_disclosure"
@@ -511,7 +514,8 @@ class ScreenReaderService : AccessibilityService() {
             }
 
         rideOfferNotificationDispatcher?.show(detectedOfferData)
-        notifyFlutter(detectedOfferData, lines)
+        val fromPhotos = source == "GooglePhotos"
+        notifyFlutter(detectedOfferData, lines, fromPhotos)
     }
 
     private fun offerLogSummary(offerData: Map<String, Any>): Map<String, Any?> {
@@ -1421,6 +1425,7 @@ class ScreenReaderService : AccessibilityService() {
                         diagnostics.record(sourceAppKey, if (lines.isEmpty()) "empty" else "text")
                         if (!canReadPhotos() || isExpiredRideRequestOcrText(visionText.text, lines)) return@runCatching
                         val offer = photosReader.read(ocrLines)
+                        if (offer == null) observeNavigation(sourceAppKey, visionText, bitmap.height)
                         runOnMain {
                             if (!canReadPhotos()) return@runOnMain
                             if (offer == null) {
@@ -1856,6 +1861,7 @@ class ScreenReaderService : AccessibilityService() {
                     }
 
                     val offerData = ninetyNineOcrParser.parsePositionedOffer(visionText.text, ocrLines)
+                    if (offerData == null) observeNavigation("99", visionText, croppedBitmap.height)
                     logLockscreenMessage(
                         "ocr_result",
                         extra =
@@ -1987,6 +1993,7 @@ class ScreenReaderService : AccessibilityService() {
                     }
 
                     val offerData = uberOcrParser.parsePositionedOffer(visionText.text, ocrLines)
+                    if (offerData == null) observeNavigation("Uber", visionText, croppedBitmap.height)
                     logLockscreenMessage(
                         "ocr_result",
                         extra =
@@ -2081,7 +2088,23 @@ class ScreenReaderService : AccessibilityService() {
         }
     }
 
-    private fun notifyFlutter(data: Map<String, Any>, lines: List<String>?) {
+    private fun observeNavigation(source: String, text: com.google.mlkit.vision.text.Text, height: Int) {
+        if (SystemClock.elapsedRealtime() >= (navigationUntil[source] ?: 0L)) return
+        runCatching {
+            val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                val box = line.boundingBox ?: return@mapNotNull null
+                PickupNavigation.Line(line.text, box.left, box.top, box.right, box.bottom)
+            }
+            val signal = PickupNavigation.detect(source, lines, height) ?: return
+            runOnMain {
+                if (connected !== this || !SettingsManager.shouldShowTrafficLight()) return@runOnMain
+                runCatching { channel?.invokeMethod("onPickupNavigation", signal) }
+                    .onFailure { navigationErrors++ }
+            }
+        }.onFailure { navigationErrors++ }
+    }
+
+    private fun notifyFlutter(data: Map<String, Any>, lines: List<String>?, fromPhotos: Boolean) {
         mainHandler.post {
             runCatching {
                 val currentChannel = channel
@@ -2097,9 +2120,13 @@ class ScreenReaderService : AccessibilityService() {
                 }.getOrElse { data + ("legs_error" to true) }
                 currentChannel.invokeMethod(
                     "onRaceDetected",
-                    liveData,
+                    if (fromPhotos) liveData + ("from_photos" to true) else liveData,
                     object : MethodChannel.Result {
                         override fun success(result: Any?) {
+                            if (result == true && lines != null) {
+                                val source = if (fromPhotos) "GooglePhotos" else data["platform_name"].toString()
+                                navigationUntil[source] = SystemClock.elapsedRealtime() + 90_000L
+                            }
                             debugLog(
                                 "MoveSj invokeMethod onRaceDetected persisted summary=${offerLogSummary(data)}",
                             )

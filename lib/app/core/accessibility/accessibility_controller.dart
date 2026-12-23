@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../config/app_environment.dart';
+import '../../data/datasources/ride_local_datasource.dart';
 import '../../domain/entities/detected_ride_draft_entity.dart';
 import '../../domain/entities/costs_gains_settings_entity.dart';
 import '../../domain/services/resolved_google_api_key_service.dart';
@@ -15,6 +16,7 @@ import '../../domain/usecases/create_detected_ride_usecase.dart';
 import '../../domain/usecases/costs_gains_settings_use_cases.dart';
 import '../../presentation/modules/journey/journey_controller.dart';
 import 'accessibility_service.dart';
+import 'pickup_tracker.dart';
 import 'recent_offer_cache.dart';
 
 class AccessibilityController extends GetxController
@@ -32,6 +34,24 @@ class AccessibilityController extends GetxController
 
   final GetStorage storage;
   final _offers = RecentOfferCache();
+  late final _pickup = PickupTracker(
+    _offers,
+    isPending: (offer) async {
+      final ride = await Get.find<IRideLocalDataSource>().getPendingRideById(offer.id);
+      return ride != null &&
+          ride.status == 'PENDING' &&
+          ride.appName == offer.platform &&
+          ride.grossValueCents == offer.valueCents &&
+          (offer.origin == null || ride.origin == offer.origin) &&
+          (offer.destination == null || ride.destination == offer.destination);
+    },
+  );
+
+  bool get canResetPickupDetection =>
+      _pickup.active != null ||
+      _offers.recent('Uber').isNotEmpty ||
+      _offers.recent('99').isNotEmpty;
+  void resetPickupDetection() => _pickup.reset();
   final lastRaceData = <String, dynamic>{}.obs;
   String? _lastPersistedRideSignature;
   DateTime? _lastPersistedRideAt;
@@ -52,7 +72,7 @@ class AccessibilityController extends GetxController
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
-    _offers.clear();
+    _pickup.reset();
     super.onClose();
   }
 
@@ -68,7 +88,9 @@ class AccessibilityController extends GetxController
     _platform.setMethodCallHandler((call) async {
       switch (call.method) {
         case 'onRaceDetected':
-          await _handleRaceDetected(call.arguments);
+          return _handleRaceDetected(call.arguments);
+        case 'onPickupNavigation':
+          if (!isClosed) await _pickup.observe(call.arguments);
           return true;
         default:
           _debugLog('Metodo nao implementado: ${call.method}');
@@ -224,6 +246,7 @@ class AccessibilityController extends GetxController
 
       if (trafficLightActive != null) {
         payload['traffic_light_active'] = trafficLightActive;
+        if (!trafficLightActive) _pickup.reset();
       }
 
       if (journeyActive != null) {
@@ -268,27 +291,30 @@ class AccessibilityController extends GetxController
     return defaults;
   }
 
-  Future<void> _handleRaceDetected(dynamic arguments) async {
+  Future<bool> _handleRaceDetected(dynamic arguments) async {
     if (arguments is Map) {
       final data = Map<String, dynamic>.from(arguments);
       final legs = data.remove('offer_legs');
       final legsError = data.remove('legs_error') == true;
+      final fromPhotos = data.remove('from_photos') == true;
       lastRaceData.value = data;
 
       _debugLog(
         'Corrida detectada pelo Accessibility Service: ${_rideLogSummary(data)}',
       );
-      await _persistDetectedRide(data, legs, legsError);
+      return _persistDetectedRide(data, legs, legsError, fromPhotos);
     }
+    return false;
   }
 
-  Future<void> _persistDetectedRide(
+  Future<bool> _persistDetectedRide(
     Map<String, dynamic> data,
     Object? legs,
     bool legsError,
+    bool fromPhotos,
   ) async {
     if (!Get.isRegistered<CreateDetectedRideUseCase>()) {
-      return;
+      return false;
     }
 
     _debugLog(
@@ -302,7 +328,7 @@ class AccessibilityController extends GetxController
         'min=${data['minutos_total']} origem=${data['origin_address']} '
         'destino=${data['destination_address']}',
       );
-      return;
+      return false;
     }
 
     _debugLog(
@@ -317,7 +343,7 @@ class AccessibilityController extends GetxController
 
     if (_isDuplicateRide(ride)) {
       _debugLog('Corrida detectada ignorada por dedupe local.');
-      return;
+      return false;
     }
 
     final result = await Get.find<CreateDetectedRideUseCase>()(ride);
@@ -328,12 +354,13 @@ class AccessibilityController extends GetxController
       (id) {
         _rememberPersistedRide(ride);
         if (!isClosed && data['detected_at_epoch_ms'] is num) {
-          _offers.remember(id, ride, legs, legsError: legsError);
+          _offers.remember(id, ride, legs, legsError: legsError, fromPhotos: fromPhotos);
         }
         _debugLog('Corrida detectada salva localmente como PENDING.');
         _refreshJourneyRides();
       },
     );
+    return result.isRight();
   }
 
   void _refreshJourneyRides() {
@@ -634,7 +661,7 @@ class AccessibilityController extends GetxController
     try {
       final status = await _platform.invokeMethod<String>('readerStatus') ??
           'O Android não retornou o estado do leitor.';
-      return '$status\n\n${_offers.summary}';
+      return '$status\n\n${_offers.summary}\n\n${_pickup.summary}';
     } catch (_) {
       return 'Não foi possível consultar o leitor do Android.';
     }
