@@ -1934,7 +1934,9 @@ class ScreenReaderService : AccessibilityService() {
                     )
                     if (offerData != null) {
                         logLockscreenMessage("ocr_offer_parsed", extra = offerLogSummary(offerData))
-                        runOnMain { processOffer(offerData, lines) }
+                        val cleaned = runCatching { UberOfferFields.clean(offerData, ocrLines) }
+                            .getOrDefault(offerData)
+                        runOnMain { processOffer(cleaned, lines) }
                     } else if (shouldRetryUberParse(lines, attempt)) {
                         runOnMain {
                             scheduleUberProcessing("Uber", displayId, attempt + 1)
