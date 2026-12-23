@@ -48,6 +48,14 @@ class TrafficLightMonitoredAppsSection
                   )
                   .toList(),
             ),
+            if (controller.monitoredApps['GooglePhotos'] == true) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Abra um print de oferta em tela cheia no Google Fotos. '
+                'As ofertas reconhecidas serão salvas como pendentes em Corridas.',
+                style: context.textTheme.bodySmall,
+              ),
+            ],
           ],
         ),
       ),

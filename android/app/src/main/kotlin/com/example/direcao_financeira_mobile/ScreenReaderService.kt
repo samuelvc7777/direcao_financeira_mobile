@@ -68,6 +68,7 @@ class ScreenReaderService : AccessibilityService() {
     private val meLevaSjParser = MeLevaSjParser()
     private val ninetyNineOcrParser = NinetyNineOcrParser()
     private val uberOcrParser = UberOcrParser()
+    private val photosReader = GooglePhotosOfferReader(uberOcrParser, ninetyNineOcrParser, meLevaSjParser)
     private val rideOfferDuplicateGuard = RideOfferDuplicateGuard(duplicateOfferWindowMs)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ocrExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -87,6 +88,7 @@ class ScreenReaderService : AccessibilityService() {
     private var pendingNinetyNineRunnable: Runnable? = null
     private var pendingUberRunnable: Runnable? = null
     private var pendingMoveSjRunnable: Runnable? = null
+    private var pendingPhotoRunnable: Runnable? = null
     private var pendingMoveSjOcrRequest: PendingMoveSjOcrRequest? = null
     private var pendingOverlayRunnable: Runnable? = null
 
@@ -107,9 +109,10 @@ class ScreenReaderService : AccessibilityService() {
                 !SettingsManager.shouldShowTrafficLight() -> "Serviço conectado. Ligue o Semáforo na aba Jornada."
                 else -> "Serviço conectado · Semáforo ligado"
             })
-            for (app in listOf("Uber", "99")) {
+            for (app in listOf("Uber", "99", "GooglePhotos")) {
                 val state = if (SettingsManager.isMonitoredAppEnabled(app)) "monitorado" else "desativado"
-                appendLine("\n$app · $state")
+                val label = if (app == "GooglePhotos") "Google Fotos" else app
+                appendLine("\n$label · $state")
                 connected?.let { appendLine(it.diagnostics.summary(app)) }
             }
             append("\nContadores desde a conexão do serviço. Uma oferta pode aparecer em várias capturas.")
@@ -217,6 +220,7 @@ class ScreenReaderService : AccessibilityService() {
         logLockscreenEvent("event_received", event = event)
 
         if (!SettingsManager.shouldKeepRuntimeActive()) {
+            cancelPhotoRead()
             pendingOverlayRunnable?.let(mainHandler::removeCallbacks)
             pendingMoveSjRunnable?.let(mainHandler::removeCallbacks)
             pendingNinetyNineRunnable?.let(mainHandler::removeCallbacks)
@@ -236,6 +240,7 @@ class ScreenReaderService : AccessibilityService() {
         }
 
         if (!SettingsManager.shouldShowTrafficLight()) {
+            cancelPhotoRead()
             restoreAppBubbleAfterRideOffer()
             logLockscreenMessage("traffic_light_disabled_skip")
             return
@@ -261,6 +266,12 @@ class ScreenReaderService : AccessibilityService() {
         }
 
         diagnostics.record(resolveAppKey(packageName), "event")
+        if (packageName == googlePhotosPackage) {
+            // Wait until the viewer finishes opening or sliding to the next image.
+            schedulePhotoRead(event.displayId, 1)
+            return
+        }
+        cancelPhotoRead()
         if (shouldThrottle(packageName)) {
             logLockscreenEvent(
                 "throttled",
@@ -288,7 +299,7 @@ class ScreenReaderService : AccessibilityService() {
         val sourceAppKey =
             when (packageName) {
                 moveSjDriverPackage -> "MoveSj"
-                meLevaSjDriverPackage, googlePhotosPackage -> "MeLevaSJ"
+                meLevaSjDriverPackage -> "MeLevaSJ"
                 else -> "MoveSj"
             }
 
@@ -298,6 +309,24 @@ class ScreenReaderService : AccessibilityService() {
             extra = mapOf("sourceAppKey" to sourceAppKey),
         )
         scheduleMoveSjOcrProcessing(event.displayId, sourceAppKey = sourceAppKey)
+    }
+
+    private fun cancelPhotoRead() {
+        pendingPhotoRunnable?.let(mainHandler::removeCallbacks)
+        pendingPhotoRunnable = null
+    }
+
+    private fun schedulePhotoRead(displayId: Int, attempt: Int) {
+        cancelPhotoRead()
+        pendingPhotoRunnable = Runnable {
+            pendingPhotoRunnable = null
+            if (!canReadPhotos()) return@Runnable
+            if (ocrInFlight) {
+                if (attempt == 1) schedulePhotoRead(displayId, 2)
+                return@Runnable
+            }
+            requestMoveSjOcr(displayId, attempt, "GooglePhotos")
+        }.also { mainHandler.postDelayed(it, 450L) }
     }
 
     private fun scheduleMoveSjOcrProcessing(
@@ -384,7 +413,11 @@ class ScreenReaderService : AccessibilityService() {
         mainHandler.postDelayed(runnable, delayMs)
     }
 
-    private fun processOffer(offerData: Map<String, Any>, lines: List<String>? = null) {
+    private fun processOffer(
+        offerData: Map<String, Any>,
+        lines: List<String>? = null,
+        source: String? = null,
+    ) {
         if (offerData.isEmpty()) {
             logLockscreenMessage("process_offer_empty_payload")
             return
@@ -431,7 +464,7 @@ class ScreenReaderService : AccessibilityService() {
                 )
             )
         ) {
-            diagnostics.record(appKey, "duplicate")
+            diagnostics.record(source ?: appKey, "duplicate")
             debugLog("MoveSj oferta ignorada por assinatura duplicada.")
             logLockscreenMessage(
                 "process_offer_duplicate_signature",
@@ -463,10 +496,10 @@ class ScreenReaderService : AccessibilityService() {
                 runCatching {
                     floatingOverlay?.let {
                         it.show(offerData)
-                        diagnostics.record(appKey, "card")
-                    } ?: diagnostics.record(appKey, "card_failure")
+                        diagnostics.record(source ?: appKey, "card")
+                    } ?: diagnostics.record(source ?: appKey, "card_failure")
                 }.onFailure { error ->
-                    diagnostics.record(appKey, "card_failure")
+                    diagnostics.record(source ?: appKey, "card_failure")
                     logLockscreenMessage(
                         "overlay_show_failure",
                         extra = mapOf("message" to (error.message ?: error::class.java.simpleName)),
@@ -1181,6 +1214,14 @@ class ScreenReaderService : AccessibilityService() {
         sourceAppKey: String = "MoveSj",
         extra: Map<String, Any?> = emptyMap(),
     ) {
+        if (sourceAppKey == "GooglePhotos") {
+            if (attempt == 1) {
+                runOnMain {
+                    if (pendingPhotoRunnable == null && canReadPhotos()) schedulePhotoRead(displayId, 2)
+                }
+            }
+            return
+        }
         if (attempt >= maxMoveSjOcrAttempts) {
             logLockscreenMessage(
                 "movesj_ocr_retry_exhausted",
@@ -1376,6 +1417,27 @@ class ScreenReaderService : AccessibilityService() {
                                 }
                             }
                     val lines = ocrLines.map { it.text }
+                    if (sourceAppKey == "GooglePhotos") {
+                        diagnostics.record(sourceAppKey, if (lines.isEmpty()) "empty" else "text")
+                        if (!canReadPhotos() || isExpiredRideRequestOcrText(visionText.text, lines)) return@runCatching
+                        val offer = photosReader.read(ocrLines)
+                        runOnMain {
+                            if (!canReadPhotos()) return@runOnMain
+                            if (offer == null) {
+                                if (lines.isEmpty() || visionText.text.contains("R$")) {
+                                    scheduleMoveSjRetry(displayId, attempt, "photo_not_recognized", sourceAppKey)
+                                }
+                                return@runOnMain
+                            }
+                            diagnostics.photoOffer(offer["platform_name"].toString())
+                            if (offer["platform_name"] == "MeLevaSJ") {
+                                enrichRouteIfNeededAndProcess(offer, displayId, attempt, ocrToken)
+                            } else {
+                                processOffer(offer, lines, sourceAppKey)
+                            }
+                        }
+                        return@runCatching
+                    }
                     logMoveSjOcrSnapshot(
                         ocrToken = ocrToken,
                         sourceAppKey = sourceAppKey,
@@ -1500,6 +1562,10 @@ class ScreenReaderService : AccessibilityService() {
                 )
             }
     }
+
+    private fun canReadPhotos() = connected === this && hasDisclosureConsent(this) &&
+        SettingsManager.shouldShowTrafficLight() && SettingsManager.shouldKeepRuntimeActive() &&
+        SettingsManager.isMonitoredAppEnabled("GooglePhotos")
 
     private fun enrichRouteIfNeededAndProcess(
         offerData: Map<String, Any>,
@@ -2084,6 +2150,7 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        cancelPhotoRead()
         pendingOverlayRunnable?.let(mainHandler::removeCallbacks)
         pendingMoveSjRunnable?.let(mainHandler::removeCallbacks)
         pendingNinetyNineRunnable?.let(mainHandler::removeCallbacks)
@@ -2101,6 +2168,7 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        cancelPhotoRead()
         if (connected === this) connected = null
         ocrExecutor.shutdownNow()
         super.onDestroy()

@@ -1,0 +1,63 @@
+package com.example.direcao_financeira_mobile
+
+import com.example.direcao_financeira_mobile.parsers.MeLevaSjParser
+import com.example.direcao_financeira_mobile.parsers.MoveSjParser.OcrLine
+import com.example.direcao_financeira_mobile.parsers.NinetyNineOcrParser
+import com.example.direcao_financeira_mobile.parsers.UberOcrParser
+import org.junit.Assert.*
+import org.junit.Test
+
+class GooglePhotosOfferReaderTest {
+    private val reader = GooglePhotosOfferReader(UberOcrParser(), NinetyNineOcrParser(), MeLevaSjParser())
+    private val uber = listOf(
+        "2 UberX", "R$ 20,20", "4,89 (192)", "Verificado",
+        "7 min (2.2 km)", "Rua Caetana Gatti, Colônia do Marçal,", "São João del Rei",
+        "11 minutos (4.4 km)", "Avenida Presidente Castelo Branco,", "Tiradentes (Rural), Tiradentes", "Aceitar",
+    )
+    private val ride99 = listOf(
+        "R$13,90", "Perfil Premium", "3min (138m)", "Rua das Flores, 12",
+        "15min (5,6km)", "Rua do Campo, 10", "Aceitar",
+    )
+
+    private fun read(text: List<String>) = reader.read(text.mapIndexed { i, line ->
+        OcrLine(line, 50, i * 30, 420, i * 30 + 25)
+    })
+
+    @Test fun uberRetainsCleanFieldsAndBothLegs() {
+        val offer = read(uber)!!
+        assertEquals("Uber", offer["platform_name"])
+        assertNull(offer["tipo_corrida"])
+        assertEquals("Rua Caetana Gatti, Colônia do Marçal, São João del Rei", offer["origin_address"])
+        assertEquals(18, offer["minutos_total"])
+        assertEquals(6.6, offer["km_total"] as Double, 0.001)
+        assertTrue(OfferLegs.extract(offer, uber).isNotEmpty())
+    }
+
+    @Test fun recognizes99WithPickupInMeters() {
+        val offer = read(ride99)!!
+        assertEquals("99", offer["platform_name"])
+        assertEquals(5.738, offer["km_total"] as Double, 0.001)
+        assertEquals(18, offer["minutos_total"])
+    }
+
+    @Test fun rejectsMixedIncompleteAndUnidentifiedScreens() {
+        assertNull(read(uber + ride99))
+        assertNull(read(listOf("Perfil Premium") + uber))
+        assertNull(read(uber.drop(1)))
+        assertNull(read(ride99.take(4)))
+        assertNull(read(listOf("Google Fotos", "Hoje", "Galeria")))
+    }
+
+    @Test fun keepsMeLevaSupport() {
+        val offer = read(listOf("R$ 28,00", "Embarque - (660m) 1 min", "Av. Origem, 10 - Centro",
+            "Destino - 8 min", "Rua Destino Final, 300 - Bairro Final", "Moto Taxi", "Dinheiro"))
+        assertEquals("MeLevaSJ", offer?.get("platform_name"))
+    }
+
+    @Test fun photoRereadUsesTheLiveUberFilter() {
+        val guard = RideOfferDuplicateGuard(20_000)
+        guard.rememberAcceptedOffer(read(uber)!!, 1_000)
+        assertNotNull(guard.recentDuplicateReason(read(uber)!!, 2_000))
+        assertNull(guard.recentDuplicateReason(read(ride99)!!, 3_000))
+    }
+}

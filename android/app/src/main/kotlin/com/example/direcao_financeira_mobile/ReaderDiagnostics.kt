@@ -23,7 +23,14 @@ internal class ReaderDiagnostics {
         var error: String? = null
     }
 
-    private val apps = mapOf("Uber" to Counts(), "99" to Counts())
+    private val apps = mapOf("Uber" to Counts(), "99" to Counts(), "GooglePhotos" to Counts())
+    private var photoPlatform: String? = null
+
+    @Synchronized
+    fun photoOffer(platform: String) {
+        photoPlatform = platform
+        record("GooglePhotos", "offer")
+    }
 
     @Synchronized
     fun record(app: String?, stage: String, code: Int? = null) {
@@ -40,6 +47,10 @@ internal class ReaderDiagnostics {
             }
             "card" -> counts.cards++
             "duplicate" -> counts.duplicates++
+            "ocr_start_failure", "ocr_failure" -> if (app == "GooglePhotos") {
+                counts.failures++
+                counts.error = "Falha ao processar o print"
+            }
             "ocr_screenshot_failure" -> counts.error = "Captura recusada pelo Android (código $code)"
             "ocr_screenshot_request_throw", "ocr_bitmap_null" -> counts.error = "Falha na captura"
             "ocr_parse_failure" -> counts.error = "Falha na leitura da oferta"
@@ -76,6 +87,7 @@ internal class ReaderDiagnostics {
             "Sem texto: ${c.empty} · Falhas OCR: ${c.failures}\n" +
             "Com texto: ${c.texts} · Ofertas: ${c.offers} · Cards: ${c.cards}" +
             "\nReleituras bloqueadas: ${c.duplicates}" +
+            (if (app == "GooglePhotos" && photoPlatform != null) "\nÚltimo print reconhecido: $photoPlatform" else "") +
             (c.lastOffer?.let { "\nÚltima oferta: $it" } ?: "") +
             (c.lastOcrError?.let { "\nÚltimo erro OCR: $it" } ?: "") +
             (c.error?.let { "\nOutra falha: $it" } ?: "")
