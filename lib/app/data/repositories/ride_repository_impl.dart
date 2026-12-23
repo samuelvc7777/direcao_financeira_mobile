@@ -144,12 +144,12 @@ class RideRepositoryImpl implements IRideRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> createDetectedRide(
+  Future<Either<Failure, int>> createDetectedRide(
     DetectedRideDraftEntity ride,
   ) async {
     try {
-      await localDataSource.savePendingRide(ride);
-      return const Right(unit);
+      final saved = await localDataSource.savePendingRide(ride);
+      return Right(saved.id);
     } catch (e) {
       apiRequestLogger.logRepositoryFailure(
         source: 'RideRepositoryImpl.createDetectedRide',

@@ -195,9 +195,9 @@ class _FakeRideRepository implements IRideRepository {
   int? lastUpdatedRideId;
 
   @override
-  Future<Either<Failure, Unit>> createDetectedRide(
+  Future<Either<Failure, int>> createDetectedRide(
     DetectedRideDraftEntity ride,
-  ) async => const Right(unit);
+  ) async => const Right(-1);
 
   @override
   Future<Either<Failure, Unit>> createFinishedRide(

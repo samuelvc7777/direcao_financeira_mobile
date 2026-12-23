@@ -384,7 +384,7 @@ class ScreenReaderService : AccessibilityService() {
         mainHandler.postDelayed(runnable, delayMs)
     }
 
-    private fun processOffer(offerData: Map<String, Any>) {
+    private fun processOffer(offerData: Map<String, Any>, lines: List<String>? = null) {
         if (offerData.isEmpty()) {
             logLockscreenMessage("process_offer_empty_payload")
             return
@@ -477,7 +477,7 @@ class ScreenReaderService : AccessibilityService() {
             }
 
         rideOfferNotificationDispatcher?.show(detectedOfferData)
-        notifyFlutter(detectedOfferData)
+        notifyFlutter(detectedOfferData, lines)
     }
 
     private fun offerLogSummary(offerData: Map<String, Any>): Map<String, Any?> {
@@ -1802,7 +1802,7 @@ class ScreenReaderService : AccessibilityService() {
                     )
                     if (offerData != null) {
                         logLockscreenMessage("ocr_offer_parsed", extra = offerLogSummary(offerData))
-                        runOnMain { processOffer(offerData) }
+                        runOnMain { processOffer(offerData, lines) }
                     } else if (shouldRetryNinetyNineParse(lines, attempt)) {
                         runOnMain {
                             scheduleNinetyNineProcessing("99", displayId, attempt + 1)
@@ -1933,7 +1933,7 @@ class ScreenReaderService : AccessibilityService() {
                     )
                     if (offerData != null) {
                         logLockscreenMessage("ocr_offer_parsed", extra = offerLogSummary(offerData))
-                        runOnMain { processOffer(offerData) }
+                        runOnMain { processOffer(offerData, lines) }
                     } else if (shouldRetryUberParse(lines, attempt)) {
                         runOnMain {
                             scheduleUberProcessing("Uber", displayId, attempt + 1)
@@ -2012,7 +2012,7 @@ class ScreenReaderService : AccessibilityService() {
         }
     }
 
-    private fun notifyFlutter(data: Map<String, Any>) {
+    private fun notifyFlutter(data: Map<String, Any>, lines: List<String>?) {
         mainHandler.post {
             runCatching {
                 val currentChannel = channel
@@ -2022,9 +2022,13 @@ class ScreenReaderService : AccessibilityService() {
                     return@runCatching
                 }
 
+                // Only enrich live delivery. The existing offline queue keeps its original payload.
+                val liveData = if (lines == null) data else runCatching {
+                    data + OfferLegs.extract(data, lines)
+                }.getOrElse { data + ("legs_error" to true) }
                 currentChannel.invokeMethod(
                     "onRaceDetected",
-                    data,
+                    liveData,
                     object : MethodChannel.Result {
                         override fun success(result: Any?) {
                             debugLog(

@@ -15,6 +15,7 @@ import '../../domain/usecases/create_detected_ride_usecase.dart';
 import '../../domain/usecases/costs_gains_settings_use_cases.dart';
 import '../../presentation/modules/journey/journey_controller.dart';
 import 'accessibility_service.dart';
+import 'recent_offer_cache.dart';
 
 class AccessibilityController extends GetxController
     with WidgetsBindingObserver
@@ -30,6 +31,7 @@ class AccessibilityController extends GetxController
   static const _journeyActiveShiftKey = 'journey_local_active_shift';
 
   final GetStorage storage;
+  final _offers = RecentOfferCache();
   final lastRaceData = <String, dynamic>{}.obs;
   String? _lastPersistedRideSignature;
   DateTime? _lastPersistedRideAt;
@@ -50,6 +52,7 @@ class AccessibilityController extends GetxController
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
+    _offers.clear();
     super.onClose();
   }
 
@@ -268,16 +271,22 @@ class AccessibilityController extends GetxController
   Future<void> _handleRaceDetected(dynamic arguments) async {
     if (arguments is Map) {
       final data = Map<String, dynamic>.from(arguments);
+      final legs = data.remove('offer_legs');
+      final legsError = data.remove('legs_error') == true;
       lastRaceData.value = data;
 
       _debugLog(
         'Corrida detectada pelo Accessibility Service: ${_rideLogSummary(data)}',
       );
-      await _persistDetectedRide(data);
+      await _persistDetectedRide(data, legs, legsError);
     }
   }
 
-  Future<void> _persistDetectedRide(Map<String, dynamic> data) async {
+  Future<void> _persistDetectedRide(
+    Map<String, dynamic> data,
+    Object? legs,
+    bool legsError,
+  ) async {
     if (!Get.isRegistered<CreateDetectedRideUseCase>()) {
       return;
     }
@@ -316,8 +325,11 @@ class AccessibilityController extends GetxController
       (failure) => developer.log(
         'Erro ao salvar corrida detectada localmente: ${failure.message}',
       ),
-      (_) {
+      (id) {
         _rememberPersistedRide(ride);
+        if (!isClosed && data['detected_at_epoch_ms'] is num) {
+          _offers.remember(id, ride, legs, legsError: legsError);
+        }
         _debugLog('Corrida detectada salva localmente como PENDING.');
         _refreshJourneyRides();
       },
@@ -620,8 +632,9 @@ class AccessibilityController extends GetxController
 
   Future<String> readerStatus() async {
     try {
-      return await _platform.invokeMethod<String>('readerStatus') ??
+      final status = await _platform.invokeMethod<String>('readerStatus') ??
           'O Android não retornou o estado do leitor.';
+      return '$status\n\n${_offers.summary}';
     } catch (_) {
       return 'Não foi possível consultar o leitor do Android.';
     }
