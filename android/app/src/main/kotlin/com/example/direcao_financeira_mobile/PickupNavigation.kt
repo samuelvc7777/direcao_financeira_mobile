@@ -8,7 +8,9 @@ internal object PickupNavigation {
     data class Line(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int)
     private val meeting = Regex("""\bencontro com [a-z]{2,}\b""")
     private val pickup99 = Regex("""\b(cheguei (ao|no) embarque|ir para o embarque|a caminho do embarque|cheguei ao local)\b""")
-    private val blocked = Regex("""\b(aceitar|selecionar|recusar|nova oferta|radar de viagens|cancelad[ao]|expirou|recusad[ao]|buscando viagens|procurando corridas)\b|r\$""")
+    private val pickupMoveSj = Regex("""\b(cheguei (no|ao) local de embarque|cheguei (ao|no) embarque|a caminho do embarque|iniciar viagem|passageiro aguardando)\b""")
+    private val pickupMeLeva = Regex("""\b(iniciar corrida|cheguei (ao|no) embarque|a caminho do embarque)\b""")
+    private val blocked = Regex("""\b(aceitar|selecionar|recusar|nova oferta|radar de viagens|cancelad[ao]|expirou|recusad[ao]|buscando viagens|procurando corridas|deslize para aceitar)\b|r\$""")
     private val minutes = Regex("""\b(\d{1,3})\s*min(?:utos?)?\b""")
     private val distance = Regex("""\b(\d+(?:[.,]\d+)?)\s*(km|m)\b""")
     private val street = Regex("""^(?:rua|r\.?|avenida|av\.?|travessa|alameda|praca)\s+.+?,?\s+\d{1,6}\b""")
@@ -38,18 +40,27 @@ internal object PickupNavigation {
         val footer = normalized.filter { it.top >= height * 0.56 }
         val meetings = footer.filter { meeting.containsMatchIn(it.text) }
         val markers99 = footer.filter { pickup99.containsMatchIn(it.text) }
+        val markersMoveSj = footer.filter { pickupMoveSj.containsMatchIn(it.text) }
+        val markersMeLeva = footer.filter { pickupMeLeva.containsMatchIn(it.text) }
         val preview = footer.any { it.text.contains("navegar") } &&
             footer.any { it.text.contains("gravar audio") }
-        if (markers99.isNotEmpty() && (meetings.isNotEmpty() || preview)) return null
+        val hasMoveBrand = normalized.any { it.text.contains("movesj") || it.text.contains("move sj") }
+        val hasMeLevaBrand = normalized.any { it.text.contains("me leva sj") || it.text.contains("melevasj") }
+
         val platform = when {
+            markers99.isNotEmpty() && (meetings.isNotEmpty() || preview) -> return null
             meetings.size == 1 || preview -> "Uber"
+            source == "MoveSj" && markersMoveSj.size == 1 -> "MoveSj"
+            source == "MeLevaSJ" && markersMeLeva.size == 1 -> "MeLevaSJ"
+            source == "GooglePhotos" && hasMoveBrand && markersMoveSj.size == 1 -> "MoveSj"
+            source == "GooglePhotos" && hasMeLevaBrand && markersMeLeva.size == 1 -> "MeLevaSJ"
             markers99.size == 1 -> "99"
             else -> return null
         }
         if (source != "GooglePhotos" && source != platform) return null
+
         val signal = mutableMapOf<String, Any>("platform" to platform, "photo" to (source == "GooglePhotos"))
-        // Only a numbered street in the postal address block, never a turn or a map label.
-        if (preview && meetings.isEmpty()) {
+        if (platform == "Uber" && preview && meetings.isEmpty()) {
             val header = normalized.filter { it.top < height * 0.36 }
             val zip = header.singleOrNull { postalCode.containsMatchIn(it.text) }
             if (zip != null) {
@@ -63,7 +74,15 @@ internal object PickupNavigation {
             }
             return signal
         }
-        val marker = (meetings + markers99).singleOrNull() ?: return null
+
+        val marker = when (platform) {
+            "Uber" -> meetings.singleOrNull()
+            "99" -> markers99.singleOrNull()
+            "MoveSj" -> markersMoveSj.singleOrNull()
+            "MeLevaSJ" -> markersMeLeva.singleOrNull()
+            else -> null
+        } ?: return null
+
         val h = (marker.bottom - marker.top).coerceAtLeast(1)
         val nearby = footer.filter {
             abs(it.top - marker.top) <= 4 * h && it.right >= marker.left - h && it.left <= marker.right + h

@@ -3,41 +3,66 @@ package com.example.direcao_financeira_mobile
 import java.text.Normalizer
 import kotlin.math.abs
 
+/**
+ * Independent per-(source, platform) deduplicator resilient to small OCR variations.
+ * Never deduplicates offers across distinct platforms or between live and simulation sources.
+ */
 internal class RideOfferDuplicateGuard(
     private val duplicateWindowMs: Long,
+    private val maxPerPartition: Int = 12,
 ) {
-    private val recentAcceptedOffers = mutableListOf<AcceptedOfferFingerprint>()
+    private val partitions = mutableMapOf<String, MutableList<AcceptedOfferFingerprint>>()
 
+    @Synchronized
     fun rememberAcceptedOffer(
         offerData: Map<String, Any>,
         acceptedAtElapsed: Long,
+        source: OfferCaptureSource = OfferCaptureSource.LIVE,
     ) {
-        pruneExpired(acceptedAtElapsed)
-        recentAcceptedOffers.add(buildFingerprint(offerData, acceptedAtElapsed))
-
-        while (recentAcceptedOffers.size > 12) {
-            recentAcceptedOffers.removeAt(0)
+        val fp = buildFingerprint(offerData, acceptedAtElapsed, source)
+        val partitionKey = "${source.code}:${fp.appKey}"
+        val list = partitions.getOrPut(partitionKey) { mutableListOf() }
+        prunePartition(list, acceptedAtElapsed)
+        list.add(fp)
+        while (list.size > maxPerPartition) {
+            list.removeAt(0)
         }
     }
 
+    @Synchronized
     fun recentDuplicateReason(
         offerData: Map<String, Any>,
         nowElapsed: Long,
+        source: OfferCaptureSource = OfferCaptureSource.LIVE,
     ): String? {
-        pruneExpired(nowElapsed)
+        val current = buildFingerprint(offerData, nowElapsed, source)
+        val partitionKey = "${source.code}:${current.appKey}"
+        val list = partitions[partitionKey] ?: return null
+        prunePartition(list, nowElapsed)
 
-        val current = buildFingerprint(offerData, nowElapsed)
-        for (previous in recentAcceptedOffers.asReversed()) {
+        for (previous in list.asReversed()) {
             val reason = duplicateReason(previous, current) ?: continue
-            // Keep the original route as the reference, even after a partial reread.
-            if (current.appKey == "uber") previous.lastSeenElapsed = nowElapsed
+            // Keep the original route as reference while the same card remains visible.
+            if (current.appKey == "uber" || current.appKey == "99") {
+                previous.lastSeenElapsed = nowElapsed
+            }
             return reason
         }
         return null
     }
 
+    @Synchronized
+    fun clearSource(source: OfferCaptureSource) {
+        partitions.keys.removeAll { it.startsWith("${source.code}:") }
+    }
+
+    @Synchronized
+    fun clear() {
+        partitions.clear()
+    }
+
     fun hasReliableMoveSjOfferData(offerData: Map<String, Any>): Boolean {
-        val priceCents = parsePriceCents(offerData["valor_bruto"]?.toString())
+        val priceCents = OfferPriceParser.toCents(offerData["valor_bruto"]?.toString())
         val kmTotal = (offerData["km_total"] as? Number)?.toDouble() ?: 0.0
         val minTotal = (offerData["minutos_total"] as? Number)?.toInt() ?: 0
         val originAddress = offerData["origin_address"]?.toString().orEmpty()
@@ -55,18 +80,38 @@ internal class RideOfferDuplicateGuard(
             hasReliableRouteEndpoint(destinationAddress)
     }
 
-    private fun pruneExpired(nowElapsed: Long) {
-        recentAcceptedOffers.removeAll { nowElapsed - it.lastSeenElapsed > duplicateWindowMs }
+    private fun prunePartition(list: MutableList<AcceptedOfferFingerprint>, nowElapsed: Long) {
+        list.removeAll { nowElapsed - it.lastSeenElapsed > duplicateWindowMs }
     }
 
     private fun duplicateReason(
         previous: AcceptedOfferFingerprint,
         current: AcceptedOfferFingerprint,
     ): String? {
-        if (previous.appKey != current.appKey) return null
-        if (current.appKey == "uber") return uberDuplicateReason(previous, current)
-        if (current.appKey != "movesj") return null
+        if (previous.source != current.source || previous.appKey != current.appKey) return null
 
+        // If both carries an external offer ID, let ID decide definitively.
+        if (previous.externalOfferId.isNotBlank() && current.externalOfferId.isNotBlank()) {
+            return if (previous.externalOfferId == current.externalOfferId) {
+                "${current.appKey}_external_id"
+            } else {
+                null
+            }
+        }
+
+        return when (current.appKey) {
+            "uber" -> uberDuplicateReason(previous, current)
+            "99" -> ninetyNineDuplicateReason(previous, current)
+            "movesj" -> moveSjDuplicateReason(previous, current)
+            "melevasj" -> meLevaDuplicateReason(previous, current)
+            else -> genericDuplicateReason(previous, current)
+        }
+    }
+
+    private fun moveSjDuplicateReason(
+        previous: AcceptedOfferFingerprint,
+        current: AcceptedOfferFingerprint,
+    ): String? {
         val samePrice =
             previous.priceCents > 0 &&
                 current.priceCents > 0 &&
@@ -114,14 +159,74 @@ internal class RideOfferDuplicateGuard(
         val sameDestination = previous.destinationAddress == destination
         return when {
             sameOrigin && sameDestination -> "uber_same_route"
-            sameOrigin && sameStreetWithOcrNoise(previous.destinationStreet, current.destinationStreet,
-                previous.destinationAddress, destination) -> "uber_destination_ocr"
-            sameDestination && sameStreetWithOcrNoise(previous.originStreet, current.originStreet,
-                previous.originAddress, origin) -> "uber_origin_ocr"
+            sameOrigin && sameStreetWithOcrNoise(
+                previous.destinationStreet, current.destinationStreet,
+                previous.destinationAddress, destination,
+            ) -> "uber_destination_ocr"
+            sameDestination && sameStreetWithOcrNoise(
+                previous.originStreet, current.originStreet,
+                previous.originAddress, origin,
+            ) -> "uber_origin_ocr"
             sameOrigin && truncatedAddress(previous.destinationAddress, destination) -> "uber_partial_destination"
             sameDestination && truncatedAddress(previous.originAddress, origin) -> "uber_partial_origin"
             else -> null
         }
+    }
+
+    private fun ninetyNineDuplicateReason(
+        previous: AcceptedOfferFingerprint,
+        current: AcceptedOfferFingerprint,
+    ): String? {
+        if (current.priceCents <= 0 || previous.priceCents != current.priceCents ||
+            current.kmTotal <= 0 || abs(previous.kmTotal - current.kmTotal) > 0.05 ||
+            current.minutesTotal <= 0 || abs(previous.minutesTotal - current.minutesTotal) > 1
+        ) return null
+
+        val origin = current.originAddress
+        val destination = current.destinationAddress
+        if (origin.isBlank() || destination.isBlank()) {
+            return if (previous.originAddress.isBlank() && previous.destinationAddress.isBlank() &&
+                abs(previous.kmTotal - current.kmTotal) <= 0.01 &&
+                previous.minutesTotal == current.minutesTotal
+            ) "99_same_metrics_no_address" else null
+        }
+        val sameOrigin = previous.originAddress == origin ||
+            sameStreetWithOcrNoise(previous.originStreet, current.originStreet, previous.originAddress, origin) ||
+            truncatedAddress(previous.originAddress, origin)
+        val sameDest = previous.destinationAddress == destination ||
+            sameStreetWithOcrNoise(previous.destinationStreet, current.destinationStreet, previous.destinationAddress, destination) ||
+            truncatedAddress(previous.destinationAddress, destination)
+        return if (sameOrigin && sameDest) "99_same_route" else null
+    }
+
+    private fun meLevaDuplicateReason(
+        previous: AcceptedOfferFingerprint,
+        current: AcceptedOfferFingerprint,
+    ): String? {
+        if (current.priceCents <= 0 || previous.priceCents != current.priceCents) return null
+        val origin = current.originAddress
+        val destination = current.destinationAddress
+        if (origin.isBlank() || destination.isBlank()) return null
+        val sameOrigin = previous.originAddress == origin ||
+            tokenOverlap(previous.originAddress, origin) >= 0.70 ||
+            truncatedAddress(previous.originAddress, origin)
+        val sameDest = previous.destinationAddress == destination ||
+            tokenOverlap(previous.destinationAddress, destination) >= 0.70 ||
+            truncatedAddress(previous.destinationAddress, destination)
+        return if (sameOrigin && sameDest) "melevasj_same_route_price" else null
+    }
+
+    private fun genericDuplicateReason(
+        previous: AcceptedOfferFingerprint,
+        current: AcceptedOfferFingerprint,
+    ): String? {
+        if (current.priceCents <= 0 || previous.priceCents != current.priceCents) return null
+        val sameMetrics = abs(previous.kmTotal - current.kmTotal) <= 0.05 &&
+            previous.minutesTotal == current.minutesTotal
+        val sameRoute = previous.originAddress.isNotBlank() &&
+            previous.originAddress == current.originAddress &&
+            previous.destinationAddress == current.destinationAddress
+        return if (sameMetrics && sameRoute) "generic_same_offer" else null
     }
 
     // Compare only the locality after a known street. Never tolerate a changed house number.
@@ -149,105 +254,65 @@ internal class RideOfferDuplicateGuard(
     private fun buildFingerprint(
         offerData: Map<String, Any>,
         acceptedAtElapsed: Long,
+        source: OfferCaptureSource,
     ): AcceptedOfferFingerprint {
         val originAddress = offerData["origin_address"]?.toString().orEmpty()
         val destinationAddress = offerData["destination_address"]?.toString().orEmpty()
+        val appKey = normalizeFingerprintValue(OfferIdentity.canonicalPlatform(
+            offerData["platform_name"]?.toString()?.takeIf { it.isNotBlank() }
+                ?: offerData["app"]?.toString(),
+        ))
 
-        val appKey = normalizeFingerprintValue(resolveOfferAppKey(offerData))
         fun address(text: String): String {
             val normalized = normalizedRouteText(text)
             return if (appKey == "uber") normalized.removePrefix("voce esta offline ") else normalized
         }
-        fun street(text: String): String =
-            if (appKey == "uber" && ',' in text) address(text.substringBefore(',')) else ""
+        fun street(text: String): String = when {
+            (appKey == "uber" || appKey == "99") && ',' in text -> address(text.substringBefore(','))
+            else -> ""
+        }
+
+        val priceCents = (offerData["gross_value_cents"] as? Number)?.toInt()
+            ?: OfferPriceParser.toCents(offerData["valor_bruto"]?.toString())
+        val rawMinutes = offerData["minutos_total"]
+        val minutes = when (rawMinutes) {
+            is Number -> rawMinutes.toInt()
+            is String -> rawMinutes.replace('l', '1').replace('I', '1').replace('L', '1').trim().toIntOrNull() ?: 0
+            else -> 0
+        }
 
         return AcceptedOfferFingerprint(
+            source = source,
             appKey = appKey,
             lastSeenElapsed = acceptedAtElapsed,
-            priceCents = parsePriceCents(offerData["valor_bruto"]?.toString(), roundCents = appKey == "uber"),
+            priceCents = priceCents,
             kmTotal = (offerData["km_total"] as? Number)?.toDouble() ?: 0.0,
-            minutesTotal = (offerData["minutos_total"] as? Number)?.toInt() ?: 0,
+            minutesTotal = minutes,
             passengerName = normalizeFingerprintValue(offerData["passenger_name"]?.toString()),
             originAddress = address(originAddress),
             destinationAddress = address(destinationAddress),
             originStreet = street(originAddress),
             destinationStreet = street(destinationAddress),
             routeTokens = routeTokens(originAddress) + routeTokens(destinationAddress),
+            externalOfferId = (offerData["external_offer_id"] ?: offerData["offer_id"])
+                ?.toString()?.trim().orEmpty(),
         )
     }
 
-    private fun resolveOfferAppKey(offerData: Map<String, Any>): String? {
-        val appValue =
-            offerData["platform_name"]?.toString()?.takeIf { it.isNotBlank() }
-                ?: offerData["app"]?.toString()?.takeIf { it.isNotBlank() }
-                ?: return null
+    private fun tokenOverlap(left: String, right: String): Double =
+        tokenOverlap(routeTokens(left), routeTokens(right))
 
-        return when {
-            appValue.equals("MoveSj", ignoreCase = true) -> "MoveSj"
-            appValue.equals("MeLevaSJ", ignoreCase = true) -> "MeLevaSJ"
-            appValue.contains("99", ignoreCase = true) -> "99"
-            else -> appValue
-        }
-    }
-
-    private fun parsePriceCents(value: String?, roundCents: Boolean = false): Int {
-        if (value.isNullOrBlank()) {
-            return 0
-        }
-
-        val clean = value.filter { it.isDigit() || it == ',' || it == '.' }
-        if (clean.isBlank()) {
-            return 0
-        }
-
-        val normalized =
-            if (clean.contains(",")) {
-                clean.replace(".", "").replace(",", ".")
-            } else {
-                clean
-            }
-
-        val parsed = normalized.toDoubleOrNull() ?: return 0
-        return if (roundCents) kotlin.math.round(parsed * 100).toInt() else (parsed * 100).toInt()
-    }
-
-    private fun tokenOverlap(
-        left: String,
-        right: String,
-    ): Double {
-        return tokenOverlap(routeTokens(left), routeTokens(right))
-    }
-
-    private fun tokenOverlap(
-        left: Set<String>,
-        right: Set<String>,
-    ): Double {
-        if (left.isEmpty() || right.isEmpty()) {
-            return 0.0
-        }
-
+    private fun tokenOverlap(left: Set<String>, right: Set<String>): Double {
+        if (left.isEmpty() || right.isEmpty()) return 0.0
         val common = left.intersect(right).size
-        if (common < 2) {
-            return 0.0
-        }
-
+        if (common < 2) return 0.0
         return common.toDouble() / minOf(left.size, right.size).toDouble()
     }
 
     private fun routeTokens(value: String): Set<String> {
-        val ignored =
-            setOf(
-                "avenida",
-                "brasil",
-                "colonia",
-                "definir",
-                "minas",
-                "para",
-                "rua",
-                "sao",
-                "santa",
-            )
-
+        val ignored = setOf(
+            "avenida", "brasil", "colonia", "definir", "minas", "para", "rua", "sao", "santa",
+        )
         return normalizedRouteText(value)
             .split(Regex("\\s+"))
             .map { it.trim() }
@@ -263,7 +328,6 @@ internal class RideOfferDuplicateGuard(
     private fun isLikelyNamedPlaceEndpoint(value: String): Boolean {
         val normalized = normalizedRouteText(value)
         val tokens = routeTokens(value)
-
         return normalized.length >= 5 &&
             tokens.size == 1 &&
             tokens.firstOrNull().orEmpty().length >= 5 &&
@@ -271,40 +335,27 @@ internal class RideOfferDuplicateGuard(
     }
 
     private fun normalizedRouteText(value: String?): String {
-        if (value.isNullOrBlank()) {
-            return ""
-        }
-
-        return normalizedText(value)
-            .replace(Regex("[^a-z0-9]+"), " ")
-            .trim()
+        if (value.isNullOrBlank()) return ""
+        return normalizedText(value).replace(Regex("[^a-z0-9]+"), " ").trim()
     }
 
     private fun normalizeFingerprintValue(value: String?): String {
-        if (value.isNullOrBlank()) {
-            return ""
-        }
-
-        val normalized =
-            Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
-                .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
-
-        return normalized.lowercase().replace(" ", "")
+        if (value.isNullOrBlank()) return ""
+        return Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+            .lowercase()
+            .replace(" ", "")
     }
 
     private fun normalizedText(value: String?): String {
-        if (value.isNullOrBlank()) {
-            return ""
-        }
-
-        val normalized =
-            Normalizer.normalize(value, Normalizer.Form.NFD)
-                .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
-
-        return normalized.lowercase()
+        if (value.isNullOrBlank()) return ""
+        return Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+            .lowercase()
     }
 
     private data class AcceptedOfferFingerprint(
+        val source: OfferCaptureSource,
         val appKey: String,
         var lastSeenElapsed: Long,
         val priceCents: Int,
@@ -316,5 +367,6 @@ internal class RideOfferDuplicateGuard(
         val originStreet: String,
         val destinationStreet: String,
         val routeTokens: Set<String>,
+        val externalOfferId: String,
     )
 }
