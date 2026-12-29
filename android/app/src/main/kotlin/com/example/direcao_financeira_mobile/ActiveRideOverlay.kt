@@ -18,10 +18,20 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
     private var generation = 0
     private val handler = android.os.Handler(context.mainLooper)
     private var dismissedUntil = 0L
+    private var pendingAmbiguous: Map<*, *>? = null
     private val expirePreview = Runnable {
         if (ride["preview"] == true && !expanded) hide()
     }
     private val attached get() = root?.isAttachedToWindow == true
+    val stateLabel: String
+        get() = when {
+            !attached -> "Oculto"
+            pendingAmbiguous != null -> "Seleção manual"
+            ride["preview"] == true -> "Prévia de embarque"
+            ride["nextRide"] != null -> "Ativa + próxima"
+            ride["id"] != null -> "Ativa (${ride["phase"]})"
+            else -> "Visível"
+        }
 
     private fun dp(n: Int) = (n * context.resources.displayMetrics.density).toInt()
     private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -30,20 +40,38 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
     fun show(value: Map<*, *>?) {
         if (!SettingsManager.shouldShowTrafficLight() || value == null) { hide(); return }
         if (value["id"] == null) {
-            if (ride["preview"] != true) hide()
+            if (ride["preview"] != true && pendingAmbiguous == null) hide()
             return
         }
+        pendingAmbiguous = null
+        val prevNext = (ride["nextRide"] as? Map<*, *>)?.get("id")
+        val newNext = (value["nextRide"] as? Map<*, *>)?.get("id")
         if (ride["id"] == value["id"] && ride["phase"] == value["phase"] &&
-            ride["pickupStarted"] == value["pickupStarted"] && attached) return
+            ride["pickupStarted"] == value["pickupStarted"] &&
+            prevNext == newNext && attached) return
         ride = value
-        render(false)
+        render(expanded && ride["payment"] != null)
+    }
+
+    fun showAmbiguousSelection(candidates: List<Map<*, *>>, platform: String, photo: Boolean) {
+        if (!SettingsManager.shouldShowTrafficLight() || candidates.isEmpty()) return
+        val selector = mapOf(
+            "platform" to platform,
+            "photo" to photo,
+            "ambiguousOffers" to candidates,
+        )
+        pendingAmbiguous = selector
+        render(open = true, payment = false, overrideRide = selector)
     }
 
     fun navigation(signal: Map<String,Any>) {
         if (!SettingsManager.shouldShowTrafficLight()) return
-        if (signal["platform"] == "Uber") {
+        val platform = signal["platform"]?.toString() ?: return
+        if (platform == "Uber") {
             if (ride["id"] != null) {
                 if (!attached) render(false)
+                // Always forward to Flutter so a next ride can be matched even during an active ride!
+                if (!busy) request("onPickupNavigation", signal)
                 return
             }
             // Navigation can arrive before persistence or after the offer cache expires.
@@ -95,9 +123,22 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
                     }
                     return
                 }
+                if (value["ambiguousOffers"] is List<*>) {
+                    @Suppress("UNCHECKED_CAST")
+                    val candidates = (value["ambiguousOffers"] as List<*>).mapNotNull { it as? Map<*, *> }
+                    if (candidates.isNotEmpty()) {
+                        showAmbiguousSelection(
+                            candidates,
+                            value["platform"]?.toString() ?: "App",
+                            value["photo"] == true,
+                        )
+                    }
+                    return
+                }
                 if (ride["preview"] == true && value["id"] == null) return
                 if (value["message"] != null) toast(value["message"].toString())
                 if (!SettingsManager.shouldShowTrafficLight() || value["id"] == null) { hide(); return }
+                pendingAmbiguous = null
                 ride = value
                 if(args["openPayment"]==true) {
                     render(true)
@@ -111,14 +152,19 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
         })
     }
 
-    private fun render(open: Boolean, payment: Boolean = false) {
+    private fun render(open: Boolean, payment: Boolean = false, overrideRide: Map<*, *>? = null) {
         remove()
         expanded = open
-        val photo = ride["photo"] == true
+        val shownRide = overrideRide ?: ride
+        val photo = shownRide["photo"] == true
         trackingLive = !photo && ride["id"] != null
-        val preview = ride["preview"] == true
-        val panel = RidePanel(context, ride, {
-            if (preview || !busy) {
+        val preview = shownRide["preview"] == true
+        val isAmbiguous = overrideRide != null && overrideRide["ambiguousOffers"] != null
+        val panel = RidePanel(context, shownRide, {
+            if (isAmbiguous) {
+                pendingAmbiguous = null
+                if (ride["id"] != null) render(false) else hide()
+            } else if (preview || !busy) {
                 render(!open)
                 if (preview && open) {
                     handler.removeCallbacks(expirePreview)
@@ -126,10 +172,21 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
                 }
             }
         }) { name, extra ->
-            if (preview) {
-                dismissedUntil = android.os.SystemClock.elapsedRealtime() + 30_000
-                hide()
-            } else if (!busy) action(name, extra)
+            when {
+                name == "confirmManualMatch" -> {
+                    pendingAmbiguous = null
+                    request("rideAction", mapOf("action" to "confirmManualMatch") + extra)
+                }
+                isAmbiguous -> {
+                    pendingAmbiguous = null
+                    if (ride["id"] != null) render(false) else hide()
+                }
+                preview -> {
+                    dismissedUntil = android.os.SystemClock.elapsedRealtime() + 30_000
+                    hide()
+                }
+                !busy -> action(name, extra)
+            }
         }
         val box = if (open) panel.expanded(payment) else panel.compact()
         val metrics=context.resources.displayMetrics

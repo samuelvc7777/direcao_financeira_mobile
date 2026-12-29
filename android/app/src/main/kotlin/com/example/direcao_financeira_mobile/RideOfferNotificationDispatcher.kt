@@ -16,7 +16,8 @@ import androidx.core.content.ContextCompat
 class RideOfferNotificationDispatcher(
     private val context: Context,
 ) {
-    private var lastNotificationId: Int? = null
+    private val activeNotificationIds = ArrayDeque<Int>()
+    private val maxActiveNotifications = 3
 
     fun show(data: Map<String, Any>): Boolean {
         if (!canPostNotifications()) {
@@ -73,11 +74,15 @@ class RideOfferNotificationDispatcher(
         return runCatching {
             val notificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            lastNotificationId
-                ?.takeIf { it != content.notificationId }
-                ?.let(notificationManager::cancel)
             notificationManager.notify(content.notificationId, builder.build())
-            lastNotificationId = content.notificationId
+            activeNotificationIds.remove(content.notificationId)
+            activeNotificationIds.addLast(content.notificationId)
+            while (activeNotificationIds.size > maxActiveNotifications) {
+                val oldest = activeNotificationIds.removeFirst()
+                if (oldest != content.notificationId) {
+                    notificationManager.cancel(oldest)
+                }
+            }
             true
         }.getOrElse { error ->
             debugLog("ride_offer_notification_failure message=${error.message}")
@@ -86,12 +91,12 @@ class RideOfferNotificationDispatcher(
     }
 
     fun dismissLast() {
-        val notificationId = lastNotificationId ?: return
         runCatching {
             val notificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.cancel(notificationId)
-            lastNotificationId = null
+            while (activeNotificationIds.isNotEmpty()) {
+                notificationManager.cancel(activeNotificationIds.removeFirst())
+            }
         }.onFailure { error ->
             debugLog("ride_offer_notification_cancel_failure message=${error.message}")
         }
@@ -101,7 +106,6 @@ class RideOfferNotificationDispatcher(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return true
         }
-
         return ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
@@ -112,7 +116,6 @@ class RideOfferNotificationDispatcher(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return
         }
-
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel =
@@ -124,7 +127,6 @@ class RideOfferNotificationDispatcher(
                 description = "Notificacoes de corridas detectadas com atalhos para o Maps."
                 setShowBadge(true)
             }
-
         notificationManager.createNotificationChannel(channel)
     }
 

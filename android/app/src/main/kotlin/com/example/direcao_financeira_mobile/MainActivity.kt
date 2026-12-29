@@ -19,10 +19,33 @@ import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     private val offerImageRequest = 47631
+    private val offerSequenceRequest = 47632
     private var offerImageResult: MethodChannel.Result? = null
+    private var offerSequenceResult: MethodChannel.Result? = null
+    private var offerSequenceIntervalMs: Long = 800L
 
     @Deprecated("FlutterActivity forwards activity results to plugins")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == offerSequenceRequest) {
+            val result = offerSequenceResult ?: return
+            offerSequenceResult = null
+            ScreenReaderService.selectingPhoto = false
+            if (resultCode != RESULT_OK || data == null) {
+                result.success(null)
+                return
+            }
+            val uris = mutableListOf<Uri>()
+            val clipData = data.clipData
+            if (clipData != null) {
+                for (i in 0 until clipData.itemCount) {
+                    clipData.getItemAt(i)?.uri?.takeIf { it.scheme == "content" }?.let(uris::add)
+                }
+            } else {
+                data.data?.takeIf { it.scheme == "content" }?.let(uris::add)
+            }
+            ScreenReaderService.readSelectedPhotoSequence(uris, offerSequenceIntervalMs, result)
+            return
+        }
         if (requestCode != offerImageRequest) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -43,6 +66,11 @@ class MainActivity : FlutterActivity() {
             ScreenReaderService.selectingPhoto = false
             offerImageResult?.success(null)
             offerImageResult = null
+        }
+        if (offerSequenceResult != null) {
+            ScreenReaderService.selectingPhoto = false
+            offerSequenceResult?.success(null)
+            offerSequenceResult = null
         }
         super.onDestroy()
     }
@@ -71,6 +99,52 @@ class MainActivity : FlutterActivity() {
                 "showActiveRide" -> {
                     ScreenReaderService.showActiveRide(call.arguments as? Map<*, *>)
                     result.success(true)
+                }
+                "removeOfferCard" -> {
+                    ScreenReaderService.removeOfferCard(call.arguments as? Map<*, *>)
+                    result.success(true)
+                }
+                "clearDiagnostics" -> {
+                    ScreenReaderService.clearDiagnostics()
+                    result.success(true)
+                }
+                "updateRuntimeDiagnostics" -> {
+                    val args = call.arguments as? Map<*, *>
+                    ScreenReaderService.updateRuntimeDiagnostics(
+                        activeRideSummary = args?.get("active_ride")?.toString(),
+                        nextRideSummary = args?.get("next_ride")?.toString(),
+                        simultaneousCount = (args?.get("simultaneous_count") as? Number)?.toInt(),
+                    )
+                    result.success(true)
+                }
+                "runSimulationScenario" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val scenario = args?.get("scenario")?.toString() ?: "uber_99_movesj"
+                    ScreenReaderService.runSimulationScenario(scenario, result)
+                }
+                "testOfferImageSequence" -> {
+                    if (offerSequenceResult != null || offerImageResult != null || !ScreenReaderService.photoTestEnabled()) {
+                        result.success("Ligue o Semáforo e salve Google Fotos nos apps monitorados.")
+                        return@setMethodCallHandler
+                    }
+                    val args = call.arguments as? Map<*, *>
+                    offerSequenceIntervalMs = (args?.get("interval_ms") as? Number)?.toLong() ?: 800L
+                    offerSequenceResult = result
+                    ScreenReaderService.selectingPhoto = true
+                    try {
+                        startActivityForResult(
+                            Intent(Intent.ACTION_GET_CONTENT).apply {
+                                type = "image/*"
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                            },
+                            offerSequenceRequest,
+                        )
+                    } catch (_: Exception) {
+                        ScreenReaderService.selectingPhoto = false
+                        offerSequenceResult = null
+                        result.success("Não foi possível abrir o seletor de prints.")
+                    }
                 }
                 "testOfferImage" -> {
                     if (offerImageResult != null || !ScreenReaderService.photoTestEnabled()) {

@@ -29,14 +29,21 @@ internal class RidePanel(
     private val pickupStarted = phase == "ACCEPTED" && ride["pickupStarted"] == true
     private val photo = ride["photo"] == true
     private val preview = ride["preview"] == true
-    private val status = if (preview) "Embarque detectado" else when (phase) {
-        "IN_PROGRESS" -> "Em viagem"
-        "AWAITING_PAYMENT" -> "Confirmar valor"
-        else -> if (pickupStarted) "Até o embarque" else "Aceita"
+    private val nextRide = ride["nextRide"] as? Map<*, *>
+    private val ambiguousOffers =
+        (ride["ambiguousOffers"] as? List<*>)?.mapNotNull { it as? Map<*, *> }.orEmpty()
+    private val status = when {
+        ambiguousOffers.isNotEmpty() -> "Confirmar corrida"
+        preview -> "Embarque detectado"
+        phase == "IN_PROGRESS" -> "Em viagem"
+        phase == "AWAITING_PAYMENT" -> "Confirmar valor"
+        pickupStarted -> "Até o embarque"
+        else -> "Aceita"
     }
-    private val accent = when (phase) {
-        "IN_PROGRESS" -> blue
-        "AWAITING_PAYMENT" -> amber
+    private val accent = when {
+        ambiguousOffers.isNotEmpty() -> amber
+        phase == "IN_PROGRESS" -> blue
+        phase == "AWAITING_PAYMENT" -> amber
         else -> mint
     }
     private val br = Locale.forLanguageTag("pt-BR")
@@ -99,15 +106,22 @@ internal class RidePanel(
         addView(badge())
         gap(9)
         addView(group(true).apply {
-            val title = if (preview) {
-                if (ride["minutes"] != null && ride["km"] != null) {
+            val title = when {
+                ambiguousOffers.isNotEmpty() -> "${ambiguousOffers.size} ofertas"
+                preview -> if (ride["minutes"] != null && ride["km"] != null) {
                     "${ride["minutes"]} min · ${ride["km"].toString().replace('.', ',')} km"
                 } else "Embarque"
-            } else "R$ ${money(ride["amount"])}"
+                else -> "R$ ${money(ride["amount"])}"
+            }
             addView(label(title, 15, Color.WHITE, true), -2, -2)
             gap(1)
-            val caption = if (preview) "Uber · Embarque" else status
-            addView(label(if (photo) "Teste · $caption" else caption, 11, accent, true), -2, -2)
+            val baseCaption = when {
+                ambiguousOffers.isNotEmpty() -> "Selecionar corrida"
+                preview -> "${ride["platform"] ?: "Uber"} · Embarque"
+                nextRide != null -> "$status · +1 próx"
+                else -> status
+            }
+            addView(label(if (photo) "Teste · $baseCaption" else baseCaption, 11, accent, true), -2, -2)
         })
         gap(5)
         addView(icon("M15 6L9 12L15 18", muted, 16))
@@ -121,7 +135,12 @@ internal class RidePanel(
             addView(badge())
             gap(11)
             flex(group(true).apply {
-                addView(label(if (payment) "Pagamento" else ride["platform"].toString(), 18, Color.WHITE, true))
+                val titleText = when {
+                    ambiguousOffers.isNotEmpty() -> "Qual corrida foi aceita?"
+                    payment -> "Pagamento"
+                    else -> ride["platform"].toString()
+                }
+                addView(label(titleText, 18, Color.WHITE, true))
                 gap(2)
                 addView(label(if (photo) "Simulação · Google Fotos" else status, 12, accent, true))
             })
@@ -134,10 +153,46 @@ internal class RidePanel(
         })
         gap(18)
         when {
+            ambiguousOffers.isNotEmpty() -> ambiguousSelection()
             preview -> pickup()
             payment -> paymentForm()
             else -> details()
         }
+    }
+
+    private fun LinearLayout.ambiguousSelection() {
+        addView(label("Mais de uma oferta compatível. Selecione manualmente:", 13, muted))
+        gap(12)
+        ambiguousOffers.forEach { candidate ->
+            addView(group(true).apply {
+                touch(surface, 14, edge) {
+                    val candidateId = candidate["id"]
+                    if (candidateId != null) {
+                        send(
+                            "confirmManualMatch",
+                            mapOf("id" to candidateId, "photo" to (candidate["photo"] == true)),
+                        )
+                    }
+                }
+                pad(12)
+                addView(group().apply {
+                    flex(label(candidate["platform"]?.toString() ?: "App", 15, Color.WHITE, true))
+                    addView(label("R$ ${money(candidate["amount"])}", 16, mint, true))
+                })
+                val origin = candidate["origin"]?.toString().orEmpty()
+                if (origin.isNotBlank()) {
+                    gap(4)
+                    addView(label(origin, 12, muted).apply { maxLines = 2 })
+                }
+            })
+            gap(8)
+        }
+        gap(6)
+        addView(label("Ignorar por enquanto", 13, muted, true).apply {
+            minHeight = dp(44)
+            gravity = Gravity.CENTER
+            touch(ink, 12) { send("closePreview", emptyMap()) }
+        })
     }
 
     private fun LinearLayout.pickup() {
@@ -153,7 +208,7 @@ internal class RidePanel(
         })
         gap(16)
         val hint = if (photo) "Para testar a corrida completa, abra a oferta e depois o print de embarque em até 45 segundos."
-            else "Ainda não foi possível identificar a oferta desta corrida."
+        else "Ainda não foi possível identificar a oferta desta corrida."
         addView(label(hint, 14, muted))
         gap(18)
         button("Fechar", check) { send("closePreview", emptyMap()) }
@@ -180,17 +235,23 @@ internal class RidePanel(
                     gravity = Gravity.CENTER
                     contentDescription = "Abrir $place no ${app.title}"
                     val waze = app == RideNavigation.WAZE
-                    touch(if (waze) Color.rgb(19, 49, 66) else surface, 14,
-                        if (waze) Color.rgb(42, 95, 119) else edge) {
+                    touch(
+                        if (waze) Color.rgb(19, 49, 66) else surface, 14,
+                        if (waze) Color.rgb(42, 95, 119) else edge,
+                    ) {
                         if (MapsIntentFactory.openRoute(ctx, app, address)) toggle()
                         else Toast.makeText(ctx, "Não foi possível abrir ${app.title}.", Toast.LENGTH_SHORT).show()
                     }
                     if (drawable != null) {
                         addView(ImageView(ctx).apply { setImageDrawable(drawable) }, dp(28), dp(28))
                     } else {
-                        addView(icon(if (waze) "M3 10L21 3L14 21L11 13Z" else
-                            "M12 22Q4 13 4 9A8 8 0 1 1 20 9Q20 13 12 22M9 9A3 3 0 1 0 15 9A3 3 0 1 0 9 9",
-                            if (waze) Color.rgb(85, 212, 255) else mint, 22))
+                        addView(
+                            icon(
+                                if (waze) "M3 10L21 3L14 21L11 13Z"
+                                else "M12 22Q4 13 4 9A8 8 0 1 1 20 9Q20 13 12 22M9 9A3 3 0 1 0 15 9A3 3 0 1 0 9 9",
+                                if (waze) Color.rgb(85, 212, 255) else mint, 22,
+                            ),
+                        )
                     }
                     gap(7)
                     addView(label(app.title, 15, Color.WHITE, true))
@@ -248,7 +309,7 @@ internal class RidePanel(
                     pen.color = ink
                     canvas.drawCircle(x, dp(8).toFloat(), dp(3).toFloat(), pen)
                     pen.color = blue
-                    canvas.drawRoundRect(x-dp(5), y-dp(5), x+dp(5), y+dp(5), 4f, 4f, pen)
+                    canvas.drawRoundRect(x - dp(5), y - dp(5), x + dp(5), y + dp(5), 4f, 4f, pen)
                 }
             }, dp(18), -1)
             gap(10)
@@ -273,6 +334,42 @@ internal class RidePanel(
                 minHeight = dp(44)
                 gravity = Gravity.CENTER
                 touch(ink, 12) { send("dismiss", emptyMap()) }
+            })
+        }
+        nextRide?.let { next ->
+            gap(12)
+            addView(View(ctx).apply { setBackgroundColor(edge) }, -1, dp(1))
+            gap(12)
+            addView(group(true).apply {
+                background = shape(surface, 16, edge)
+                pad(12)
+                addView(label("PRÓXIMA CORRIDA", 11, amber, true))
+                gap(6)
+                addView(group().apply {
+                    flex(label(next["platform"]?.toString() ?: "App", 15, Color.WHITE, true))
+                    addView(label("R$ ${money(next["amount"])}", 16, mint, true))
+                })
+                gap(4)
+                addView(label("Aguardando início", 12, muted))
+                val nextOrigin = next["origin"]?.toString().orEmpty()
+                if (nextOrigin.isNotBlank()) {
+                    gap(4)
+                    addView(label("Embarque: $nextOrigin", 12, Color.WHITE).apply { maxLines = 2 })
+                }
+                val nextDest = next["destination"]?.toString().orEmpty()
+                if (nextDest.isNotBlank()) {
+                    gap(2)
+                    addView(label("Destino: $nextDest", 12, muted).apply { maxLines = 2 })
+                }
+                gap(8)
+                addView(label("Cancelar próxima corrida", 12, amber, true).apply {
+                    minHeight = dp(36)
+                    gravity = Gravity.CENTER
+                    touch(ink, 10) {
+                        val nextId = next["id"]
+                        if (nextId != null) send("cancelNext", mapOf("id" to nextId))
+                    }
+                })
             })
         }
     }
@@ -426,11 +523,14 @@ internal class RidePanel(
                 cents <= 0 -> warn("Confira o valor recebido.")
                 !accounts.containsKey(picks["account"]) || !categories.containsKey(picks["category"]) ->
                     warn("Selecione a conta e a categoria.")
-                else -> send("confirm", mapOf(
-                    "amount" to cents, "method" to method,
-                    "account" to picks.getValue("account").toInt(),
-                    "category" to picks.getValue("category").toInt(),
-                ))
+                else -> send(
+                    "confirm",
+                    mapOf(
+                        "amount" to cents, "method" to method,
+                        "account" to picks.getValue("account").toInt(),
+                        "category" to picks.getValue("category").toInt(),
+                    ),
+                )
             }
         }
     }
