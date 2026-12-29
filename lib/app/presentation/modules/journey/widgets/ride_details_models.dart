@@ -16,6 +16,12 @@ class RideStatusData {
       case 'CANCELED':
       case 'CANCELLED':
         return const RideStatusData(label: 'Cancelada', color: AppColors.rose);
+      case 'ACCEPTED':
+        return const RideStatusData(label: 'Aceita', color: AppColors.sky);
+      case 'IN_PROGRESS':
+        return const RideStatusData(label: 'Em viagem', color: AppColors.sky);
+      case 'AWAITING_PAYMENT':
+        return const RideStatusData(label: 'Confirmar valor', color: AppColors.amber);
       case 'PENDING':
         return const RideStatusData(label: 'Pendente', color: AppColors.amber);
       default:

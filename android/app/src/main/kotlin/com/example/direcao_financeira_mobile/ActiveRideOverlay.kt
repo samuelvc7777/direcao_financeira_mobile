@@ -1,0 +1,178 @@
+package com.example.direcao_financeira_mobile
+
+import android.content.Context
+import android.graphics.PixelFormat
+import android.view.*
+import android.widget.*
+import io.flutter.plugin.common.MethodChannel
+
+internal class ActiveRideOverlay(private val context: Context, private val channel: () -> MethodChannel?) {
+    private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private var root: View? = null
+    private var ride: Map<*, *> = emptyMap<Any, Any>()
+    @Volatile var trackingLive = false
+        private set
+    private var busy = false
+    private var expanded = false
+    private var position = 0
+    private var generation = 0
+    private val handler = android.os.Handler(context.mainLooper)
+    private var dismissedUntil = 0L
+    private val expirePreview = Runnable {
+        if (ride["preview"] == true && !expanded) hide()
+    }
+    private val attached get() = root?.isAttachedToWindow == true
+
+    private fun dp(n: Int) = (n * context.resources.displayMetrics.density).toInt()
+    private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    private fun remove() { root?.let { runCatching { wm.removeViewImmediate(it) } }; root = null }
+    fun hide() { handler.removeCallbacks(expirePreview); generation++; busy=false; trackingLive=false; remove(); ride = emptyMap<Any,Any>(); expanded = false }
+    fun show(value: Map<*, *>?) {
+        if (!SettingsManager.shouldShowTrafficLight() || value == null) { hide(); return }
+        if (value["id"] == null) {
+            if (ride["preview"] != true) hide()
+            return
+        }
+        if (ride["id"] == value["id"] && ride["phase"] == value["phase"] &&
+            ride["pickupStarted"] == value["pickupStarted"] && attached) return
+        ride = value
+        render(false)
+    }
+
+    fun navigation(signal: Map<String,Any>) {
+        if (!SettingsManager.shouldShowTrafficLight()) return
+        if (signal["platform"] == "Uber") {
+            if (ride["id"] != null) {
+                if (!attached) render(false)
+                return
+            }
+            // Navigation can arrive before persistence or after the offer cache expires.
+            // The preview has no ride ID and cannot invoke any settlement action.
+            if (android.os.SystemClock.elapsedRealtime() >= dismissedUntil) {
+                val preview = signal + ("preview" to true)
+                if (!attached || (!expanded && ride != preview)) {
+                    ride = preview
+                    render(false)
+                }
+                handler.removeCallbacks(expirePreview)
+                handler.postDelayed(expirePreview, 90_000)
+            }
+        }
+        if (!busy) request("onPickupNavigation", signal)
+    }
+    fun restore() { if (!attached && !busy) action("restore") }
+    fun observe(source: String, text: String) {
+        if (busy || expanded || ride["id"] == null || ride["platform"] != "Uber" ||
+            (if (ride["photo"] == true) "GooglePhotos" else "Uber") != source) return
+        TripSignals.action(text, ride["phase"].toString())?.let { action(it) }
+    }
+    private fun action(name: String, extra: Map<String,Any> = emptyMap()) {
+        request("rideAction", mapOf("action" to name, "id" to ride["id"]) + extra)
+    }
+    private fun request(method: String, args: Map<String,Any?>) {
+        val bridge = channel() ?: return
+        if (busy) return
+        busy = true
+        val requestId = ++generation
+        val timeout = Runnable {
+            if (generation == requestId && busy) {
+                busy = false
+                toast("Sem resposta do aplicativo. Confira a conexão.")
+            }
+        }
+        handler.postDelayed(timeout, 30000)
+        bridge.invokeMethod(method,args,object : MethodChannel.Result {
+            override fun success(result: Any?) {
+                handler.removeCallbacks(timeout)
+                if (generation != requestId) return
+                busy = false
+                val value = result as? Map<*,*> ?: return
+                if (value["error"] != null) {
+                    toast(value["error"].toString())
+                    if(value["payment"]!=null && ride["id"]!=null) {
+                        ride = mutableMapOf<Any?,Any?>().apply { putAll(ride); putAll(value) }
+                        render(true, true)
+                    }
+                    return
+                }
+                if (ride["preview"] == true && value["id"] == null) return
+                if (value["message"] != null) toast(value["message"].toString())
+                if (!SettingsManager.shouldShowTrafficLight() || value["id"] == null) { hide(); return }
+                ride = value
+                if(args["openPayment"]==true) {
+                    render(true)
+                    action("options")
+                    return
+                }
+                render(args["action"] == "options" || (expanded && args["action"] != "restore"),args["action"] == "options")
+            }
+            override fun error(code:String,message:String?,details:Any?) { busy=false; toast("Falha ao atualizar a corrida") }
+            override fun notImplemented() { busy=false }
+        })
+    }
+
+    private fun render(open: Boolean, payment: Boolean = false) {
+        remove()
+        expanded = open
+        val photo = ride["photo"] == true
+        trackingLive = !photo && ride["id"] != null
+        val preview = ride["preview"] == true
+        val panel = RidePanel(context, ride, {
+            if (preview || !busy) {
+                render(!open)
+                if (preview && open) {
+                    handler.removeCallbacks(expirePreview)
+                    handler.postDelayed(expirePreview, 90_000)
+                }
+            }
+        }) { name, extra ->
+            if (preview) {
+                dismissedUntil = android.os.SystemClock.elapsedRealtime() + 30_000
+                hide()
+            } else if (!busy) action(name, extra)
+        }
+        val box = if (open) panel.expanded(payment) else panel.compact()
+        val metrics=context.resources.displayMetrics
+        val view=if(open) ScrollView(context).apply { addView(box) } else box
+        val params=WindowManager.LayoutParams(
+            if(open) minOf(dp(356),metrics.widthPixels-dp(24)) else -2,-2,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or (if(payment) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE),
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity=if(open) Gravity.CENTER else Gravity.END or Gravity.CENTER_VERTICAL
+            x=if(open) 0 else dp(10)
+            y=if(open) 0 else position
+            if (open) {
+                flags = flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
+                dimAmount = 0.42f
+            }
+            softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        }
+        if(!open) {
+            var down=0f
+            var start=0
+            var moved=false
+            box.setOnTouchListener { v,e->
+                when(e.actionMasked){
+                    MotionEvent.ACTION_DOWN->{down=e.rawY;start=position;moved=false}
+                    MotionEvent.ACTION_MOVE->if(kotlin.math.abs(e.rawY-down)>dp(6)){
+                        moved=true
+                        val limit=(metrics.heightPixels/2-dp(64)).coerceAtLeast(0)
+                        position=(start+e.rawY.toInt()-down.toInt()).coerceIn(-limit,limit)
+                        params.y=position; wm.updateViewLayout(view,params)
+                    }
+                    MotionEvent.ACTION_UP->if(!moved)v.performClick()
+                }
+                true
+            }
+        }
+        runCatching {
+            wm.addView(view, params)
+            root = view
+        }.onFailure {
+            android.util.Log.w("ActiveRideOverlay", "Falha ao abrir painel", it)
+            toast("Não foi possível mostrar a corrida")
+        }
+    }
+}

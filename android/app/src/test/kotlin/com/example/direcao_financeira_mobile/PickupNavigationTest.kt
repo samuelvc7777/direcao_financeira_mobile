@@ -20,6 +20,13 @@ class PickupNavigationTest {
         line("Encontro com Joao", 1450, 213, 294),
     )
 
+    @Test fun photoNoticeShowsOnlyPickupMetricsEvenWithoutACachedOffer() {
+        val signal = PickupNavigation.detect("GooglePhotos", footer, 1600)!!
+        assertEquals("Uber · Embarque detectado · 6 min · 2,2 km", PickupNavigation.description(signal))
+        val panel = PickupNavigation.detect("GooglePhotos", preview, 1600)!!
+        assertEquals("Uber · Embarque detectado · Endereço identificado", PickupNavigation.description(panel))
+    }
+
     @Test fun googlePhotosPreviewReadsNumberedPostalPanelOnly() {
         val signal = PickupNavigation.detect("GooglePhotos", preview, 1600)!!
         assertEquals("rua vinte e um de abril, 480", signal["address"])

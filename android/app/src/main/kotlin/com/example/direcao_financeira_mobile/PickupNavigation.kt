@@ -17,6 +17,17 @@ internal object PickupNavigation {
     private val accents = Regex("""\p{M}+""")
     private val spaces = Regex("""\s+""")
 
+    fun description(signal: Map<String, Any>): String {
+        val prefix = "${signal["platform"]} · Embarque detectado"
+        val minutes = signal["minutes"]
+        val km = signal["km"] as? Double
+        return when {
+            minutes != null && km != null -> "$prefix · $minutes min · ${km.toString().replace('.', ',')} km"
+            signal["address"] != null -> "$prefix · Endereço identificado"
+            else -> prefix
+        }
+    }
+
     fun detect(source: String, lines: List<Line>, height: Int): Map<String, Any>? {
         if (height <= 0) return null
         val normalized = lines.map {

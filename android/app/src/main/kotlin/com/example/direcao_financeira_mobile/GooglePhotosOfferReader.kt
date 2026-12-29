@@ -12,7 +12,7 @@ internal class GooglePhotosOfferReader(
     private val meLeva: MeLevaSjParser,
 ) {
     private val uberMarker = Regex(
-        """\b(?:uber\s*(?:x|comfort|black|moto|flash|green|xl|bag|priority)?|comfort|black)\b""",
+        """\b(?:\d?uber\s*(?:x|comfort|black|moto|flash|green|xl|bag|priority)?|comfort|black)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val ninetyNineMarker = Regex(
@@ -20,25 +20,13 @@ internal class GooglePhotosOfferReader(
         RegexOption.IGNORE_CASE,
     )
     private val route = Regex("""\d+\s*min(?:utos?)?\s*\(""", RegexOption.IGNORE_CASE)
-    private val currency = Regex("""\bR\s*[$§S](?=\s*\d|\s*$)""", RegexOption.IGNORE_CASE)
-    private val leg = Regex(
-        """(\d+)\s*min(?:utos?)?\s*\(\s*([0-9Il]+(?:[.,]\d+)?)\s*(km|m)\s*\)""",
-        RegexOption.IGNORE_CASE,
-    )
-
     data class Result(val offer: Map<String, Any>?, val lines: List<String>, val status: String)
 
     fun read(input: List<OcrLine>): Result {
         fun rejected(reason: String) = Result(null, emptyList(), reason)
-        val lines = input.map { line ->
-            val text = currency.replace(line.text) { "R$" }
-            line.copy(text = leg.replace(text) { m ->
-                val (minutes, km, unit) = m.destructured
-                "$minutes min ($km $unit)"
-            })
-        }
-        val labels = lines.map { it.text }
-        val text = labels.joinToString("\n")
+        val lines = OfferOcrLines.normalize(input)
+        val originalLabels = lines.map { it.text }
+        val text = originalLabels.joinToString("\n")
         if (!text.contains("R$")) {
             if (text.contains("Encontro com", ignoreCase = true) || text.contains("Navegar", ignoreCase = true)) {
                 return rejected("Tela de navegação. Confira se a oferta já está no cache.")
@@ -48,9 +36,10 @@ internal class GooglePhotosOfferReader(
         val routes = route.findAll(text).take(3).toList()
         if (routes.isEmpty()) {
             val offer = meLeva.parsePositionedOcrOffer(text, lines) ?: return rejected("Trechos não encontrados")
-            return Result(offer, labels, "MeLevaSJ")
+            return Result(offer, originalLabels, "MeLevaSJ")
         }
-        if (routes.size != 2) return rejected("Esperados dois trechos de uma única oferta")
+        if (routes.size == 1) return rejected("Só 1 de 2 trechos identificado")
+        if (routes.size > 2) return rejected("Mais de dois trechos na imagem")
         val header = text.substring(0, routes.first().range.first)
         val isUber = uberMarker.containsMatchIn(header)
         // A floating 99 icon can be visible alongside the Uber card.
@@ -59,11 +48,15 @@ internal class GooglePhotosOfferReader(
             text.contains("Aceitar por R$", ignoreCase = true)
         if (isUber && is99) return rejected("Sinais de duas plataformas")
         if (!isUber && !is99) return rejected("Plataforma não identificada")
+        // Both the Uber parser and OfferLegs expect kilometers.
+        val normalized = if (!isUber) lines else OfferOcrLines.kilometers(lines)
+        val labels = normalized.map { it.text }
         val offer = if (isUber) {
-            val positioned = lines.map { UberOcrParser.OcrLine(it.text, it.left, it.top, it.right, it.bottom) }
+            val positioned = normalized.map { UberOcrParser.OcrLine(it.text, it.left, it.top, it.right, it.bottom) }
+            val uberText = labels.joinToString("\n")
             // In a scaled screenshot the price box may be too short to include the UberX badge.
-            val parsed = uber.parsePositionedOffer(text, positioned)
-                ?: uber.parseOffer(text, labels)
+            val parsed = uber.parsePositionedOffer(uberText, positioned)
+                ?: uber.parseOffer(uberText, labels)
                 ?: return rejected("Card Uber incompleto")
             UberOfferFields.clean(parsed, positioned)
         } else {

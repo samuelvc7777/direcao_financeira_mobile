@@ -60,6 +60,7 @@ class ScreenReaderService : AccessibilityService() {
     private val moveSjReadDelayMs = 0L
     private val moveSjRetryDelayMs = 350L
     private val maxMoveSjOcrAttempts = 2
+    private val maxPhotoAttempts = 3
     private val ocrWatchdogTimeoutMs = 8000L
     private val overlayDisplayDelayMs = 0L
     private val duplicateOfferWindowMs = 20000L
@@ -96,7 +97,13 @@ class ScreenReaderService : AccessibilityService() {
     private val navigationUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
     @Volatile private var navigationErrors = 0
 
+    private val trip by lazy { ActiveRideOverlay(this) { channel } }
+
     companion object {
+        fun showActiveRide(data: Map<*, *>?) {
+            connected?.trip?.show(data)
+        }
+
         @Volatile private var connected: ScreenReaderService? = null
         @Volatile var selectingPhoto = false
 
@@ -226,15 +233,22 @@ class ScreenReaderService : AccessibilityService() {
         SettingsManager.initialize(this)
         floatingOverlay = FloatingOverlay(this)
         connected = this
+        if (SettingsManager.shouldShowTrafficLight()) trip.restore()
         rideOfferNotificationDispatcher = RideOfferNotificationDispatcher(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        // Photos may switch images inside the same viewer window.
+        if (event.packageName?.toString() != googlePhotosPackage &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        ) return
         if (!hasDisclosureConsent(this)) return
 
         logLockscreenEvent("event_received", event = event)
 
         if (!SettingsManager.shouldKeepRuntimeActive()) {
+            trip.hide()
             cancelPhotoRead()
             pendingOverlayRunnable?.let(mainHandler::removeCallbacks)
             pendingMoveSjRunnable?.let(mainHandler::removeCallbacks)
@@ -248,15 +262,14 @@ class ScreenReaderService : AccessibilityService() {
             ocrWatchdogRunnable = null
             ocrInFlight = false
             floatingOverlay?.hide()
-            restoreAppBubbleAfterRideOffer()
             lastOfferData = null
             logLockscreenMessage("runtime_inactive_skip")
             return
         }
 
         if (!SettingsManager.shouldShowTrafficLight()) {
+            trip.hide()
             cancelPhotoRead()
-            restoreAppBubbleAfterRideOffer()
             logLockscreenMessage("traffic_light_disabled_skip")
             return
         }
@@ -267,7 +280,6 @@ class ScreenReaderService : AccessibilityService() {
                 !isSupportedRidePackage(packageName) ||
                 !isRelevantMonitoredPackage(packageName)
         ) {
-            restoreAppBubbleAfterRideOffer()
             logLockscreenEvent(
                 "package_filtered",
                 event = event,
@@ -284,7 +296,7 @@ class ScreenReaderService : AccessibilityService() {
         if (packageName == googlePhotosPackage) {
             if (selectingPhoto) return
             // Wait until the viewer finishes opening or sliding to the next image.
-            schedulePhotoRead(event.displayId, 1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) schedulePhotoRead(event.displayId, 1)
             return
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) cancelPhotoRead()
@@ -339,7 +351,7 @@ class ScreenReaderService : AccessibilityService() {
             pendingPhotoRunnable = null
             if (!canReadPhotos()) return@Runnable
             if (ocrInFlight) {
-                if (attempt < 3) schedulePhotoRead(displayId, attempt + 1)
+                if (attempt < maxPhotoAttempts) schedulePhotoRead(displayId, attempt + 1)
                 return@Runnable
             }
             requestMoveSjOcr(displayId, attempt, "GooglePhotos")
@@ -504,7 +516,6 @@ class ScreenReaderService : AccessibilityService() {
             offerData = detectedOfferData,
             acceptedAtElapsed = lastAcceptedOfferAtElapsed,
         )
-        hideAppBubbleForRideOffer()
 
         pendingOverlayRunnable?.let(mainHandler::removeCallbacks)
         pendingOverlayRunnable =
@@ -1233,9 +1244,9 @@ class ScreenReaderService : AccessibilityService() {
         extra: Map<String, Any?> = emptyMap(),
     ) {
         if (sourceAppKey == "GooglePhotos") {
-            if (attempt == 1) {
+            if (attempt < maxPhotoAttempts) {
                 runOnMain {
-                    if (pendingPhotoRunnable == null && canReadPhotos()) schedulePhotoRead(displayId, 2)
+                    if (pendingPhotoRunnable == null && canReadPhotos()) schedulePhotoRead(displayId, attempt + 1)
                 }
             }
             return
@@ -1426,7 +1437,7 @@ class ScreenReaderService : AccessibilityService() {
                 check(canReadPhotos() && activeOcrToken == token)
                 diagnostics.record("GooglePhotos", "ocr_screenshot_success")
                 // Last attempt prevents a retry from capturing the settings screen.
-                runMoveSjOcr(decoded, Display.DEFAULT_DISPLAY, maxMoveSjOcrAttempts, token, "GooglePhotos")
+                runMoveSjOcr(decoded, Display.DEFAULT_DISPLAY, maxPhotoAttempts, token, "GooglePhotos")
                 result.success("Print enviado ao leitor. Confira o diagnóstico.")
             } catch (_: Exception) {
                 bitmap?.recycle()
@@ -1439,6 +1450,28 @@ class ScreenReaderService : AccessibilityService() {
     }
 
     private fun runMoveSjOcr(
+        bitmap: Bitmap,
+        displayId: Int,
+        attempt: Int,
+        ocrToken: Int,
+        sourceAppKey: String,
+    ) {
+        // Retry small Photos screenshots at a different scale, including selected files.
+        val boost = sourceAppKey == "GooglePhotos" && attempt > 1 &&
+            bitmap.width <= 800 && bitmap.height <= 1700
+        val input = if (boost) {
+            Bitmap.createScaledBitmap(bitmap, bitmap.width * 2, bitmap.height * 2, true)
+        } else bitmap
+        try {
+            recognizeScreen(input, displayId, attempt, ocrToken, sourceAppKey)
+        } catch (error: Throwable) {
+            if (input !== bitmap) input.recycle()
+            throw error
+        }
+        if (input !== bitmap) bitmap.recycle()
+    }
+
+    private fun recognizeScreen(
         bitmap: Bitmap,
         displayId: Int,
         attempt: Int,
@@ -1484,7 +1517,6 @@ class ScreenReaderService : AccessibilityService() {
                         val offer = reading.offer
                         diagnostics.photoStatus = reading.status
                         val navigation = offer == null && observeNavigation(sourceAppKey, visionText, bitmap.height)
-                        if (navigation) diagnostics.photoStatus = "Navegação detectada"
                         runOnMain {
                             if (!canReadPhotos()) return@runOnMain
                             if (offer == null) {
@@ -1584,7 +1616,6 @@ class ScreenReaderService : AccessibilityService() {
                                     "relevantLines" to formatRelevantMoveSjOcrLines(ocrLines),
                                 ),
                         )
-                        runOnMain { restoreAppBubbleAfterRideOffer() }
                     }
                 }.onFailure { error ->
                     logLockscreenMessage(
@@ -1939,8 +1970,6 @@ class ScreenReaderService : AccessibilityService() {
                         runOnMain {
                             scheduleNinetyNineProcessing("99", displayId, attempt + 1)
                         }
-                    } else {
-                        runOnMain { restoreAppBubbleAfterRideOffer() }
                     }
                 }.onFailure { error ->
                     logLockscreenMessage(
@@ -1997,7 +2026,7 @@ class ScreenReaderService : AccessibilityService() {
         attempt: Int,
         start: OcrStart,
     ) {
-        val croppedBitmap = cropOfferRegion(bitmap, topFraction = 0.35f)
+        val croppedBitmap = if (trip.trackingLive) bitmap else cropOfferRegion(bitmap, topFraction = 0.35f)
         start.crop = croppedBitmap
         start.phase = "Liberar imagem original"
         if (bitmap !== croppedBitmap) bitmap.recycle()
@@ -2019,7 +2048,7 @@ class ScreenReaderService : AccessibilityService() {
             .addOnSuccessListener(ocrExecutor) { visionText ->
                 diagnostics.record("Uber", if (visionText.text.isBlank()) "empty" else "text")
                 runCatching {
-                    val ocrLines =
+                    val rawLines =
                         visionText.textBlocks
                             .flatMap { block -> block.lines }
                             .sortedWith(
@@ -2032,7 +2061,7 @@ class ScreenReaderService : AccessibilityService() {
                                 val bounds = line.boundingBox ?: return@mapNotNull null
                                 val text = line.text.trim()
                                 if (text.isEmpty()) return@mapNotNull null
-                                UberOcrParser.OcrLine(
+                                MoveSjParser.OcrLine(
                                     text = text,
                                     left = bounds.left,
                                     top = bounds.top,
@@ -2040,6 +2069,7 @@ class ScreenReaderService : AccessibilityService() {
                                     bottom = bounds.bottom,
                                 )
                             }
+                    val ocrLines = OfferOcrLines.uber(rawLines)
                     val lines = ocrLines.map { it.text }
 
                     if (isExpiredRideRequestOcrText(visionText.text, lines)) {
@@ -2051,7 +2081,7 @@ class ScreenReaderService : AccessibilityService() {
                         return@runCatching
                     }
 
-                    val offerData = uberOcrParser.parsePositionedOffer(visionText.text, ocrLines)
+                    val offerData = uberOcrParser.parsePositionedOffer(lines.joinToString("\n"), ocrLines)
                     if (offerData == null) observeNavigation("Uber", visionText, croppedBitmap.height)
                     logLockscreenMessage(
                         "ocr_result",
@@ -2073,8 +2103,6 @@ class ScreenReaderService : AccessibilityService() {
                         runOnMain {
                             scheduleUberProcessing("Uber", displayId, attempt + 1)
                         }
-                    } else {
-                        runOnMain { restoreAppBubbleAfterRideOffer() }
                     }
                 }.onFailure { error ->
                     logLockscreenMessage(
@@ -2147,8 +2175,17 @@ class ScreenReaderService : AccessibilityService() {
         }
     }
 
+    private var lastPhotoNotice: String? = null
+    private var lastPhotoNoticeAt = 0L
+
     private fun observeNavigation(source: String, text: com.google.mlkit.vision.text.Text, height: Int): Boolean {
-        if (SystemClock.elapsedRealtime() >= (navigationUntil[source] ?: 0L)) return false
+        if (source == "Uber" || source == "GooglePhotos") {
+            runOnMain {
+                if (connected === this && SettingsManager.shouldShowTrafficLight() &&
+                    (source != "GooglePhotos" || canReadPhotos())) trip.observe(source, text.text)
+            }
+        }
+        if (source == "99" && SystemClock.elapsedRealtime() >= (navigationUntil[source] ?: 0L)) return false
         return runCatching {
             val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
                 val box = line.boundingBox ?: return@mapNotNull null
@@ -2157,7 +2194,18 @@ class ScreenReaderService : AccessibilityService() {
             val signal = PickupNavigation.detect(source, lines, height) ?: return false
             runOnMain {
                 if (connected !== this || !SettingsManager.shouldShowTrafficLight()) return@runOnMain
-                runCatching { channel?.invokeMethod("onPickupNavigation", signal) }
+                if (source == "GooglePhotos") {
+                    if (!canReadPhotos()) return@runOnMain
+                    val status = PickupNavigation.description(signal)
+                    diagnostics.photoStatus = status
+                    val now = SystemClock.elapsedRealtime()
+                    if (status != lastPhotoNotice || now - lastPhotoNoticeAt > 15_000L) {
+                        lastPhotoNotice = status
+                        lastPhotoNoticeAt = now
+                        android.widget.Toast.makeText(this, status, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+                runCatching { trip.navigation(signal) }
                     .onFailure { navigationErrors++ }
             }
             true
@@ -2257,23 +2305,15 @@ class ScreenReaderService : AccessibilityService() {
         ocrWatchdogRunnable = null
         ocrInFlight = false
         floatingOverlay?.hide()
-        restoreAppBubbleAfterRideOffer()
         logLockscreenMessage("service_interrupt")
     }
 
     override fun onDestroy() {
+        trip.hide()
         cancelPhotoRead()
         if (connected === this) connected = null
         ocrExecutor.shutdownNow()
         super.onDestroy()
-    }
-
-    private fun hideAppBubbleForRideOffer() {
-        AppBubbleService.hideForRideOffer(this)
-    }
-
-    private fun restoreAppBubbleAfterRideOffer() {
-        AppBubbleService.restoreAfterRideOffer(this)
     }
 
     private fun stopRideOfferPresentation() {
@@ -2287,7 +2327,6 @@ class ScreenReaderService : AccessibilityService() {
         pendingUberRunnable = null
         floatingOverlay?.hide()
         rideOfferNotificationDispatcher?.dismissLast()
-        restoreAppBubbleAfterRideOffer()
     }
 
     private fun logLockscreenEvent(

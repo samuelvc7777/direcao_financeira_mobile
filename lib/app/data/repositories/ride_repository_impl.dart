@@ -372,6 +372,9 @@ class RideRepositoryImpl implements IRideRepository {
     final rides = await localDataSource.getPendingRides();
 
     return rides.where((ride) {
+      if (normalizedStatus == 'PENDING' && ride.status != 'PENDING') {
+        return false;
+      }
       final createdAt = ride.createdAt ?? _createdAtFromLocalRideId(ride.id);
       if (createdAt == null) {
         return false;

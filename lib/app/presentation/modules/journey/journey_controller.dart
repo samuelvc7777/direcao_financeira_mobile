@@ -1519,6 +1519,10 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
 
   int _rideStatusPriority(String status) {
     switch (status.trim().toUpperCase()) {
+      case 'ACCEPTED':
+      case 'IN_PROGRESS':
+      case 'AWAITING_PAYMENT':
+        return -1;
       case 'PENDING':
         return 0;
       case 'FINISHED':

@@ -1,3 +1,4 @@
+import 'ride_details_models.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -1023,16 +1024,14 @@ class _RideHistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.theme.colorScheme;
     final isDark = context.theme.brightness == Brightness.dark;
-    final statusColor = ride.status == 'PENDING'
-        ? AppColors.amber
-        : ride.status == 'FINISHED'
-        ? AppColors.emerald
-        : AppColors.rose;
-    final statusIcon = ride.status == 'PENDING'
-        ? Icons.hourglass_empty
-        : ride.status == 'FINISHED'
-        ? Icons.check_circle_outline
-        : Icons.cancel_outlined;
+    final status = RideStatusData.from(ride.status);
+    final statusColor = status.color;
+    final statusIcon = switch (ride.status) {
+      'PENDING' => Icons.hourglass_empty,
+      'FINISHED' => Icons.check_circle_outline,
+      'ACCEPTED' || 'IN_PROGRESS' || 'AWAITING_PAYMENT' => Icons.directions_car,
+      _ => Icons.cancel_outlined,
+    };
 
     return InkWell(
       onTap: onTap,
@@ -1160,11 +1159,7 @@ class _RideHistoryCard extends StatelessWidget {
                             width: Responsive.hp(context, 1.0).clamp(4.0, 6.0),
                           ),
                           Text(
-                            ride.status == 'PENDING'
-                                ? 'Pendente'
-                                : ride.status == 'FINISHED'
-                                ? 'Finalizada'
-                                : 'Cancelada',
+                            status.label,
                             style: TextStyle(
                               color: statusColor,
                               fontWeight: FontWeight.w600,

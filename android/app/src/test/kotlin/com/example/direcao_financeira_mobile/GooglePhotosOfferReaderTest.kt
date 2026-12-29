@@ -33,6 +33,56 @@ class GooglePhotosOfferReaderTest {
         assertTrue(OfferLegs.extract(offer, uber).isNotEmpty())
     }
 
+    @Test fun readsScaledUberCardWithBadgeJoinedToIconAndPhotosControls() {
+        val offer = read(listOf("Hoje", "2UberX") + uber.drop(1) + listOf("Editar", "Excluir"))!!
+        assertEquals("R$ 20,20", offer["valor_bruto"])
+        assertEquals(18, offer["minutos_total"])
+        assertEquals(6.6, offer["km_total"] as Double, 0.001)
+    }
+
+    @Test fun readsOriginalPhotoTranscriptAndNoisyRouteVariants() {
+        val transcript = listOf(
+            "50", "São João Del Rei", "uberX", "R$ 20,20", "e Verificado", "* 4,89 (192)",
+            "7 min (2.2 km)", "Rua Caetana Gatti, Colônia do Marçal,", "São João del Rei",
+            "11 minutos (4.4 km)", "Avenida Presidente Castelo Branco,",
+            "Tiradentes (Rural), Tiradentes", "Aceitar", "o",
+        )
+        for (second in listOf("11 minutos (4.4 km)", "11 minutos 4.4 km)", "ll minutos (4,4 km)",
+            "11 min. [4. 4 k m]", "11 m1nut0s (4.4 km")) {
+            val offer = read(transcript.map { if (it.startsWith("11 ")) second else it })
+            assertEquals(second, "R$ 20,20", offer?.get("valor_bruto"))
+            assertEquals(18, offer?.get("minutos_total"))
+            assertEquals(6.6, offer!!["km_total"] as Double, 0.001)
+        }
+    }
+
+    @Test fun neverGuessesAMissingLegOrDropsAnExtraLeg() {
+        assertNull(read(uber.filterNot { it.startsWith("11 ") }))
+        assertNull(read(uber + "5 min 1.2 km"))
+    }
+
+    @Test fun liveUberCorrectsMlKitBeforeParsingAndCachingBothLegs() {
+        val raw = uber.mapIndexed { i, text ->
+            OcrLine(text.replace("11 minutos", "o ll minutos"), 50, i * 30, 420, i * 30 + 25)
+        }
+        val lines = OfferOcrLines.uber(raw)
+        val labels = lines.map { it.text }
+        val offer = UberOcrParser().parsePositionedOffer(labels.joinToString("\n"), lines)!!
+        assertEquals(18, offer["minutos_total"])
+        assertEquals(6.6, offer["km_total"] as Double, 0.001)
+        assertTrue(OfferLegs.extract(offer, labels).isNotEmpty())
+    }
+
+    @Test fun readsUberPickupInMeters() {
+        val offer = read(uber.map { it.replace("2.2 km", "350 m") })!!
+        assertEquals(4.75, offer["km_total"] as Double, 0.001)
+    }
+
+    @Test fun readsUberLegSplitAcrossOcrLines() {
+        val offer = read(uber.take(4) + listOf("7 min", "(2.2 km)") + uber.drop(5))!!
+        assertEquals(6.6, offer["km_total"] as Double, 0.001)
+    }
+
     @Test fun recognizes99WithPickupInMeters() {
         val offer = read(ride99)!!
         assertEquals("99", offer["platform_name"])

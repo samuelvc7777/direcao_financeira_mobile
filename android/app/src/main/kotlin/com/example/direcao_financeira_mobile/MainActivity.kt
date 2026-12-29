@@ -68,6 +68,10 @@ class MainActivity : FlutterActivity() {
         
         accessibilityChannel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "showActiveRide" -> {
+                    ScreenReaderService.showActiveRide(call.arguments as? Map<*, *>)
+                    result.success(true)
+                }
                 "testOfferImage" -> {
                     if (offerImageResult != null || !ScreenReaderService.photoTestEnabled()) {
                         result.success("Ligue o Semáforo e salve Google Fotos nos apps monitorados.")
@@ -128,6 +132,7 @@ class MainActivity : FlutterActivity() {
                             trafficLightActive = state["traffic_light_active"] as? Boolean,
                             journeyActive = state["journey_active"] as? Boolean,
                         )
+                        if (!SettingsManager.shouldShowTrafficLight()) ScreenReaderService.showActiveRide(null)
                         result.success(true)
                     } else {
                         result.error("INVALID_ARGUMENTS", "Runtime state data is null", null)
