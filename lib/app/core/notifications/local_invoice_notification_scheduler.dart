@@ -48,7 +48,7 @@ class LocalInvoiceNotificationScheduler
     }
 
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      'ic_notification_brand',
     );
     const settings = InitializationSettings(android: androidSettings);
     await _plugin.initialize(
@@ -93,6 +93,7 @@ class LocalInvoiceNotificationScheduler
           channelDescription: _channelDescription,
           importance: Importance.high,
           priority: Priority.high,
+          icon: 'ic_notification_invoice',
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

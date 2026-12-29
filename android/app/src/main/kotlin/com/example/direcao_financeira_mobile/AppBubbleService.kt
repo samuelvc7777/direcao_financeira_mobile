@@ -681,7 +681,7 @@ class AppBubbleService : Service() {
             )
 
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_brand)
             .setContentTitle(getString(R.string.app_bubble_notification_title))
             .setContentText(getString(R.string.app_bubble_notification_text))
             .setOngoing(true)

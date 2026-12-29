@@ -30,7 +30,7 @@ class RideOfferNotificationDispatcher(
 
         val builder =
             NotificationCompat.Builder(context, notificationChannelId)
-                .setSmallIcon(android.R.drawable.ic_dialog_map)
+                .setSmallIcon(R.drawable.ic_notification_brand)
                 .setContentTitle(content.title)
                 .setContentText(content.contentText)
                 .setSubText(content.summaryText)
