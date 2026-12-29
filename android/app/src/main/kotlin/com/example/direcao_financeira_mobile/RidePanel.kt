@@ -3,7 +3,6 @@ package com.example.direcao_financeira_mobile
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.*
-import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.InputType
 import android.view.*
@@ -18,13 +17,13 @@ internal class RidePanel(
     private val toggle: () -> Unit,
     private val send: (String, Map<String, Any>) -> Unit,
 ) {
-    private val ink = Color.rgb(16, 21, 30)
-    private val surface = Color.rgb(30, 38, 51)
-    private val edge = Color.rgb(53, 65, 82)
-    private val muted = Color.rgb(166, 180, 199)
-    private val mint = Color.rgb(83, 234, 176)
-    private val blue = Color.rgb(117, 181, 255)
-    private val amber = Color.rgb(255, 198, 98)
+    private val ink = OverlayColors.background
+    private val surface = OverlayColors.surface
+    private val edge = OverlayColors.edge
+    private val muted = OverlayColors.muted
+    private val positive = OverlayColors.positive
+    private val blue = OverlayColors.info
+    private val amber = OverlayColors.warning
     private val phase = ride["phase"]
     private val pickupStarted = phase == "ACCEPTED" && ride["pickupStarted"] == true
     private val photo = ride["photo"] == true
@@ -44,18 +43,16 @@ internal class RidePanel(
         ambiguousOffers.isNotEmpty() -> amber
         phase == "IN_PROGRESS" -> blue
         phase == "AWAITING_PAYMENT" -> amber
-        else -> mint
+        else -> positive
     }
     private val br = Locale.forLanguageTag("pt-BR")
     private fun money(value: Any?) = String.format(br, "%.2f", (value as Number).toDouble() / 100)
     private fun dp(n: Int) = (n * ctx.resources.displayMetrics.density + .5f).toInt()
-    private fun shape(color: Int, radius: Int, border: Int? = null) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(color)
-        if (border != null) setStroke(dp(1), border)
-    }
+    private fun shape(color: Int, radius: Int, border: Int? = null) =
+        OverlayTheme.shape(ctx, color, radius, border)
     private fun View.touch(color: Int, radius: Int, border: Int? = null, click: () -> Unit) {
-        background = RippleDrawable(ColorStateList.valueOf(0x30ffffff), shape(color, radius, border), shape(Color.WHITE, radius))
+        val ripple = if (color == Color.WHITE) 0x20000000 else 0x30ffffff
+        background = RippleDrawable(ColorStateList.valueOf(ripple), shape(color, radius, border), shape(Color.WHITE, radius))
         setOnClickListener { click() }
     }
     private fun View.pad(x: Int, y: Int = x) = setPadding(dp(x), dp(y), dp(x), dp(y))
@@ -70,7 +67,7 @@ internal class RidePanel(
         textSize = size.toFloat()
         setTextColor(color)
         includeFontPadding = false
-        typeface = Typeface.create(if (bold) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+        typeface = if (bold) OverlayTheme.bold(ctx) else OverlayTheme.medium(ctx)
     }
     private fun icon(path: String, tint: Int, size: Int = 20) = object : View(ctx) {
         val drawing = PathParser.createPathFromPathData(path)
@@ -95,7 +92,7 @@ internal class RidePanel(
     private val clock = "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M12 6V12L16 14"
     private val route = "M7 5H17A3.5 3.5 0 0 1 17 12H7A3.5 3.5 0 0 0 7 19H17M3 5A2 2 0 1 0 7 5A2 2 0 1 0 3 5M17 19A2 2 0 1 0 21 19A2 2 0 1 0 17 19"
     private fun badge() = FrameLayout(ctx).apply {
-        background = shape(accent and 0xffffff or 0x20000000, 13)
+        background = shape(accent and 0xffffff or 0x20000000, 12)
         pad(9)
         addView(icon(car, accent, 22))
     }
@@ -129,8 +126,8 @@ internal class RidePanel(
     }
 
     fun expanded(payment: Boolean) = group(true).apply {
-        background = shape(ink, 24, edge)
-        pad(18, 16)
+        background = shape(ink, 16, edge)
+        pad(16)
         addView(group().apply {
             addView(badge())
             gap(11)
@@ -165,7 +162,7 @@ internal class RidePanel(
         gap(12)
         ambiguousOffers.forEach { candidate ->
             addView(group(true).apply {
-                touch(surface, 14, edge) {
+                touch(surface, 12, edge) {
                     val candidateId = candidate["id"]
                     if (candidateId != null) {
                         send(
@@ -177,7 +174,7 @@ internal class RidePanel(
                 pad(12)
                 addView(group().apply {
                     flex(label(candidate["platform"]?.toString() ?: "App", 15, Color.WHITE, true))
-                    addView(label("R$ ${money(candidate["amount"])}", 16, mint, true))
+                    addView(label("R$ ${money(candidate["amount"])}", 16, positive, true))
                 })
                 val origin = candidate["origin"]?.toString().orEmpty()
                 if (origin.isNotBlank()) {
@@ -204,7 +201,7 @@ internal class RidePanel(
             val metrics = if (ride["minutes"] != null && ride["km"] != null) {
                 "${ride["minutes"]} min   ·   ${ride["km"].toString().replace('.', ',')} km"
             } else ride["address"]?.toString()?.replaceFirstChar { it.uppercase() } ?: "Embarque detectado"
-            addView(label(metrics, 20, mint, true))
+            addView(label(metrics, 20, positive, true))
         })
         gap(16)
         val hint = if (photo) "Para testar a corrida completa, abra a oferta e depois o print de embarque em até 45 segundos."
@@ -236,8 +233,8 @@ internal class RidePanel(
                     contentDescription = "Abrir $place no ${app.title}"
                     val waze = app == RideNavigation.WAZE
                     touch(
-                        if (waze) Color.rgb(19, 49, 66) else surface, 14,
-                        if (waze) Color.rgb(42, 95, 119) else edge,
+                        surface, 12,
+                        edge,
                     ) {
                         if (MapsIntentFactory.openRoute(ctx, app, address)) toggle()
                         else Toast.makeText(ctx, "Não foi possível abrir ${app.title}.", Toast.LENGTH_SHORT).show()
@@ -249,7 +246,7 @@ internal class RidePanel(
                             icon(
                                 if (waze) "M3 10L21 3L14 21L11 13Z"
                                 else "M12 22Q4 13 4 9A8 8 0 1 1 20 9Q20 13 12 22M9 9A3 3 0 1 0 15 9A3 3 0 1 0 9 9",
-                                if (waze) Color.rgb(85, 212, 255) else mint, 22,
+                                if (waze) blue else positive, 22,
                             ),
                         )
                     }
@@ -267,7 +264,7 @@ internal class RidePanel(
             flex(group(true).apply {
                 addView(label("Valor da oferta", 12, muted))
                 gap(4)
-                addView(label("R$ ${money(ride["amount"])}", 25, mint, true))
+                addView(label("R$ ${money(ride["amount"])}", 25, Color.WHITE, true))
             })
             gap(4)
             addView(group(true).apply {
@@ -285,7 +282,7 @@ internal class RidePanel(
         val places = group(true)
         val endLabel = label("Destino", 12, if (phase == "IN_PROGRESS") blue else muted)
         places.apply {
-            addView(label("Embarque", 12, if (pickupStarted) mint else muted))
+            addView(label("Embarque", 12, if (pickupStarted) positive else muted))
             gap(4)
             addView(label(ride["origin"].toString(), 15, Color.WHITE, true))
             if (pickupStarted) navigationButtons()
@@ -304,7 +301,7 @@ internal class RidePanel(
                     pen.color = edge
                     pen.strokeWidth = dp(2).toFloat()
                     canvas.drawLine(x, dp(8).toFloat(), x, y, pen)
-                    pen.color = mint
+                    pen.color = positive
                     canvas.drawCircle(x, dp(8).toFloat(), dp(6).toFloat(), pen)
                     pen.color = ink
                     canvas.drawCircle(x, dp(8).toFloat(), dp(3).toFloat(), pen)
@@ -347,7 +344,7 @@ internal class RidePanel(
                 gap(6)
                 addView(group().apply {
                     flex(label(next["platform"]?.toString() ?: "App", 15, Color.WHITE, true))
-                    addView(label("R$ ${money(next["amount"])}", 16, mint, true))
+                    addView(label("R$ ${money(next["amount"])}", 16, positive, true))
                 })
                 gap(4)
                 addView(label("Aguardando início", 12, muted))
@@ -365,7 +362,7 @@ internal class RidePanel(
                 addView(label("Cancelar próxima corrida", 12, amber, true).apply {
                     minHeight = dp(36)
                     gravity = Gravity.CENTER
-                    touch(ink, 10) {
+                    touch(ink, 8) {
                         val nextId = next["id"]
                         if (nextId != null) send("cancelNext", mapOf("id" to nextId))
                     }
@@ -380,7 +377,7 @@ internal class RidePanel(
             gravity = Gravity.CENTER
             minimumHeight = dp(52)
             pad(8)
-            touch(if (primary) mint else surface, 15, click = click)
+            touch(if (primary) Color.WHITE else surface, 12, click = click)
             addView(icon(path, tint))
             gap(9)
             addView(label(title, 16, tint, true))
@@ -401,7 +398,8 @@ internal class RidePanel(
             setText(money(ride["amount"]))
             contentDescription = "Valor recebido em reais"
             textSize = 28f
-            setTextColor(mint)
+            typeface = OverlayTheme.bold(ctx)
+            setTextColor(Color.WHITE)
             setSelectAllOnFocus(true)
             background = null
             pad(0)
@@ -428,8 +426,8 @@ internal class RidePanel(
             addView(label(if (photo) "Valor simulado" else "Valor recebido", 13, muted))
             gap(3)
             addView(group().apply {
-                addView(label("R$ ", 21, mint, true))
-                if (photo) addView(label(money(ride["amount"]), 28, mint, true))
+                addView(label("R$ ", 21, Color.WHITE, true))
+                if (photo) addView(label(money(ride["amount"]), 28, Color.WHITE, true))
                 else {
                     flex(amount)
                     addView(icon("M4 16L16 4L20 8L8 20L3 21ZM13 7L17 11", muted, 18))
@@ -454,7 +452,7 @@ internal class RidePanel(
                     val chip = group().apply {
                         minimumHeight = dp(48)
                         gravity = Gravity.CENTER
-                        addView(icon(path, mint, 19))
+                        addView(icon(path, blue, 19))
                         gap(7)
                         addView(label(name, 14, Color.WHITE, true))
                     }
@@ -463,7 +461,7 @@ internal class RidePanel(
                     refreshers[key] = {
                         val selected = picks["method"] == key
                         chip.isSelected = selected
-                        chip.touch(if (selected) Color.rgb(18, 61, 53) else surface, 13, if (selected) mint else edge) {
+                        chip.touch(if (selected) OverlayColors.infoSoft else surface, 12, if (selected) blue else edge) {
                             picks["method"] = key
                             val defaults = (ride["defaults"] as? Map<*, *>)?.get(key) as? Map<*, *>
                             for (field in listOf("account", "category")) {

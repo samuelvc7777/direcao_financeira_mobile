@@ -51,7 +51,7 @@ class TransactionFormLayout extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 448),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: Column(
               children: [
                 Container(
@@ -153,9 +153,7 @@ class TransactionFormLayout extends StatelessWidget {
                     vertical: AppSpacing.md,
                   ),
                   decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: tokens.borderSubtle),
-                    ),
+                    border: Border(top: BorderSide(color: tokens.borderSubtle)),
                   ),
                   child: FilledButton(
                     onPressed: isSaving ? null : onSave,

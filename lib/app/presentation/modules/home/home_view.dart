@@ -5,6 +5,7 @@ import '../../../core/theme/app_color_tokens.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../widgets/adaptive_layout.dart';
 import 'home_controller.dart';
 import 'widgets/accounts_section.dart';
 import 'widgets/balance_card.dart';
@@ -32,7 +33,7 @@ class HomeView extends GetView<HomeController> {
           return Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 448),
+              constraints: const BoxConstraints(maxWidth: 1120),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -73,20 +74,29 @@ class HomeView extends GetView<HomeController> {
                     if (loading)
                       const HomeBalanceSkeleton()
                     else
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      AdaptiveColumns(
                         spacing: AppSpacing.xl,
-                        children: [
-                          const BalanceCard(),
-                          const AccountsSection(),
-                          CreditCardsSection(controller: controller),
-                          const ExpensesChartSection(),
-                          RecentTransactionsSection(
-                            onViewAllTransactions:
-                                controller.openTransactionsTab,
-                          ),
-                          const GoalsSection(),
-                        ],
+                        first: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.xl,
+                          children: [
+                            const BalanceCard(),
+                            const AccountsSection(),
+                            CreditCardsSection(controller: controller),
+                          ],
+                        ),
+                        second: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.xl,
+                          children: [
+                            const ExpensesChartSection(),
+                            RecentTransactionsSection(
+                              onViewAllTransactions:
+                                  controller.openTransactionsTab,
+                            ),
+                            const GoalsSection(),
+                          ],
+                        ),
                       ),
                   ],
                 ),

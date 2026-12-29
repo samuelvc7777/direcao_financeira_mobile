@@ -158,7 +158,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                       Obx(
                         () => SizedBox(
                           width: double.infinity,
-                          height: Responsive.vp(context, 7),
+                          height: Responsive.vp(context, 7).clamp(48.0, 60.0),
                           child: ElevatedButton.icon(
                             onPressed: controller.isLoading.value
                                 ? null

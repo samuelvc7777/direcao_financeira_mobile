@@ -5,7 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
+import androidx.core.graphics.ColorUtils
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -326,7 +326,7 @@ class FloatingOverlay(
             }
             val labelView = TextView(context).apply {
                 text = indicator.overlayLabel
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = OverlayTheme.medium(context)
                 includeFontPadding = false
                 setSingleLine(true)
             }
@@ -335,7 +335,7 @@ class FloatingOverlay(
 
             val valueView = TextView(context).apply {
                 text = "--"
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = OverlayTheme.bold(context)
                 includeFontPadding = false
                 setSingleLine(true)
             }
@@ -355,7 +355,7 @@ class FloatingOverlay(
         }
         badgeTextView = TextView(context).apply {
             text = "APP"
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = OverlayTheme.bold(context)
             includeFontPadding = false
             setSingleLine(true)
             ellipsize = TextUtils.TruncateAt.END
@@ -365,7 +365,7 @@ class FloatingOverlay(
 
         summaryTextView = TextView(context).apply {
             text = if (sidePosition) "0h00m\n0.0km" else "0h00m · 0.0km"
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = OverlayTheme.bold(context)
             includeFontPadding = false
             setSingleLine(!sidePosition)
             maxLines = if (sidePosition) 2 else 1
@@ -381,7 +381,7 @@ class FloatingOverlay(
         if (!sidePosition) {
             signalTextView = TextView(context).apply {
                 text = "bom"
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = OverlayTheme.bold(context)
                 includeFontPadding = false
                 setSingleLine(true)
                 ellipsize = TextUtils.TruncateAt.END
@@ -415,7 +415,6 @@ class FloatingOverlay(
         val screenHeight = context.resources.displayMetrics.heightPixels
         val horizontalMargin = dpToPx(12f)
         val cardWidth = (screenWidth - (horizontalMargin * 2)).coerceAtMost(dpToPx(340f))
-        val palette = resolveMultiPalette()
 
         val container = FrameLayout(context)
         val card = LinearLayout(context).apply {
@@ -423,7 +422,7 @@ class FloatingOverlay(
             setPadding(dpToPx(14f), dpToPx(12f), dpToPx(14f), dpToPx(12f))
             background = GradientDrawable().apply {
                 setColor(palette.backgroundColor)
-                cornerRadius = dpToPx(20f).toFloat()
+                cornerRadius = dpToPx(16f).toFloat()
                 setStroke(dpToPx(1f), palette.borderColor)
             }
             alpha = (SettingsManager.opacity / 100f).coerceIn(0.45f, 1f)
@@ -439,7 +438,7 @@ class FloatingOverlay(
             text = "2 OFERTAS"
             setTextColor(palette.primaryTextColor)
             textSize = 12f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            typeface = OverlayTheme.bold(context)
             letterSpacing = 0.06f
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -451,7 +450,7 @@ class FloatingOverlay(
             visibility = View.GONE
             setTextColor(palette.mutedTextColor)
             textSize = 10f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = OverlayTheme.bold(context)
             includeFontPadding = false
             setPadding(dpToPx(6f), dpToPx(3f), dpToPx(6f), dpToPx(3f))
             background = GradientDrawable().apply {
@@ -468,9 +467,11 @@ class FloatingOverlay(
 
         val toggleBtn = TextView(context).apply {
             text = "Recolher"
-            setTextColor(palette.mutedTextColor)
+            gravity = Gravity.CENTER
+            minHeight = dpToPx(32f)
+            setTextColor(palette.primaryTextColor)
             textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = OverlayTheme.bold(context)
             includeFontPadding = false
             setPadding(dpToPx(8f), dpToPx(4f), dpToPx(8f), dpToPx(4f))
             background = GradientDrawable().apply {
@@ -486,10 +487,14 @@ class FloatingOverlay(
         header.addView(toggleBtn)
 
         val closeBtn = TextView(context).apply {
-            text = "✕"
-            setTextColor(palette.mutedTextColor)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
+            text = "×"
+            contentDescription = "Fechar ofertas"
+            gravity = Gravity.CENTER
+            minWidth = dpToPx(36f)
+            minHeight = dpToPx(36f)
+            setTextColor(palette.primaryTextColor)
+            textSize = 20f
+            typeface = OverlayTheme.bold(context)
             includeFontPadding = false
             setPadding(dpToPx(9f), dpToPx(4f), dpToPx(4f), dpToPx(4f))
             setOnClickListener { hide() }
@@ -501,7 +506,7 @@ class FloatingOverlay(
             visibility = View.GONE
             setTextColor(palette.primaryTextColor)
             textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = OverlayTheme.bold(context)
             includeFontPadding = false
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -538,13 +543,13 @@ class FloatingOverlay(
         attachToWindow(wm, container, screenWidth, screenHeight, horizontalMargin)
     }
 
-    private fun createMultiOfferRow(palette: MultiPalette, topMarginDp: Float): MultiOfferRowViews {
+    private fun createMultiOfferRow(palette: OfferPalette, topMarginDp: Float): MultiOfferRowViews {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpToPx(10f), dpToPx(8f), dpToPx(10f), dpToPx(7f))
             background = GradientDrawable().apply {
                 setColor(palette.surfaceColor)
-                cornerRadius = dpToPx(14f).toFloat()
+                cornerRadius = dpToPx(12f).toFloat()
                 setStroke(dpToPx(1f), palette.borderColor)
             }
             layoutParams = LinearLayout.LayoutParams(
@@ -577,12 +582,12 @@ class FloatingOverlay(
         val iconFallback = TextView(context).apply {
             gravity = Gravity.CENTER
             textSize = 10f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = OverlayTheme.bold(context)
             setTextColor(Color.WHITE)
             layoutParams = FrameLayout.LayoutParams(dpToPx(28f), dpToPx(28f))
             background = GradientDrawable().apply {
                 cornerRadius = dpToPx(8f).toFloat()
-                setColor(Color.rgb(45, 58, 76))
+                setColor(OverlayColors.edge)
             }
         }
         iconBox.addView(iconFallback)
@@ -600,7 +605,7 @@ class FloatingOverlay(
         }
         val platformText = TextView(context).apply {
             textSize = 12f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            typeface = OverlayTheme.bold(context)
             setTextColor(palette.primaryTextColor)
             includeFontPadding = false
             setSingleLine(true)
@@ -612,13 +617,13 @@ class FloatingOverlay(
             text = "MELHOR"
             visibility = View.GONE
             textSize = 9f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(16, 21, 30))
+            typeface = OverlayTheme.bold(context)
+            setTextColor(palette.badgeTextColor)
             includeFontPadding = false
             setPadding(dpToPx(5f), dpToPx(2f), dpToPx(5f), dpToPx(2f))
             background = GradientDrawable().apply {
-                cornerRadius = dpToPx(6f).toFloat()
-                setColor(Color.rgb(83, 234, 176))
+                cornerRadius = dpToPx(4f).toFloat()
+                setColor(palette.badgeBackgroundColor)
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -631,13 +636,13 @@ class FloatingOverlay(
             text = "TESTE"
             visibility = View.GONE
             textSize = 9f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(255, 198, 98))
+            typeface = OverlayTheme.bold(context)
+            setTextColor(OverlayColors.black)
             includeFontPadding = false
             setPadding(dpToPx(5f), dpToPx(2f), dpToPx(5f), dpToPx(2f))
             background = GradientDrawable().apply {
-                cornerRadius = dpToPx(6f).toFloat()
-                setColor(Color.argb(40, 255, 198, 98))
+                cornerRadius = dpToPx(4f).toFloat()
+                setColor(OverlayColors.warning)
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -653,7 +658,7 @@ class FloatingOverlay(
 
         val valueText = TextView(context).apply {
             textSize = (SettingsManager.fontSize * 0.9f).coerceIn(14f, 17f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            typeface = OverlayTheme.bold(context)
             setTextColor(palette.primaryTextColor)
             includeFontPadding = false
             setSingleLine(true)
@@ -662,6 +667,7 @@ class FloatingOverlay(
         center.addView(topLine)
 
         val metricsLine = TextView(context).apply {
+            typeface = OverlayTheme.medium(context)
             textSize = (SettingsManager.fontSize * 0.78f).coerceIn(11f, 13f)
             setTextColor(palette.primaryTextColor)
             includeFontPadding = false
@@ -672,6 +678,7 @@ class FloatingOverlay(
         center.addView(metricsLine)
 
         val routeLine = TextView(context).apply {
+            typeface = OverlayTheme.medium(context)
             textSize = 11f
             setTextColor(palette.mutedTextColor)
             includeFontPadding = false
@@ -687,7 +694,7 @@ class FloatingOverlay(
         val timerTrack = FrameLayout(context).apply {
             background = GradientDrawable().apply {
                 cornerRadius = dpToPx(2f).toFloat()
-                setColor(Color.argb(45, 255, 255, 255))
+                setColor(palette.borderColor)
             }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -742,7 +749,7 @@ class FloatingOverlay(
             offer.platform.uppercase()
         }
         badgeTextView?.text = label
-        signalTextView?.text = offer.signal.label
+        signalTextView?.text = if (offer.signal == EvaluatedSignal.MEDIUM) "médio" else offer.signal.label
         val sidePosition = SettingsManager.position == 1 || SettingsManager.position == 2
         summaryTextView?.text = if (sidePosition) {
             "${formatDuration(offer.totalMinutes)}\n${String.format(brLocale, "%.1f", offer.totalKm)}km"
@@ -758,7 +765,6 @@ class FloatingOverlay(
     }
 
     private fun bindMultiData(snapshot: OfferComparisonSnapshot, now: Long) {
-        val palette = resolveMultiPalette()
         multiTitleView?.text = "${snapshot.totalActive} OFERTAS"
         multiExtraView?.apply {
             visibility = if (snapshot.extraCount > 0) View.VISIBLE else View.GONE
@@ -791,8 +797,8 @@ class FloatingOverlay(
                 val signalColor = resolveSignalColor(offer.signal)
 
                 row.root.background = GradientDrawable().apply {
-                    setColor(if (isBest) palette.bestSurfaceColor else palette.surfaceColor)
-                    cornerRadius = dpToPx(14f).toFloat()
+                    setColor(palette.surfaceColor)
+                    cornerRadius = dpToPx(12f).toFloat()
                     setStroke(dpToPx(if (isBest) 2f else 1f), if (isBest) signalColor else palette.borderColor)
                 }
                 row.bar.background = GradientDrawable().apply {
@@ -809,13 +815,12 @@ class FloatingOverlay(
                     row.icon.visibility = View.GONE
                     row.iconFallback.visibility = View.VISIBLE
                     row.iconFallback.text = platformShortBadge(offer.platform)
-                    row.iconFallback.background = GradientDrawable().apply {
-                        cornerRadius = dpToPx(8f).toFloat()
-                        setColor(platformColor(offer.platform))
-                    }
+                    val tint = platformColor(offer.platform)
+                    row.iconFallback.setTextColor(contrastOn(tint))
+                    row.iconFallback.background = OverlayTheme.shape(context, tint, 8)
                 }
 
-                row.platformText.text = offer.platform.uppercase()
+                row.platformText.text = offer.platform
                 row.bestBadge.visibility = if (isBest) View.VISIBLE else View.GONE
                 row.simBadge.visibility = if (offer.source.isSimulation) View.VISIBLE else View.GONE
                 row.valueText.text = offer.grossValueText
@@ -908,7 +913,7 @@ class FloatingOverlay(
     }
 
     private fun applySingleVisualStyle(signalColor: Int) {
-        val theme = resolveThemePalette()
+        val theme = palette
         val sidePosition = SettingsManager.position == 1 || SettingsManager.position == 2
         val labelSize = if (sidePosition) 9f else (SettingsManager.fontSize * 0.42f).coerceIn(9f, 11f)
         val valueSize = if (sidePosition) 18f else (SettingsManager.fontSize * 0.9f).coerceIn(18f, 22f)
@@ -917,23 +922,23 @@ class FloatingOverlay(
         cardView?.background = GradientDrawable().apply {
             setColor(theme.backgroundColor)
             if (sidePosition) {
-                val radius = dpToPx(18f).toFloat()
+                val radius = dpToPx(16f).toFloat()
                 cornerRadii = if (SettingsManager.position == 1) {
                     floatArrayOf(0f, 0f, radius, radius, radius, radius, 0f, 0f)
                 } else {
                     floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
                 }
             } else {
-                cornerRadius = dpToPx(20f).toFloat()
+                cornerRadius = dpToPx(16f).toFloat()
             }
             setStroke(dpToPx(if (sidePosition) 5f else 6f), signalColor)
         }
         cardView?.alpha = SettingsManager.opacity / 100f
-        metricLabelViews.forEach { it.setTextColor(theme.labelColor); it.textSize = labelSize }
+        metricLabelViews.forEach { it.setTextColor(theme.mutedTextColor); it.textSize = labelSize }
         metricValueViews.forEach { it.setTextColor(theme.primaryTextColor); it.textSize = valueSize }
         metricBarViews.forEach { bar ->
             bar.background = GradientDrawable().apply {
-                cornerRadius = dpToPx(5f).toFloat()
+                cornerRadius = dpToPx(4f).toFloat()
                 setColor(signalColor)
             }
         }
@@ -941,15 +946,15 @@ class FloatingOverlay(
             setTextColor(theme.badgeTextColor)
             textSize = if (sidePosition) 10f else (SettingsManager.fontSize * 0.45f).coerceIn(9f, 10f)
             background = GradientDrawable().apply {
-                cornerRadius = dpToPx(5f).toFloat()
+                cornerRadius = dpToPx(4f).toFloat()
                 setColor(theme.badgeBackgroundColor)
             }
         }
         signalTextView?.apply {
-            setTextColor(Color.WHITE)
+            setTextColor(contrastOn(signalColor))
             textSize = 10f
             background = GradientDrawable().apply {
-                cornerRadius = dpToPx(5f).toFloat()
+                cornerRadius = dpToPx(4f).toFloat()
                 setColor(signalColor)
             }
         }
@@ -987,12 +992,15 @@ class FloatingOverlay(
         else -> platform.take(2).uppercase()
     }
 
+    private fun contrastOn(background: Int) =
+        if (ColorUtils.calculateLuminance(background) > 0.179) Color.BLACK else Color.WHITE
+
     private fun platformColor(platform: String): Int = when (OfferIdentity.canonicalPlatform(platform)) {
-        "Uber" -> Color.rgb(28, 32, 40)
-        "99" -> Color.rgb(214, 152, 0)
-        "MoveSj" -> Color.rgb(29, 114, 184)
-        "MeLevaSJ" -> Color.rgb(34, 139, 98)
-        else -> Color.rgb(66, 78, 96)
+        "Uber" -> OverlayColors.black
+        "99" -> OverlayColors.warning
+        "MoveSj" -> OverlayColors.blue
+        "MeLevaSJ" -> OverlayColors.green
+        else -> OverlayColors.edge
     }
 
     private fun enabledIndicators(): List<OverlayIndicator> {
@@ -1010,71 +1018,11 @@ class FloatingOverlay(
         }
     }
 
-    private fun resolveSignalColor(status: EvaluatedSignal): Int {
-        if (SettingsManager.colorBlind) {
-            return when (status) {
-                EvaluatedSignal.GOOD -> Color.parseColor("#1F78FF")
-                EvaluatedSignal.MEDIUM -> Color.parseColor("#F39C12")
-                EvaluatedSignal.BAD -> Color.parseColor("#7E57C2")
-            }
-        }
-        return when (status) {
-            EvaluatedSignal.GOOD -> Color.parseColor("#18B663")
-            EvaluatedSignal.MEDIUM -> Color.parseColor("#F39C12")
-            EvaluatedSignal.BAD -> Color.parseColor("#E74C3C")
-        }
-    }
+    private val palette: OfferPalette
+        get() = OfferPalette.fromSetting(SettingsManager.theme)
 
-    private fun resolveThemePalette(): OverlayThemePalette = when (SettingsManager.theme) {
-        0 -> OverlayThemePalette(
-            backgroundColor = Color.parseColor("#FFFFFF"),
-            primaryTextColor = Color.parseColor("#161616"),
-            labelColor = Color.parseColor("#7A7A7A"),
-            badgeBackgroundColor = Color.parseColor("#111111"),
-            badgeTextColor = Color.WHITE,
-        )
-        2 -> OverlayThemePalette(
-            backgroundColor = Color.parseColor("#A7EFC0"),
-            primaryTextColor = Color.BLACK,
-            labelColor = Color.BLACK,
-            badgeBackgroundColor = Color.BLACK,
-            badgeTextColor = Color.WHITE,
-        )
-        else -> OverlayThemePalette(
-            backgroundColor = Color.parseColor("#131313"),
-            primaryTextColor = Color.parseColor("#F7F7F7"),
-            labelColor = Color.parseColor("#A6A6A6"),
-            badgeBackgroundColor = Color.parseColor("#F2F2F2"),
-            badgeTextColor = Color.parseColor("#111111"),
-        )
-    }
-
-    private fun resolveMultiPalette(): MultiPalette = when (SettingsManager.theme) {
-        0 -> MultiPalette(
-            backgroundColor = Color.rgb(248, 250, 252),
-            surfaceColor = Color.rgb(235, 240, 246),
-            bestSurfaceColor = Color.rgb(220, 247, 236),
-            borderColor = Color.rgb(203, 213, 225),
-            primaryTextColor = Color.rgb(16, 21, 30),
-            mutedTextColor = Color.rgb(90, 102, 120),
-        )
-        2 -> MultiPalette(
-            backgroundColor = Color.rgb(167, 239, 192),
-            surfaceColor = Color.rgb(142, 222, 170),
-            bestSurfaceColor = Color.rgb(122, 214, 155),
-            borderColor = Color.rgb(70, 148, 100),
-            primaryTextColor = Color.BLACK,
-            mutedTextColor = Color.rgb(30, 62, 42),
-        )
-        else -> MultiPalette(
-            backgroundColor = Color.rgb(16, 21, 30),
-            surfaceColor = Color.rgb(30, 38, 51),
-            bestSurfaceColor = Color.rgb(20, 48, 43),
-            borderColor = Color.rgb(53, 65, 82),
-            primaryTextColor = Color.WHITE,
-            mutedTextColor = Color.rgb(166, 180, 199),
-        )
-    }
+    private fun resolveSignalColor(status: EvaluatedSignal) =
+        palette.signal(status, SettingsManager.colorBlind)
 
     private fun buildLayoutSignature(mode: OfferOverlayMode): String = listOf(
         mode.name,
@@ -1185,23 +1133,6 @@ class FloatingOverlay(
             Log.d(logTag, message)
         }
     }
-
-    private data class OverlayThemePalette(
-        val backgroundColor: Int,
-        val primaryTextColor: Int,
-        val labelColor: Int,
-        val badgeBackgroundColor: Int,
-        val badgeTextColor: Int,
-    )
-
-    private data class MultiPalette(
-        val backgroundColor: Int,
-        val surfaceColor: Int,
-        val bestSurfaceColor: Int,
-        val borderColor: Int,
-        val primaryTextColor: Int,
-        val mutedTextColor: Int,
-    )
 
     private enum class OverlayIndicator(val overlayLabel: String) {
         GAIN_PER_KM("R$/Km"),

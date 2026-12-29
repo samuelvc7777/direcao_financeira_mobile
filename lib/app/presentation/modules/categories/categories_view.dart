@@ -8,6 +8,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/category_entity.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_filled_button.dart';
@@ -42,75 +43,80 @@ class CategoriesView extends GetView<CategoriesController> {
         icon: AppIcon(AppIcons.add, color: colors.onPrimary),
         label: const Text('Categoria'),
       ),
-      body: Container(
-        width: double.infinity,
-        color: colors.background,
-        child: Obx(() {
-          if (controller.isLoading.value) {
-            return AppLoadingScreen(
-              label: 'Carregando categorias...',
-              accentColor: colors.primary,
-            );
-          }
+      body: PageContent(
+        child: Container(
+          width: double.infinity,
+          color: colors.background,
+          child: Obx(() {
+            if (controller.isLoading.value) {
+              return AppLoadingScreen(
+                label: 'Carregando categorias...',
+                accentColor: colors.primary,
+              );
+            }
 
-          final error = controller.errorMessage.value;
-          if (error != null) {
-            return _ErrorState(
-              message: error,
-              onRetry: controller.loadCategories,
-            );
-          }
+            final error = controller.errorMessage.value;
+            if (error != null) {
+              return _ErrorState(
+                message: error,
+                onRetry: controller.loadCategories,
+              );
+            }
 
-          if (controller.activeCategories.isEmpty) {
-            return _EmptyState(onCreate: () => _showCategoryForm(context));
-          }
+            if (controller.activeCategories.isEmpty) {
+              return _EmptyState(onCreate: () => _showCategoryForm(context));
+            }
 
-          return RefreshIndicator(
-            color: colors.primary,
-            onRefresh: controller.loadCategories,
-            child: ListView(
-              physics: const ClampingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                120,
-              ),
-              children: [
-                _SummaryCard(controller: controller),
-                const SizedBox(height: AppSpacing.xl),
-                _CategorySection(
-                  title: 'Entradas',
-                  subtitle: 'Categorias de ganhos e recebimentos',
-                  categories: controller.incomeCategories,
-                  emptyMessage: 'Nenhuma categoria de entrada ativa.',
-                  controller: controller,
-                  onTap: (category) =>
-                      _showCategoryForm(context, category: category),
+            return RefreshIndicator(
+              color: colors.primary,
+              onRefresh: controller.loadCategories,
+              child: ListView(
+                physics: const ClampingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                _CategorySection(
-                  title: 'Saidas',
-                  subtitle: 'Categorias de custos e despesas',
-                  categories: controller.expenseCategories,
-                  emptyMessage: 'Nenhuma categoria de saida ativa.',
-                  controller: controller,
-                  onTap: (category) =>
-                      _showCategoryForm(context, category: category),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  120,
                 ),
-              ],
-            ),
-          );
-        }),
+                children: [
+                  _SummaryCard(controller: controller),
+                  const SizedBox(height: AppSpacing.xl),
+                  _CategorySection(
+                    title: 'Entradas',
+                    subtitle: 'Categorias de ganhos e recebimentos',
+                    categories: controller.incomeCategories,
+                    emptyMessage: 'Nenhuma categoria de entrada ativa.',
+                    controller: controller,
+                    onTap: (category) =>
+                        _showCategoryForm(context, category: category),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  _CategorySection(
+                    title: 'Saidas',
+                    subtitle: 'Categorias de custos e despesas',
+                    categories: controller.expenseCategories,
+                    emptyMessage: 'Nenhuma categoria de saida ativa.',
+                    controller: controller,
+                    onTap: (category) =>
+                        _showCategoryForm(context, category: category),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
       ),
     );
   }
 
   void _showCategoryForm(BuildContext context, {CategoryEntity? category}) {
     Get.bottomSheet(
-      _CategoryFormSheet(category: category, controller: controller),
+      PageContent(
+        maxWidth: 560,
+        child: _CategoryFormSheet(category: category, controller: controller),
+      ),
       isScrollControlled: true,
       backgroundColor: context.colors.transparent,
       barrierColor: context.colors.scrim,
@@ -616,9 +622,7 @@ class _CategorySection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           subtitle,
-          style: textTheme.bodyMedium?.copyWith(
-            color: colors.textSecondary,
-          ),
+          style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.md),
         Container(

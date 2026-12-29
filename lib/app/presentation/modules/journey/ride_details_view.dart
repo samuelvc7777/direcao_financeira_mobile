@@ -14,6 +14,7 @@ import '../../../data/services/ride_route_estimator.dart';
 import '../../../domain/entities/ride_entity.dart';
 import '../../../domain/usecases/create_detected_ride_usecase.dart';
 import '../../../domain/usecases/ride_status_use_cases.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'journey_controller.dart';
 import 'widgets/address_autocomplete_field.dart';
@@ -194,10 +195,12 @@ class _RideDetailsViewState extends State<RideDetailsView> {
           ? null
           : ride.status != 'PENDING'
           ? null
-          : RideBottomActionBar(
-              isLoading: _isSubmitting,
-              onCancel: (reason) => _cancelRide(ride, reason),
-              onFinish: (paymentOption) => _finishRide(ride, paymentOption),
+          : PageContent(
+              child: RideBottomActionBar(
+                isLoading: _isSubmitting,
+                onCancel: (reason) => _cancelRide(ride, reason),
+                onFinish: (paymentOption) => _finishRide(ride, paymentOption),
+              ),
             ),
       body: ride == null
           ? const _RideNotFound()
@@ -242,7 +245,9 @@ class _RideEditSheetState extends State<_RideEditSheet> {
       text: formatRideCurrency(widget.ride.grossValueCents),
     );
     _originController = TextEditingController(text: widget.ride.origin);
-    _destinationController = TextEditingController(text: widget.ride.destination);
+    _destinationController = TextEditingController(
+      text: widget.ride.destination,
+    );
     _addressAutocompleteService = AddressAutocompleteService(
       googleMapsApiKey: googleMapsApiKey,
     );
@@ -455,9 +460,7 @@ class _RideEditSheetState extends State<_RideEditSheet> {
         totalKm: _totalKm,
         totalTimeSeconds: _durationMinutes * 60,
         durationMinutes: _durationMinutes,
-        gainPerKmCents: _totalKm > 0
-            ? (grossValueCents / _totalKm).round()
-            : 0,
+        gainPerKmCents: _totalKm > 0 ? (grossValueCents / _totalKm).round() : 0,
         gainPerHourCents: _durationMinutes > 0
             ? (grossValueCents * 60 / _durationMinutes).round()
             : 0,
@@ -593,7 +596,8 @@ class _RouteEstimateCard extends StatelessWidget {
                 child: _MetricPill(
                   icon: AppIcons.straighten,
                   label: 'Km total',
-                  value: '${totalKm.toStringAsFixed(1).replaceAll('.', ',')} km',
+                  value:
+                      '${totalKm.toStringAsFixed(1).replaceAll('.', ',')} km',
                 ),
               ),
               const SizedBox(width: 10),

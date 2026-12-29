@@ -10,17 +10,17 @@ class Responsive {
 
   // Escala proporcional baseada em design de referência (375px = iPhone padrão)
   static double sp(BuildContext context, double size) {
-    return size * (width(context) / 375);
+    return size * (width(context).clamp(0.0, 450.0) / 375);
   }
 
   // Padding proporcional horizontal (% da largura)
   static double hp(BuildContext context, double percent) {
-    return width(context) * (percent / 100);
+    return width(context).clamp(0.0, 720.0) * (percent / 100);
   }
 
   // Padding proporcional vertical (% da altura)
   static double vp(BuildContext context, double percent) {
-    return height(context) * (percent / 100);
+    return height(context).clamp(0.0, 960.0) * (percent / 100);
   }
 
   // Verifica o tipo de dispositivo

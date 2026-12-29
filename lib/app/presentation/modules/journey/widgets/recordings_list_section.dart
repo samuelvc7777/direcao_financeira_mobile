@@ -31,7 +31,7 @@ class RecordingsListSection extends GetView<JourneyController> {
       },
       child: CustomScrollView(
         key: const PageStorageKey('journey-recordings-tab'),
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         slivers: [
           const SliverToBoxAdapter(child: SizedBox(height: 8)),
           SliverToBoxAdapter(

@@ -202,7 +202,7 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
             y=if(open) 0 else position
             if (open) {
                 flags = flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
-                dimAmount = 0.42f
+                dimAmount = 0.5f
             }
             softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }

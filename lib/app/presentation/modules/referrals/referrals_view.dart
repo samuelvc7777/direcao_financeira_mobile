@@ -5,6 +5,7 @@ import '../../../core/theme/app_color_tokens.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../formatters/br_text_input_formatters.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'referrals_controller.dart';
 import 'widgets/referral_history_section.dart';
@@ -23,42 +24,44 @@ class ReferralsView extends GetView<ReferralsController> {
         subtitle: 'Ganhe indicando assinantes',
         leadingIcon: AppIcons.cardGiftcard,
       ),
-      body: RefreshIndicator(
-        onRefresh: controller.load,
-        child: SafeArea(
-          top: false,
-          child: Obx(() {
-            if (controller.isLoading.value &&
-                controller.summary.value == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
+      body: PageContent(
+        child: RefreshIndicator(
+          onRefresh: controller.load,
+          child: SafeArea(
+            top: false,
+            child: Obx(() {
+              if (controller.isLoading.value &&
+                  controller.summary.value == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-            if (!controller.isReferralProgramEnabled) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'O programa de indicacoes nao esta disponivel no momento.',
-                    textAlign: TextAlign.center,
+              if (!controller.isReferralProgramEnabled) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'O programa de indicacoes nao esta disponivel no momento.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-              children: [
-                ReferralSummarySection(
-                  controller: controller,
-                  onCopyCode: controller.copyReferralCode,
-                  onRequestWithdrawal: () => _showWithdrawalSheet(context),
-                ),
-                const SizedBox(height: 18),
-                ReferralHistorySection(controller: controller),
-              ],
-            );
-          }),
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                children: [
+                  ReferralSummarySection(
+                    controller: controller,
+                    onCopyCode: controller.copyReferralCode,
+                    onRequestWithdrawal: () => _showWithdrawalSheet(context),
+                  ),
+                  const SizedBox(height: 18),
+                  ReferralHistorySection(controller: controller),
+                ],
+              );
+            }),
+          ),
         ),
       ),
     );
@@ -75,12 +78,13 @@ class ReferralsView extends GetView<ReferralsController> {
     }
 
     Get.bottomSheet(
-      _PixWithdrawalSheet(controller: controller),
+      PageContent(
+        maxWidth: 560,
+        child: _PixWithdrawalSheet(controller: controller),
+      ),
       isScrollControlled: true,
       backgroundColor: context.colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.sheetTop,
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
     );
   }
 }
@@ -95,7 +99,7 @@ class _PixWithdrawalSheet extends StatelessWidget {
     final colors = context.colors;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 20, 20, bottom + 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,

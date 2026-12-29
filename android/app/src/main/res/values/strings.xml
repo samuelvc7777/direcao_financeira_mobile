@@ -10,11 +10,11 @@
     <string name="app_bubble_stop_action">Desligar</string>
     <string name="app_bubble_action_shifts">Turnos</string>
     <string name="app_bubble_action_rides">Corridas</string>
-    <string name="app_bubble_action_recordings">Gravacoes</string>
-    <string name="app_bubble_action_enable_recording">Ativar gravacao</string>
-    <string name="app_bubble_action_disable_recording">Parar gravacao</string>
-    <string name="app_bubble_action_enable_traffic_light">Ativar semaforo</string>
-    <string name="app_bubble_action_disable_traffic_light">Semaforo ativo</string>
+    <string name="app_bubble_action_recordings">Gravações</string>
+    <string name="app_bubble_action_enable_recording">Ativar gravação</string>
+    <string name="app_bubble_action_disable_recording">Parar gravação</string>
+    <string name="app_bubble_action_enable_traffic_light">Ativar semáforo</string>
+    <string name="app_bubble_action_disable_traffic_light">Desativar semáforo</string>
     <string name="recording_notification_channel_name">Gravacao em andamento</string>
     <string name="recording_notification_channel_description">Mantem camera e microfone ativos enquanto a gravacao estiver ligada.</string>
     <string name="recording_notification_title">Gravacao ativa</string>

@@ -303,10 +303,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ver plano'));
+    await tester.tap(find.byTooltip('Ver plano'));
     await tester.pumpAndSettle();
 
     expect(find.text('Subscription Screen'), findsOneWidget);
+  });
+
+  testWidgets('tablet mantém valores de combustível ao girar a tela', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = const Size(1280, 800);
+    await _openFuelConsumption(tester);
+    final field = find.byType(TextFormField).first;
+    expect(tester.getSize(field).width, lessThanOrEqualTo(720));
+    await tester.enterText(field, '152,4');
+    tester.view.physicalSize = const Size(768, 1024);
+    await tester.pumpAndSettle();
+    expect(find.text('152,4'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('calcula e corrige uma medição manual a partir de Ajustes', (

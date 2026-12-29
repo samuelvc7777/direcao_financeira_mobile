@@ -5,6 +5,7 @@ import '../../../core/theme/app_color_tokens.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_radius.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'costs_gains_wizard_controller.dart';
 import 'costs_gains_wizard_presentation.dart';
@@ -20,14 +21,17 @@ class CostsGainsWizardView extends GetView<CostsGainsWizardController> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: const CustomAppBar(title: 'Configuracoes', showBackButton: true),
-      bottomNavigationBar: Obx(
-        () => _WizardBottomBar(
-          isFirstStep: controller.isFirstStep,
-          isLastStep: controller.isLastStep,
-          isSubmitting: controller.isSubmitting.value,
-          accentColor: wizardStepAccent(controller.activeStep, colors),
-          onBack: controller.goBack,
-          onContinue: controller.continueOrFinish,
+      bottomNavigationBar: PageContent(
+        maxWidth: 800,
+        child: Obx(
+          () => _WizardBottomBar(
+            isFirstStep: controller.isFirstStep,
+            isLastStep: controller.isLastStep,
+            isSubmitting: controller.isSubmitting.value,
+            accentColor: wizardStepAccent(controller.activeStep, colors),
+            onBack: controller.goBack,
+            onContinue: controller.continueOrFinish,
+          ),
         ),
       ),
       body: SafeArea(
@@ -233,9 +237,7 @@ class _WizardBottomBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
         decoration: BoxDecoration(
           color: colors.surface,
-          border: Border(
-            top: BorderSide(color: colors.borderSubtle),
-          ),
+          border: Border(top: BorderSide(color: colors.borderSubtle)),
         ),
         child: Row(
           children: [

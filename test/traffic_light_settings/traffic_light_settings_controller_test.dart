@@ -5,6 +5,7 @@ import 'package:direcao_financeira_mobile/app/domain/entities/traffic_light_sett
 import 'package:direcao_financeira_mobile/app/domain/repositories/i_traffic_light_repository.dart';
 import 'package:direcao_financeira_mobile/app/domain/usecases/traffic_light_settings_use_cases.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/traffic_light_settings/traffic_light_settings_controller.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/traffic_light_settings/traffic_light_settings_view.dart';
 import 'package:direcao_financeira_mobile/app/routes/app_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,36 @@ void main() {
 
   tearDown(() {
     Get.reset();
+  });
+
+  testWidgets('seletores do semáforo cabem no tablet em ambas as orientações', (
+    tester,
+  ) async {
+    final repository = _FakeTrafficLightRepository();
+    Get.put(
+      TrafficLightSettingsController(
+        getSettingsUseCase: GetTrafficLightSettingsUseCase(repository),
+        saveSettingsUseCase: SaveTrafficLightSettingsUseCase(repository),
+        accessibilityService: _FakeAccessibilityService(),
+      ),
+    );
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpWidget(
+      const GetMaterialApp(home: TrafficLightSettingsView()),
+    );
+    for (final size in const [
+      Size(1280, 800),
+      Size(600, 960),
+      Size(1024, 600),
+      Size(390, 844),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.getTopRight(find.text('Rodapé')).dx, lessThan(size.width));
+    }
   });
 
   testWidgets(

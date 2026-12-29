@@ -84,7 +84,7 @@ class FinancePage extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 448),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: Column(
               children: [
                 Container(
@@ -472,7 +472,11 @@ class _FinanceLoadingState extends State<FinanceLoading>
                 Row(
                   spacing: AppSpacing.md,
                   children: [
-                    bar(40, 40, radius: accounts ? AppRadius.pill : AppRadius.sm),
+                    bar(
+                      40,
+                      40,
+                      radius: accounts ? AppRadius.pill : AppRadius.sm,
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

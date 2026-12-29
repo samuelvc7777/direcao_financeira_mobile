@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../domain/entities/fuel_measurement.dart';
 import '../../../domain/repositories/fuel_measurement_repository.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 
 class FuelMeasurementHistoryView extends StatefulWidget {
@@ -23,22 +24,24 @@ class _FuelMeasurementHistoryViewState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(title: 'Histórico de medições'),
-      body: SafeArea(
-        child: StreamBuilder<String?>(
-          stream: _accountChanges,
-          builder: (context, _) {
-            final accountId = widget.repository.accountId;
-            if (accountId == null) {
-              return const Center(
-                child: Text('Entre na conta para ver o histórico.'),
+      body: PageContent(
+        child: SafeArea(
+          child: StreamBuilder<String?>(
+            stream: _accountChanges,
+            builder: (context, _) {
+              final accountId = widget.repository.accountId;
+              if (accountId == null) {
+                return const Center(
+                  child: Text('Entre na conta para ver o histórico.'),
+                );
+              }
+              return _AccountHistory(
+                key: ValueKey(accountId),
+                accountId: accountId,
+                repository: widget.repository,
               );
-            }
-            return _AccountHistory(
-              key: ValueKey(accountId),
-              accountId: accountId,
-              repository: widget.repository,
-            );
-          },
+            },
+          ),
         ),
       ),
     );

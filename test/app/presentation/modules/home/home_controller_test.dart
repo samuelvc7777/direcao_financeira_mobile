@@ -521,6 +521,37 @@ void main() {
       );
     });
 
+    testWidgets('tablet reorganiza o painel ao girar e redimensionar', (
+      tester,
+    ) async {
+      await initializeDateFormatting('pt_BR');
+      addTearDown(() => Get.delete<HomeController>());
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      Get.put(controller);
+      await controller.loadDashboardData();
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpWidget(const MaterialApp(home: HomeView()));
+      await tester.pumpAndSettle();
+
+      final chart = find.byType(ExpensesChartSection);
+      final balance = find.text('Saldo atual');
+      expect(
+        tester.getTopLeft(chart).dx,
+        greaterThan(tester.getTopRight(balance).dx),
+      );
+      for (final width in [744.0, 600.0, 412.0]) {
+        tester.view.physicalSize = Size(width, 1024);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(chart).dy,
+          greaterThan(tester.getBottomLeft(balance).dy),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('mantém o cabeçalho no topo durante a carga do painel', (
       tester,
     ) async {

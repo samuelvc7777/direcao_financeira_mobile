@@ -1,9 +1,5 @@
 package com.example.direcao_financeira_mobile
 
-import android.animation.AnimatorSet
-import android.animation.Keyframe
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
-import android.graphics.Typeface
+import android.content.res.ColorStateList
+import android.graphics.drawable.RippleDrawable
+import android.widget.ScrollView
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
@@ -31,17 +29,17 @@ import kotlin.math.abs
 
 class AppBubbleService : Service() {
     private val bubbleAssetPath = "flutter_assets/assets/images/logo_direcao_financeira2.png.png"
-    private val trafficLightActiveAccentColor = 0xFFE05A5A.toInt()
-    private val trafficLightInactiveAccentColor = 0xFF3DDC84.toInt()
+    private val trafficLightActiveAccentColor = OverlayColors.negative
+    private val trafficLightInactiveAccentColor = OverlayColors.positive
 
     private var windowManager: WindowManager? = null
     private var bubbleView: View? = null
     private var menuView: View? = null
     private var removeTargetView: TextView? = null
     private var trafficLightActionView: TextView? = null
-    private var trafficLightIconView: TextView? = null
+    private var trafficLightIconView: ImageView? = null
     private var recordingActionView: TextView? = null
-    private var recordingIconView: TextView? = null
+    private var recordingIconView: ImageView? = null
     private var bubbleLayoutParams: WindowManager.LayoutParams? = null
     private var menuLayoutParams: WindowManager.LayoutParams? = null
     private var removeTargetLayoutParams: WindowManager.LayoutParams? = null
@@ -89,7 +87,7 @@ class AppBubbleService : Service() {
 
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
-        val bubbleSize = 55.dp
+        val bubbleSize = 56.dp
 
         val iconView =
             ImageView(this).apply {
@@ -102,7 +100,9 @@ class AppBubbleService : Service() {
                     setImageResource(R.mipmap.ic_launcher)
                 }
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(4.dp, 4.dp, 4.dp, 4.dp)
+                background = OverlayTheme.shape(context, OverlayColors.black, 28, OverlayColors.edge)
+                contentDescription = "Atalhos do Direção Financeira"
+                setPadding(5.dp, 5.dp, 5.dp, 5.dp)
                 layoutParams = WindowManager.LayoutParams(bubbleSize, bubbleSize)
             }
 
@@ -202,8 +202,8 @@ class AppBubbleService : Service() {
                 text = "Remover"
                 gravity = Gravity.CENTER
                 textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(0xFFFFFFFF.toInt())
+                typeface = OverlayTheme.bold(context)
+                setTextColor(OverlayColors.white)
                 background = createRemoveTargetBackground(isActive = false)
                 alpha = 0f
                 translationY = 12.dp.toFloat()
@@ -257,14 +257,13 @@ class AppBubbleService : Service() {
             rawY <= params.y + height
     }
 
-    private fun createRemoveTargetBackground(isActive: Boolean): GradientDrawable {
-        return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = 999.dp.toFloat()
-            setColor(if (isActive) 0xFFE05A5A.toInt() else 0xE6142032.toInt())
-            setStroke(1.dp, if (isActive) 0xFFFFFFFF.toInt() else 0x33FFFFFF)
-        }
-    }
+    private fun createRemoveTargetBackground(isActive: Boolean): GradientDrawable =
+        OverlayTheme.shape(
+            this,
+            if (isActive) OverlayColors.danger else OverlayColors.background,
+            28,
+            if (isActive) OverlayColors.white else OverlayColors.edge,
+        )
 
     private fun removeRemoveTarget() {
         removeTargetView?.let { view ->
@@ -300,22 +299,14 @@ class AppBubbleService : Service() {
         val menuContainer =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background =
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = 24.dp.toFloat()
-                        setColor(0xF2142032.toInt())
-                        setStroke(1.dp, 0x3DFFFFFF)
-                    }
-                setPadding(14.dp, 14.dp, 14.dp, 14.dp)
-                elevation = 20.dp.toFloat()
+                setPadding(8.dp, 8.dp, 8.dp, 8.dp)
             }
 
         val shiftsAction =
             createMenuActionRow(
                 label = getString(R.string.app_bubble_action_shifts),
-                iconGlyph = "\uD83D\uDCBC",
-                accentColor = 0xFF4F8CFF.toInt(),
+                iconRes = R.drawable.overlay_shifts,
+                accentColor = OverlayColors.white,
                 topMargin = 0,
                 onClick = { dispatchBubbleAction(ACTION_OPEN_JOURNEY_SHIFTS) },
             )
@@ -324,9 +315,9 @@ class AppBubbleService : Service() {
         val ridesAction =
             createMenuActionRow(
                 label = getString(R.string.app_bubble_action_rides),
-                iconGlyph = "\uD83D\uDE97",
-                accentColor = 0xFF2EC7A6.toInt(),
-                topMargin = 8.dp,
+                iconRes = R.drawable.overlay_rides,
+                accentColor = OverlayColors.white,
+                topMargin = 4.dp,
                 onClick = { dispatchBubbleAction(ACTION_OPEN_JOURNEY_RIDES) },
             )
         menuContainer.addView(ridesAction.first)
@@ -334,9 +325,9 @@ class AppBubbleService : Service() {
         val recordingsAction =
             createMenuActionRow(
                 label = getString(R.string.app_bubble_action_recordings),
-                iconGlyph = "\uD83C\uDFA5",
-                accentColor = 0xFFE05A5A.toInt(),
-                topMargin = 8.dp,
+                iconRes = R.drawable.overlay_recordings,
+                accentColor = OverlayColors.white,
+                topMargin = 4.dp,
                 onClick = { dispatchBubbleAction(ACTION_OPEN_JOURNEY_RECORDINGS) },
             )
         menuContainer.addView(recordingsAction.first)
@@ -344,9 +335,9 @@ class AppBubbleService : Service() {
         val trafficLightAction =
             createMenuActionRow(
                 label = resolveTrafficLightActionLabel(),
-                iconGlyph = "\uD83D\uDEA6",
+                iconRes = R.drawable.overlay_traffic,
                 accentColor = resolveTrafficLightAccentColor(),
-                topMargin = 8.dp,
+                topMargin = 4.dp,
                 onClick = { dispatchBubbleAction(ACTION_TOGGLE_TRAFFIC_LIGHT) },
             )
         trafficLightActionView = trafficLightAction.second
@@ -356,9 +347,9 @@ class AppBubbleService : Service() {
         val recordingAction =
             createMenuActionRow(
                 label = resolveRecordingActionLabel(),
-                iconGlyph = "\u25CF",
+                iconRes = recordingIcon(),
                 accentColor = resolveRecordingAccentColor(),
-                topMargin = 8.dp,
+                topMargin = 4.dp,
                 onClick = { dispatchBubbleAction(ACTION_TOGGLE_RECORDING) },
             )
         recordingActionView = recordingAction.second
@@ -377,114 +368,55 @@ class AppBubbleService : Service() {
                 gravity = Gravity.TOP or Gravity.START
             }
 
-        menuView = menuContainer
-        menuLayoutParams = params
-        windowManager?.addView(menuContainer, params)
-        updateMenuPosition()
-        playMenuOpenPingPong(menuContainer)
-    }
-
-    private fun playMenuOpenPingPong(view: View) {
-        val animatorScale =
-            runCatching {
-                Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE)
-            }.getOrDefault(1f)
-        if (animatorScale == 0f) {
-            view.alpha = 1f
-            view.scaleX = 1f
-            view.scaleY = 1f
-            view.translationX = 0f
-            return
+        val panel = ScrollView(this).apply {
+            background = OverlayTheme.shape(context, OverlayColors.background, 16, OverlayColors.edge)
+            clipToOutline = true
+            addView(menuContainer)
         }
-
-        view.alpha = 0f
-        view.scaleX = 0.94f
-        view.scaleY = 0.94f
-        view.translationX = (-14).dp.toFloat()
-        view.pivotX = 0f
-        view.pivotY = 0f
-
-        val translationX =
-            PropertyValuesHolder.ofKeyframe(
-                View.TRANSLATION_X,
-                Keyframe.ofFloat(0f, (-14).dp.toFloat()),
-                Keyframe.ofFloat(0.42f, 8.dp.toFloat()),
-                Keyframe.ofFloat(0.72f, (-3).dp.toFloat()),
-                Keyframe.ofFloat(1f, 0f),
-            )
-        val scaleX =
-            PropertyValuesHolder.ofKeyframe(
-                View.SCALE_X,
-                Keyframe.ofFloat(0f, 0.94f),
-                Keyframe.ofFloat(0.42f, 1.04f),
-                Keyframe.ofFloat(0.72f, 0.98f),
-                Keyframe.ofFloat(1f, 1f),
-            )
-        val scaleY =
-            PropertyValuesHolder.ofKeyframe(
-                View.SCALE_Y,
-                Keyframe.ofFloat(0f, 0.94f),
-                Keyframe.ofFloat(0.42f, 1.04f),
-                Keyframe.ofFloat(0.72f, 0.98f),
-                Keyframe.ofFloat(1f, 1f),
-            )
-
-        AnimatorSet()
-            .apply {
-                playTogether(
-                    ObjectAnimator.ofFloat(view, View.ALPHA, 0f, 1f).setDuration(120L),
-                    ObjectAnimator.ofPropertyValuesHolder(view, translationX, scaleX, scaleY)
-                        .setDuration((320L * animatorScale).toLong().coerceAtLeast(160L)),
-                )
-                start()
-            }
+        menuView = panel
+        menuLayoutParams = params
+        windowManager?.addView(panel, params)
+        updateMenuPosition()
+        panel.alpha = 0f
+        panel.translationY = 8.dp.toFloat()
+        panel.animate().alpha(1f).translationY(0f).setDuration(140L).start()
     }
 
     private fun createMenuActionRow(
         label: String,
-        iconGlyph: String,
+        iconRes: Int,
         accentColor: Int,
         topMargin: Int,
         dismissOnClick: Boolean = true,
         onClick: () -> Unit,
-    ): Triple<View, TextView, TextView> {
+    ): Triple<View, TextView, ImageView> {
         val labelView =
             TextView(this).apply {
                 text = label
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(OverlayColors.white)
                 textSize = 14f
-                setTypeface(typeface, Typeface.BOLD)
+                typeface = OverlayTheme.bold(context)
             }
 
-        val iconView =
-            TextView(this).apply {
-                text = iconGlyph
-                gravity = Gravity.CENTER
-                textSize = 15f
-                background =
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = 14.dp.toFloat()
-                        setColor(accentColor)
-                    }
-                layoutParams =
-                    LinearLayout.LayoutParams(28.dp, 28.dp).apply {
-                        marginEnd = 12.dp
-                    }
+        val iconView = ImageView(this).apply {
+            setImageResource(iconRes)
+            setColorFilter(accentColor)
+            layoutParams = LinearLayout.LayoutParams(22.dp, 22.dp).apply {
+                marginEnd = 12.dp
             }
+        }
 
         val rowView =
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background =
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = 18.dp.toFloat()
-                        setColor(0x1AFFFFFF)
-                        setStroke(1.dp, 0x24FFFFFF)
-                    }
-                setPadding(14.dp, 12.dp, 14.dp, 12.dp)
+                minimumHeight = 48.dp
+                background = RippleDrawable(
+                    ColorStateList.valueOf(0x30FFFFFF),
+                    OverlayTheme.shape(context, OverlayColors.surface, 12),
+                    null,
+                )
+                setPadding(12.dp, 10.dp, 12.dp, 10.dp)
                 addView(iconView)
                 addView(labelView)
                 setOnClickListener {
@@ -527,12 +459,7 @@ class AppBubbleService : Service() {
     }
 
     private fun updateTrafficLightIconAccent() {
-        trafficLightIconView?.background =
-            GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14.dp.toFloat()
-                setColor(resolveTrafficLightAccentColor())
-            }
+        trafficLightIconView?.setColorFilter(resolveTrafficLightAccentColor())
     }
 
     private fun updateTrafficLightVisualState() {
@@ -550,32 +477,31 @@ class AppBubbleService : Service() {
 
     private fun resolveRecordingAccentColor(): Int {
         return if (RecordingForegroundService.isRecording()) {
-            0xFFE05A5A.toInt()
+            OverlayColors.negative
         } else {
-            0xFF3DDC84.toInt()
+            OverlayColors.positive
         }
     }
 
     private fun updateRecordingVisualState() {
         recordingActionView?.text = resolveRecordingActionLabel()
-        recordingIconView?.background =
-            GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 14.dp.toFloat()
-                setColor(resolveRecordingAccentColor())
-            }
+        recordingIconView?.setImageResource(recordingIcon())
+        recordingIconView?.setColorFilter(resolveRecordingAccentColor())
     }
+
+    private fun recordingIcon() =
+        if (RecordingForegroundService.isRecording()) R.drawable.overlay_stop else R.drawable.overlay_record
 
     private fun updateMenuPosition() {
         val view = menuView ?: return
         val params = menuLayoutParams ?: return
         val bubbleParams = bubbleLayoutParams ?: return
-        val bubbleSize = bubbleView?.width?.takeIf { it > 0 } ?: 55.dp
+        val bubbleSize = bubbleView?.width?.takeIf { it > 0 } ?: 56.dp
         val screenWidth = resources.displayMetrics.widthPixels
         val screenHeight = resources.displayMetrics.heightPixels
         val fixedGap = 18.dp
         val screenMargin = 12.dp
-        val minimumMenuWidth = 210.dp
+        val minimumMenuWidth = minOf(210.dp, (screenWidth - 2 * screenMargin).coerceAtLeast(1))
 
         view.measure(
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -583,7 +509,6 @@ class AppBubbleService : Service() {
         )
 
         val menuWidth = view.measuredWidth.takeIf { it > 0 } ?: 220.dp
-        val menuHeight = view.measuredHeight.takeIf { it > 0 } ?: 260.dp
         val rightSideX = bubbleParams.x + bubbleSize + fixedGap
         val bubbleCenterX = bubbleParams.x + (bubbleSize / 2)
         val isNearRightSide = bubbleCenterX > screenWidth * 0.62f
@@ -594,14 +519,20 @@ class AppBubbleService : Service() {
         } else {
             (screenWidth - rightSideX - screenMargin).coerceAtLeast(minimumMenuWidth)
         }
-        val resolvedMenuWidth = menuWidth.coerceAtMost(availableWidth)
+        val resolvedMenuWidth = menuWidth.coerceIn(minimumMenuWidth, availableWidth)
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(resolvedMenuWidth, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((screenHeight - 2 * screenMargin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
+        )
+        val menuHeight = view.measuredHeight
+        params.height = menuHeight
         val nextX = if (shouldOpenLeft) {
             (bubbleParams.x - resolvedMenuWidth - fixedGap).coerceAtLeast(screenMargin)
         } else {
             rightSideX.coerceAtMost(screenWidth - resolvedMenuWidth - screenMargin)
         }
         val nextY =
-            bubbleParams.y.coerceIn(screenMargin, screenHeight - menuHeight - screenMargin)
+            bubbleParams.y.coerceIn(screenMargin, (screenHeight - menuHeight - screenMargin).coerceAtLeast(screenMargin))
 
         params.width = resolvedMenuWidth
         params.x = nextX

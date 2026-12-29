@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../domain/entities/fuel_measurement.dart';
 import '../../../domain/repositories/fuel_measurement_repository.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_text_field.dart';
 import 'fuel_measurement_history_view.dart';
@@ -60,46 +61,48 @@ class _FuelConsumptionViewState extends State<FuelConsumptionView> {
     const decimalKeyboard = TextInputType.numberWithOptions(decimal: true);
     return Scaffold(
       appBar: const CustomAppBar(title: 'Consumo de combustível'),
-      body: SafeArea(
-        child: Form(
-          key: _form,
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              const Text(
-                'Informe a distância e o combustível consumido no mesmo intervalo.',
-              ),
-              const SizedBox(height: 20),
-              CustomTextField(
-                controller: _distance,
-                label: 'Distância (km)',
-                hint: '0,0',
-                icon: AppIcons.route,
-                keyboardType: decimalKeyboard,
-                textInputAction: TextInputAction.next,
-                validator: _validatePositive,
-              ),
-              const SizedBox(height: 16),
-              CustomTextField(
-                controller: _liters,
-                label: 'Combustível consumido (L)',
-                hint: '0,0',
-                icon: AppIcons.fuel,
-                keyboardType: decimalKeyboard,
-                textInputAction: TextInputAction.done,
-                validator: _validatePositive,
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _calculate,
-                child: const Text('Calcular'),
-              ),
-              if (widget.repository case final repository?)
-                TextButton(
-                  onPressed: () => _openHistory(context, repository),
-                  child: const Text('Histórico de medições'),
+      body: PageContent(
+        child: SafeArea(
+          child: Form(
+            key: _form,
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const Text(
+                  'Informe a distância e o combustível consumido no mesmo intervalo.',
                 ),
-            ],
+                const SizedBox(height: 20),
+                CustomTextField(
+                  controller: _distance,
+                  label: 'Distância (km)',
+                  hint: '0,0',
+                  icon: AppIcons.route,
+                  keyboardType: decimalKeyboard,
+                  textInputAction: TextInputAction.next,
+                  validator: _validatePositive,
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _liters,
+                  label: 'Combustível consumido (L)',
+                  hint: '0,0',
+                  icon: AppIcons.fuel,
+                  keyboardType: decimalKeyboard,
+                  textInputAction: TextInputAction.done,
+                  validator: _validatePositive,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _calculate,
+                  child: const Text('Calcular'),
+                ),
+                if (widget.repository case final repository?)
+                  TextButton(
+                    onPressed: () => _openHistory(context, repository),
+                    child: const Text('Histórico de medições'),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -179,44 +182,46 @@ class _FuelConsumptionResultState extends State<_FuelConsumptionResult> {
     final formatted = NumberFormat('0.0', 'pt_BR').format(widget.consumption);
     return Scaffold(
       appBar: const CustomAppBar(title: 'Consumo médio de combustível'),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              '$formatted km/L',
-              style: Theme.of(context).textTheme.headlineLarge,
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Distância'),
-              trailing: Text('${widget.distance.replaceAll('.', ',')} km'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Combustível consumido'),
-              trailing: Text('${widget.liters.replaceAll('.', ',')} L'),
-            ),
-            const SizedBox(height: 16),
-            if (widget.repository case final repository?) ...[
-              if (_saved) ...[
-                const Text('Medição salva.'),
-                FilledButton(
-                  onPressed: () => _openHistory(context, repository),
-                  child: const Text('Ver histórico'),
-                ),
-              ] else if (widget.accountId != null)
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Salvando…' : 'Salvar medição'),
-                ),
+      body: PageContent(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                '$formatted km/L',
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Distância'),
+                trailing: Text('${widget.distance.replaceAll('.', ',')} km'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Combustível consumido'),
+                trailing: Text('${widget.liters.replaceAll('.', ',')} L'),
+              ),
+              const SizedBox(height: 16),
+              if (widget.repository case final repository?) ...[
+                if (_saved) ...[
+                  const Text('Medição salva.'),
+                  FilledButton(
+                    onPressed: () => _openHistory(context, repository),
+                    child: const Text('Ver histórico'),
+                  ),
+                ] else if (widget.accountId != null)
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Salvando…' : 'Salvar medição'),
+                  ),
+              ],
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Ajustar valores'),
+              ),
             ],
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Ajustar valores'),
-            ),
-          ],
+          ),
         ),
       ),
     );

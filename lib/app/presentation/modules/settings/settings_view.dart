@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/theme/app_color_tokens.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_radius.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/premium_access_guard.dart';
 import 'settings_controller.dart';
@@ -50,35 +51,36 @@ class SettingsView extends GetView<SettingsController> {
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SettingsProfileCard(controller: controller),
-                        const SizedBox(height: 22),
-                        _DemoVideoCard(controller: controller),
-                        const SizedBox(height: 20),
-                        Column(
-                          children: controller.sections
-                              .map(
-                                (section) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 20),
-                                  child: SettingsSectionCard(
-                                    title: section.title,
-                                    items: section.items,
-                                    onItemTap: (item) => _openSettingItem(item),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                        const SizedBox(height: 4),
-                        SettingsSwitchTile(controller: controller),
-                        const SizedBox(height: 16),
-                        _NotificationPermissionCard(controller: controller),
-                        const SizedBox(height: 24),
-                        _LogoutCard(controller: controller),
-                      ],
+                    constraints: const BoxConstraints(maxWidth: 1080),
+                    child: AdaptiveColumns(
+                      spacing: 20,
+                      first: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SettingsProfileCard(controller: controller),
+                          const SizedBox(height: 22),
+                          _DemoVideoCard(controller: controller),
+                        ],
+                      ),
+                      second: Column(
+                        children: [
+                          for (final section in controller.sections)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 20),
+                              child: SettingsSectionCard(
+                                title: section.title,
+                                items: section.items,
+                                onItemTap: (item) => _openSettingItem(item),
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          SettingsSwitchTile(controller: controller),
+                          const SizedBox(height: 16),
+                          _NotificationPermissionCard(controller: controller),
+                          const SizedBox(height: 24),
+                          _LogoutCard(controller: controller),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -234,9 +236,7 @@ class _NotificationPermissionCard extends StatelessWidget {
                   borderRadius: AppRadius.lgAll,
                 ),
                 child: AppIcon(
-                  isActive
-                      ? AppIcons.notifications
-                      : AppIcons.notificationsOff,
+                  isActive ? AppIcons.notifications : AppIcons.notificationsOff,
                   color: isActive ? colors.positive : colors.warning,
                   size: AppIconSize.md + 2,
                 ),

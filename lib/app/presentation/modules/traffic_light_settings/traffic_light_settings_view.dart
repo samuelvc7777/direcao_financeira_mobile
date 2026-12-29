@@ -10,6 +10,7 @@ import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../domain/entities/traffic_light_settings_entity.dart';
+import '../../widgets/adaptive_layout.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'traffic_light_settings_controller.dart';
 import 'widgets/traffic_light_monitored_apps_section.dart';
@@ -20,9 +21,9 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
   Future<void> _showReaderStatus(BuildContext context) async {
     final reader = Get.find<AccessibilityController>();
     var sequenceIntervalMs = 800;
-    final updates = Stream.periodic(const Duration(seconds: 2))
-        .asyncMap((_) => reader.readerStatus())
-        .distinct();
+    final updates = Stream.periodic(
+      const Duration(seconds: 2),
+    ).asyncMap((_) => reader.readerStatus()).distinct();
     final first = await reader.readerStatus();
     if (!context.mounted) return;
     await showDialog<void>(
@@ -77,9 +78,9 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
                             scenario.$1,
                           );
                           if (msg == null || !dialog.mounted) return;
-                          ScaffoldMessenger.of(dialog).showSnackBar(
-                            SnackBar(content: Text(msg)),
-                          );
+                          ScaffoldMessenger.of(
+                            dialog,
+                          ).showSnackBar(SnackBar(content: Text(msg)));
                         },
                       ),
                   ],
@@ -120,9 +121,9 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
               onPressed: () async {
                 final message = await reader.testOfferImage();
                 if (message == null || !dialog.mounted) return;
-                ScaffoldMessenger.of(dialog).showSnackBar(
-                  SnackBar(content: Text(message)),
-                );
+                ScaffoldMessenger.of(
+                  dialog,
+                ).showSnackBar(SnackBar(content: Text(message)));
               },
             ),
             TextButton.icon(
@@ -133,9 +134,9 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
                   intervalMs: sequenceIntervalMs,
                 );
                 if (message == null || !dialog.mounted) return;
-                ScaffoldMessenger.of(dialog).showSnackBar(
-                  SnackBar(content: Text(message)),
-                );
+                ScaffoldMessenger.of(
+                  dialog,
+                ).showSnackBar(SnackBar(content: Text(message)));
               },
             ),
             TextButton(
@@ -158,86 +159,88 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
         title: 'Configurar Semáforo',
         showBackButton: true,
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: Responsive.hp(context, 5),
-          vertical: Responsive.vp(context, 1.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionHeader(context, 'PREVIEW AO VIVO', isLive: true),
-            SizedBox(height: Responsive.vp(context, 2)),
-            const _PreviewCard(),
-            if (GetPlatform.isAndroid &&
-                Get.isRegistered<AccessibilityController>())
-              TextButton.icon(
-                icon: const AppIcon(AppIcons.monitorHeart),
-                label: const Text('Diagnóstico do leitor'),
-                onPressed: () => _showReaderStatus(context),
-              ),
-            SizedBox(height: Responsive.vp(context, 2.6)),
-            _buildSectionHeader(
-              context,
-              'Limites do Semáforo',
-              icon: AppIcons.traffic,
-            ),
-            SizedBox(height: Responsive.vp(context, 1.2)),
-            const _ThresholdsSection(),
-            SizedBox(height: Responsive.vp(context, 2.6)),
-            Obx(
-              () => _buildSectionHeader(
+      body: PageContent(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: Responsive.hp(context, 5),
+            vertical: Responsive.vp(context, 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionHeader(context, 'PREVIEW AO VIVO', isLive: true),
+              SizedBox(height: Responsive.vp(context, 2)),
+              const _PreviewCard(),
+              if (GetPlatform.isAndroid &&
+                  Get.isRegistered<AccessibilityController>())
+                TextButton.icon(
+                  icon: const AppIcon(AppIcons.monitorHeart),
+                  label: const Text('Diagnóstico do leitor'),
+                  onPressed: () => _showReaderStatus(context),
+                ),
+              SizedBox(height: Responsive.vp(context, 2.6)),
+              _buildSectionHeader(
                 context,
-                'Apps Monitorados',
+                'Limites do Semáforo',
+                icon: AppIcons.traffic,
+              ),
+              SizedBox(height: Responsive.vp(context, 1.2)),
+              const _ThresholdsSection(),
+              SizedBox(height: Responsive.vp(context, 2.6)),
+              Obx(
+                () => _buildSectionHeader(
+                  context,
+                  'Apps Monitorados',
+                  icon: AppIcons.gridView,
+                  trailing:
+                      '${controller.selectedMonitoredAppsCount} selecionados',
+                ),
+              ),
+              SizedBox(height: Responsive.vp(context, 1.0)),
+              const TrafficLightMonitoredAppsSection(),
+              SizedBox(height: Responsive.vp(context, 2.4)),
+              _buildSectionHeader(
+                context,
+                'Posição na Tela',
                 icon: AppIcons.gridView,
-                trailing:
-                    '${controller.selectedMonitoredAppsCount} selecionados',
               ),
-            ),
-            SizedBox(height: Responsive.vp(context, 1.0)),
-            const TrafficLightMonitoredAppsSection(),
-            SizedBox(height: Responsive.vp(context, 2.4)),
-            _buildSectionHeader(
-              context,
-              'Posição na Tela',
-              icon: AppIcons.gridView,
-            ),
-            SizedBox(height: Responsive.vp(context, 2)),
-            _PositionSelector(),
-            SizedBox(height: Responsive.vp(context, 4)),
-            _buildSectionHeader(
-              context,
-              'Tema do Card',
-              icon: AppIcons.palette,
-            ),
-            SizedBox(height: Responsive.vp(context, 2)),
-            _ThemeSelector(),
-            SizedBox(height: Responsive.vp(context, 4)),
-            Obx(
-              () => _buildSectionHeader(
+              SizedBox(height: Responsive.vp(context, 2)),
+              _PositionSelector(),
+              SizedBox(height: Responsive.vp(context, 4)),
+              _buildSectionHeader(
                 context,
-                'Indicadores',
-                icon: AppIcons.dashboardCustomize,
-                trailing:
-                    '${controller.selectedIndicatorsCount}/4 selecionados',
+                'Tema do Card',
+                icon: AppIcons.palette,
               ),
-            ),
-            SizedBox(height: Responsive.vp(context, 2)),
-            _IndicatorsGrid(),
-            SizedBox(height: Responsive.vp(context, 4)),
-            _buildSectionHeader(
-              context,
-              'Ajustes Visuais',
-              icon: AppIcons.tune,
-            ),
-            SizedBox(height: Responsive.vp(context, 2)),
-            _VisualAdjustments(),
-            SizedBox(height: Responsive.vp(context, 4)),
-            _ColorBlindToggle(),
-            SizedBox(height: Responsive.vp(context, 5)),
-            _SaveButton(),
-            SizedBox(height: Responsive.vp(context, 5)),
-          ],
+              SizedBox(height: Responsive.vp(context, 2)),
+              _ThemeSelector(),
+              SizedBox(height: Responsive.vp(context, 4)),
+              Obx(
+                () => _buildSectionHeader(
+                  context,
+                  'Indicadores',
+                  icon: AppIcons.dashboardCustomize,
+                  trailing:
+                      '${controller.selectedIndicatorsCount}/4 selecionados',
+                ),
+              ),
+              SizedBox(height: Responsive.vp(context, 2)),
+              _IndicatorsGrid(),
+              SizedBox(height: Responsive.vp(context, 4)),
+              _buildSectionHeader(
+                context,
+                'Ajustes Visuais',
+                icon: AppIcons.tune,
+              ),
+              SizedBox(height: Responsive.vp(context, 2)),
+              _VisualAdjustments(),
+              SizedBox(height: Responsive.vp(context, 4)),
+              _ColorBlindToggle(),
+              SizedBox(height: Responsive.vp(context, 5)),
+              _SaveButton(),
+              SizedBox(height: Responsive.vp(context, 5)),
+            ],
+          ),
         ),
       ),
     );
@@ -273,16 +276,17 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
           ),
           SizedBox(width: Responsive.sp(context, 8)),
         ],
-        Text(
-          title.toUpperCase(),
-          style: textTheme.labelMedium?.copyWith(
-            color: colors.textSecondary,
-            fontSize: Responsive.sp(context, 13),
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
+        Expanded(
+          child: Text(
+            title.toUpperCase(),
+            style: textTheme.labelMedium?.copyWith(
+              color: colors.textSecondary,
+              fontSize: Responsive.sp(context, 13),
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            ),
           ),
         ),
-        const Spacer(),
         if (trailing != null)
           Text(
             trailing,
@@ -329,11 +333,11 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
       final signalColor = _resolveSignalColor(
         signalStatus,
         controller.colorBlindMode.value,
-        colors,
+        controller.selectedTheme.value,
       );
 
       return Container(
-        height: Responsive.vp(context, 40),
+        height: Responsive.vp(context, 40).clamp(320.0, 400.0),
         width: double.infinity,
         decoration: BoxDecoration(
           color: colors.surfaceMuted,
@@ -352,8 +356,8 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
               ),
             ),
             Container(
-              width: Responsive.hp(context, 55),
-              height: Responsive.vp(context, 36),
+              width: Responsive.hp(context, 55).clamp(0.0, 264.0),
+              height: Responsive.vp(context, 36).clamp(288.0, 360.0),
               decoration: BoxDecoration(
                 color: colors.background,
                 borderRadius: AppRadius.lgAll,
@@ -436,15 +440,18 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                 backgroundColor: colors.purple,
               ),
               SizedBox(width: Responsive.sp(context, 8)),
-              Text(
-                'Ricardo Silva',
-                style: textTheme.labelSmall?.copyWith(
-                  color: colors.textPrimary,
-                  fontSize: Responsive.sp(context, 10),
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  'Ricardo Silva',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colors.textPrimary,
+                    fontSize: Responsive.sp(context, 10),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Spacer(),
               Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: Responsive.sp(context, 4),
@@ -513,14 +520,13 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     _PreviewSignalStatus signalStatus,
     Color signalColor,
   ) {
-    final colors = context.colors;
     final position = controller.selectedPosition.value;
     final isSide =
         position == TrafficLightPosition.esquerda ||
         position == TrafficLightPosition.direita;
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final screenWidth = MediaQuery.sizeOf(context).width.clamp(1.0, 480.0);
     final cardWidth = isSide ? 104.0 : (screenWidth - 32).clamp(1.0, 356.0);
-    final previewScale = Responsive.hp(context, 55) / screenWidth;
+    const previewScale = 0.55;
     final fontSize = controller.fontSize.value;
     final labelSize = isSide ? 9.0 : (fontSize * 0.42).clamp(9.0, 11.0);
     final valueSize = isSide ? 18.0 : (fontSize * 0.9).clamp(18.0, 22.0);
@@ -587,7 +593,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
             decoration: BoxDecoration(
               color: theme.backgroundColor,
               borderRadius: radius,
-              boxShadow: AppShadows.overlay(colors),
+              boxShadow: AppShadows.overlay(context.colors),
             ),
             child: DecoratedBox(
               position: DecorationPosition.foreground,
@@ -657,11 +663,13 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                             child: _overlayText(
                               switch (signalStatus) {
                                 _PreviewSignalStatus.good => 'bom',
-                                _PreviewSignalStatus.medium => 'medio',
+                                _PreviewSignalStatus.medium => 'médio',
                                 _PreviewSignalStatus.bad => 'ruim',
                               },
                               10,
-                              colors.contrastOn(signalColor),
+                              signalColor.computeLuminance() > 0.179
+                                  ? AppPalette.black
+                                  : AppPalette.white,
                             ),
                           ),
                         ],
@@ -702,8 +710,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     TrafficLightPosition position,
     Widget child,
   ) {
-    final inset =
-        40 * Responsive.hp(context, 55) / MediaQuery.sizeOf(context).width;
+    const inset = 22.0;
     return Positioned.fill(
       top: position == TrafficLightPosition.topo ? inset : 0,
       bottom: position == TrafficLightPosition.rodape ? inset : 0,
@@ -816,27 +823,20 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
   Color _resolveSignalColor(
     _PreviewSignalStatus status,
     bool colorBlindMode,
-    AppColorTokens colors,
+    TrafficLightTheme theme,
   ) {
-    if (colorBlindMode) {
-      switch (status) {
-        case _PreviewSignalStatus.good:
-          return colors.accentInfo;
-        case _PreviewSignalStatus.medium:
-          return AppPalette.amberBright;
-        case _PreviewSignalStatus.bad:
-          return colors.purple;
-      }
-    }
-
-    switch (status) {
-      case _PreviewSignalStatus.good:
-        return colors.positive;
-      case _PreviewSignalStatus.medium:
-        return AppPalette.amberBright;
-      case _PreviewSignalStatus.bad:
-        return colors.negative;
-    }
+    final dark = theme == TrafficLightTheme.escuro;
+    return switch (status) {
+      _PreviewSignalStatus.good when colorBlindMode =>
+        dark ? AppPalette.blueDark : AppPalette.blueLight,
+      _PreviewSignalStatus.good =>
+        dark ? AppPalette.greenDark : AppPalette.greenLight,
+      _PreviewSignalStatus.medium => AppPalette.amberBright,
+      _PreviewSignalStatus.bad when colorBlindMode =>
+        dark ? AppPalette.purpleDark : AppPalette.purpleLight,
+      _PreviewSignalStatus.bad =>
+        dark ? AppPalette.redDark : AppPalette.redLight,
+    };
   }
 
   String _overlayMetricLabel(String name) {
@@ -876,17 +876,17 @@ class _TrafficLightPreviewTheme {
         return const _TrafficLightPreviewTheme(
           backgroundColor: AppPalette.white,
           primaryTextColor: AppPalette.dark950,
-          labelColor: AppPalette.gray500,
+          labelColor: AppPalette.gray600,
           badgeBackgroundColor: AppPalette.black,
           badgeTextColor: AppPalette.white,
         );
       case TrafficLightTheme.escuro:
         return const _TrafficLightPreviewTheme(
           backgroundColor: AppPalette.dark950,
-          primaryTextColor: AppPalette.gray50,
+          primaryTextColor: AppPalette.white,
           labelColor: AppPalette.darkTextSecondary,
-          badgeBackgroundColor: AppPalette.gray100,
-          badgeTextColor: AppPalette.dark950,
+          badgeBackgroundColor: AppPalette.white,
+          badgeTextColor: AppPalette.black,
         );
       case TrafficLightTheme.verde:
         return _TrafficLightPreviewTheme(
@@ -896,7 +896,7 @@ class _TrafficLightPreviewTheme {
             0.55,
           )!,
           primaryTextColor: AppPalette.black,
-          labelColor: AppPalette.black,
+          labelColor: AppPalette.dark950,
           badgeBackgroundColor: AppPalette.black,
           badgeTextColor: AppPalette.white,
         );
@@ -1229,9 +1229,14 @@ class _PositionSelector extends GetView<TrafficLightSettingsController> {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      spacing: 8,
       children: [
-        _buildItem(context, TrafficLightPosition.topo, AppIcons.alignTop, 'Topo'),
+        _buildItem(
+          context,
+          TrafficLightPosition.topo,
+          AppIcons.alignTop,
+          'Topo',
+        ),
         _buildItem(
           context,
           TrafficLightPosition.esquerda,
@@ -1265,36 +1270,40 @@ class _PositionSelector extends GetView<TrafficLightSettingsController> {
 
     return Obx(() {
       final isSelected = controller.selectedPosition.value == pos;
-      return GestureDetector(
-        onTap: () => controller.selectedPosition.value = pos,
-        child: Container(
-          width: (Responsive.width(context) - 70) / 4,
-          padding: EdgeInsets.symmetric(vertical: Responsive.vp(context, 1.5)),
-          decoration: BoxDecoration(
-            color: isSelected ? colors.primary : colors.surfaceSubtle,
-            borderRadius: AppRadius.lgAll,
-            border: Border.all(
-              color: isSelected ? colors.primary : colors.borderSubtle,
-              width: isSelected ? 2 : 1,
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => controller.selectedPosition.value = pos,
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              vertical: Responsive.vp(context, 1.5),
             ),
-          ),
-          child: Column(
-            children: [
-              AppIcon(
-                icon,
-                color: isSelected ? colors.onPrimary : colors.textSecondary,
-                size: Responsive.sp(context, 24),
+            decoration: BoxDecoration(
+              color: isSelected ? colors.primary : colors.surfaceSubtle,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(
+                color: isSelected ? colors.primary : colors.borderSubtle,
+                width: isSelected ? 2 : 1,
               ),
-              SizedBox(height: Responsive.vp(context, 1)),
-              Text(
-                label,
-                style: textTheme.labelSmall?.copyWith(
+            ),
+            child: Column(
+              children: [
+                AppIcon(
+                  icon,
                   color: isSelected ? colors.onPrimary : colors.textSecondary,
-                  fontSize: Responsive.sp(context, 11),
-                  fontWeight: FontWeight.w600,
+                  size: Responsive.sp(context, 24),
                 ),
-              ),
-            ],
+                SizedBox(height: Responsive.vp(context, 1)),
+                Text(
+                  label,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: isSelected ? colors.onPrimary : colors.textSecondary,
+                    fontSize: Responsive.sp(context, 11),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -1306,7 +1315,7 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      spacing: 8,
       children: [
         _buildItem(
           context,
@@ -1345,61 +1354,69 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
 
     return Obx(() {
       final isSelected = controller.selectedTheme.value == theme;
-      return GestureDetector(
-        onTap: () => controller.selectedTheme.value = theme,
-        child: Column(
-          children: [
-            Container(
-              width: (Responsive.width(context) - 60) / 3,
-              height: Responsive.vp(context, 8),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: AppRadius.lgAll,
-                border: Border.all(
-                  color: isSelected ? colors.borderStrong : colors.borderSubtle,
-                  width: 2,
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => controller.selectedTheme.value = theme,
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                height: Responsive.vp(context, 8),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: AppRadius.lgAll,
+                  border: Border.all(
+                    color: isSelected
+                        ? colors.borderStrong
+                        : colors.borderSubtle,
+                    width: 2,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(width: 2, height: 20, color: colors.positive),
+                      const SizedBox(width: 4),
+                      Text(
+                        '2.35',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: text,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 2,
+                        height: 20,
+                        color: AppPalette.amberBright,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '52',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: text,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(width: 2, height: 20, color: colors.positive),
-                  const SizedBox(width: 4),
-                  Text(
-                    '2.35',
-                    style: textTheme.labelLarge?.copyWith(
-                      color: text,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 2,
-                    height: 20,
-                    color: AppPalette.amberBright,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '52',
-                    style: textTheme.labelLarge?.copyWith(
-                      color: text,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+              SizedBox(height: Responsive.vp(context, 1)),
+              Text(
+                label,
+                style: textTheme.labelMedium?.copyWith(
+                  color: isSelected ? colors.textPrimary : colors.textSecondary,
+                  fontSize: Responsive.sp(context, 12),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            SizedBox(height: Responsive.vp(context, 1)),
-            Text(
-              label,
-              style: textTheme.labelMedium?.copyWith(
-                color: isSelected ? colors.textPrimary : colors.textSecondary,
-                fontSize: Responsive.sp(context, 12),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     });
@@ -1547,23 +1564,21 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                AppIcon(
-                  _getIcon(label),
-                  size: Responsive.sp(context, 18),
+            AppIcon(
+              _getIcon(label),
+              size: Responsive.sp(context, 18),
+              color: colors.textPrimary,
+            ),
+            SizedBox(width: Responsive.sp(context, 8)),
+            Expanded(
+              child: Text(
+                label,
+                style: textTheme.titleSmall?.copyWith(
                   color: colors.textPrimary,
+                  fontSize: Responsive.sp(context, 14),
+                  fontWeight: FontWeight.w600,
                 ),
-                SizedBox(width: Responsive.sp(context, 8)),
-                Text(
-                  label,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: colors.textPrimary,
-                    fontSize: Responsive.sp(context, 14),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+              ),
             ),
             Container(
               padding: EdgeInsets.symmetric(
@@ -1681,7 +1696,7 @@ class _SaveButton extends GetView<TrafficLightSettingsController> {
 
     return SizedBox(
       width: double.infinity,
-      height: Responsive.vp(context, 7),
+      height: Responsive.vp(context, 7).clamp(48.0, 60.0),
       child: ElevatedButton.icon(
         onPressed: controller.saveSettings,
         icon: AppIcon(

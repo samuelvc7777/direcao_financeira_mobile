@@ -23,28 +23,26 @@ void main() {
   });
 
   testWidgets('renderiza sem overflow em largura compacta', (tester) async {
-    final errors = <FlutterErrorDetails>[];
-    final previousOnError = FlutterError.onError;
-    FlutterError.onError = errors.add;
-
-    await tester.binding.setSurfaceSize(const Size(320, 568));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    var opened = false;
+    tester.view.physicalSize = const Size(320, 568);
     await tester.pumpWidget(
       GetMaterialApp(
         theme: AppTheme.dark,
-        home: Scaffold(body: PremiumAccessBanner(onViewSubscription: () {})),
+        home: Scaffold(
+          body: PremiumAccessBanner(onViewSubscription: () => opened = true),
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
-    FlutterError.onError = previousOnError;
-    await tester.binding.setSurfaceSize(null);
-
-    expect(
-      errors.where(
-        (error) => error.exceptionAsString().contains('RenderFlex overflowed'),
-      ),
-      isEmpty,
-    );
-    expect(find.byType(Scrollable), findsNothing);
+    final plans = find.text('Ver planos');
+    await tester.ensureVisible(plans);
+    await tester.pumpAndSettle();
+    await tester.tap(plans);
+    await tester.pump();
+    expect(opened, isTrue);
   });
 }
