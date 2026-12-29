@@ -1,4 +1,4 @@
-﻿package com.example.direcao_financeira_mobile
+package com.example.direcao_financeira_mobile
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
