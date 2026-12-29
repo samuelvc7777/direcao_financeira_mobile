@@ -73,6 +73,10 @@ tmp/
 supabase/.temp/
 
 # Codex/local tooling artifacts
+/.codex/hooks.json
+/graphify-out/cache/
+/graphify-out/.graphify*
+/graphify-out/manifest.json
 .codex-remote-attachments/
 android/.flutter-tools-gradle-codex/
 android/.gradle-codex-home/
