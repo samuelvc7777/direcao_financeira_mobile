@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../domain/entities/recording_entity.dart';
 import '../../../widgets/app_loading_indicator.dart';
@@ -15,8 +18,8 @@ class RecordingsListSection extends GetView<JourneyController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -37,15 +40,9 @@ class RecordingsListSection extends GetView<JourneyController> {
                 vertical: Responsive.vp(context, 1.0).clamp(6.0, 10.0),
               ),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.midnight : colorScheme.surface,
-                borderRadius: BorderRadius.circular(
-                  Responsive.sp(context, 24).clamp(20.0, 28.0),
-                ),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : colorScheme.onSurface.withValues(alpha: 0.08),
-                ),
+                color: colors.surface,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: colors.borderSubtle),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,14 +58,12 @@ class RecordingsListSection extends GetView<JourneyController> {
                             Responsive.sp(context, 10).clamp(8.0, 12.0),
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.rose,
-                            borderRadius: BorderRadius.circular(
-                              Responsive.sp(context, 16).clamp(12.0, 20.0),
-                            ),
+                            color: colors.negative,
+                            borderRadius: AppRadius.lgAll,
                           ),
-                          child: Icon(
-                            Icons.videocam_rounded,
-                            color: Colors.white,
+                          child: AppIcon(
+                            AppIcons.videocam,
+                            color: colors.onNegative,
                             size: Responsive.sp(context, 24).clamp(20.0, 28.0),
                           ),
                         ),
@@ -81,9 +76,9 @@ class RecordingsListSection extends GetView<JourneyController> {
                             children: [
                               Text(
                                 'Gravacoes',
-                                style: context.textTheme.titleLarge?.copyWith(
+                                style: textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: colorScheme.onSurface,
+                                  color: colors.textPrimary,
                                   fontSize: Responsive.sp(
                                     context,
                                     20,
@@ -101,15 +96,13 @@ class RecordingsListSection extends GetView<JourneyController> {
                                         controller
                                             .recordingsSectionState
                                             .periodLabel,
-                                        style: context.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: colorScheme.onSurface
-                                                  .withValues(alpha: 0.62),
-                                              fontSize: Responsive.sp(
-                                                context,
-                                                14,
-                                              ).clamp(12.0, 16.0),
-                                            ),
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          color: colors.textSecondary,
+                                          fontSize: Responsive.sp(
+                                            context,
+                                            14,
+                                          ).clamp(12.0, 16.0),
+                                        ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                               ),
@@ -121,9 +114,7 @@ class RecordingsListSection extends GetView<JourneyController> {
                             onTap: controller.isCurrentPeriodTodayFilter
                                 ? () => _openPeriodFilter(context)
                                 : controller.resetToTodayFilter,
-                            borderRadius: BorderRadius.circular(
-                              Responsive.sp(context, 12).clamp(8.0, 16.0),
-                            ),
+                            borderRadius: AppRadius.mdAll,
                             child: Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: Responsive.hp(
@@ -136,28 +127,20 @@ class RecordingsListSection extends GetView<JourneyController> {
                                 ).clamp(6.0, 10.0),
                               ),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.1)
-                                    : colorScheme.onSurface.withValues(
-                                        alpha: 0.06,
-                                      ),
-                                borderRadius: BorderRadius.circular(
-                                  Responsive.sp(context, 12).clamp(8.0, 16.0),
-                                ),
+                                color: colors.surfaceMuted,
+                                borderRadius: AppRadius.mdAll,
                               ),
                               child: Row(
                                 children: [
-                                  Icon(
+                                  AppIcon(
                                     controller.isCurrentPeriodTodayFilter
-                                        ? Icons.calendar_today
-                                        : Icons.restart_alt_rounded,
+                                        ? AppIcons.calendarToday
+                                        : AppIcons.restart,
                                     size: Responsive.sp(
                                       context,
                                       16,
                                     ).clamp(14.0, 18.0),
-                                    color: colorScheme.onSurface.withValues(
-                                      alpha: 0.54,
-                                    ),
+                                    color: colors.textSecondary,
                                   ),
                                   SizedBox(
                                     width: Responsive.hp(
@@ -169,8 +152,8 @@ class RecordingsListSection extends GetView<JourneyController> {
                                     controller.isCurrentPeriodTodayFilter
                                         ? 'Filtrar'
                                         : 'Resetar',
-                                    style: TextStyle(
-                                      color: colorScheme.onSurface,
+                                    style: textTheme.labelLarge?.copyWith(
+                                      color: colors.textPrimary,
                                       fontSize: Responsive.sp(
                                         context,
                                         14,
@@ -194,12 +177,8 @@ class RecordingsListSection extends GetView<JourneyController> {
                         Responsive.sp(context, 4).clamp(2.0, 6.0),
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black.withValues(alpha: 0.2)
-                            : colorScheme.onSurface.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(
-                          Responsive.sp(context, 16).clamp(12.0, 20.0),
-                        ),
+                        color: colors.surfaceSubtle,
+                        borderRadius: AppRadius.lgAll,
                       ),
                       child: Obx(() {
                         final state = controller.recordingsSectionState;
@@ -207,16 +186,18 @@ class RecordingsListSection extends GetView<JourneyController> {
                           children: [
                             _StatusTab(
                               label: 'Todos',
-                              icon: Icons.layers_rounded,
-                              color: AppColors.royalBlue,
+                              icon: AppIcons.layers,
+                              color: colors.primary,
+                              selectedForeground: colors.onPrimary,
                               selected: state.selectedStatusFilter == 'Todos',
                               onTap: () => controller
                                   .changeRecordingStatusFilter('Todos'),
                             ),
                             _StatusTab(
                               label: 'Gravando',
-                              icon: Icons.fiber_manual_record_rounded,
-                              color: AppColors.rose,
+                              icon: AppIcons.fiberRecord,
+                              color: colors.negative,
+                              selectedForeground: colors.onNegative,
                               selected:
                                   state.selectedStatusFilter == 'Gravando',
                               onTap: () => controller
@@ -224,8 +205,9 @@ class RecordingsListSection extends GetView<JourneyController> {
                             ),
                             _StatusTab(
                               label: 'Concluidas',
-                              icon: Icons.check_circle_outline_rounded,
-                              color: AppColors.emerald,
+                              icon: AppIcons.checkCircle,
+                              color: colors.positive,
+                              selectedForeground: colors.onPositive,
                               selected:
                                   state.selectedStatusFilter == 'Concluidas',
                               onTap: () => controller
@@ -233,8 +215,9 @@ class RecordingsListSection extends GetView<JourneyController> {
                             ),
                             _StatusTab(
                               label: 'Falhas',
-                              icon: Icons.error_outline_rounded,
-                              color: AppColors.amber,
+                              icon: AppIcons.error,
+                              color: colors.warning,
+                              selectedForeground: colors.onWarning,
                               selected: state.selectedStatusFilter == 'Falhas',
                               onTap: () => controller
                                   .changeRecordingStatusFilter('Falhas'),
@@ -262,7 +245,7 @@ class RecordingsListSection extends GetView<JourneyController> {
 
                     if (state.errorMessage != null && state.isEmpty) {
                       return _RecordingsMessage(
-                        icon: Icons.error_outline_rounded,
+                        icon: AppIcons.error,
                         title: 'Nao foi possivel carregar',
                         message: state.errorMessage!,
                       );
@@ -270,7 +253,7 @@ class RecordingsListSection extends GetView<JourneyController> {
 
                     if (state.isEmpty) {
                       return const _RecordingsMessage(
-                        icon: Icons.video_library_outlined,
+                        icon: AppIcons.videoLibrary,
                         title: 'Nenhuma gravacao encontrada',
                         message:
                             'As gravacoes feitas pelo app aparecerao aqui.',
@@ -290,10 +273,8 @@ class RecordingsListSection extends GetView<JourneyController> {
                             children: [
                               Text(
                                 '${state.visibleCount} de ${state.totalVisibleCount} gravacoes',
-                                style: context.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurface.withValues(
-                                    alpha: 0.58,
-                                  ),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colors.textSecondary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -307,11 +288,11 @@ class RecordingsListSection extends GetView<JourneyController> {
                           (recording) => _RecordingCard(recording: recording),
                         ),
                         if (state.isLoadingMore)
-                          const Padding(
-                            padding: EdgeInsets.all(16),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
                             child: AppLoadingIndicator(
                               size: AppLoadingSize.compact,
-                              accentColor: AppColors.rose,
+                              accentColor: colors.negative,
                             ),
                           ),
                       ],
@@ -359,6 +340,7 @@ class _StatusTab extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.color,
+    required this.selectedForeground,
     required this.selected,
     required this.onTap,
   });
@@ -366,33 +348,32 @@ class _StatusTab extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color color;
+  final Color selectedForeground;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.mdAll,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: AppMotion.fast,
           padding: EdgeInsets.symmetric(
             vertical: Responsive.vp(context, 0.9).clamp(6.0, 9.0),
           ),
           decoration: BoxDecoration(
-            color: selected ? color : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? color : colors.transparent,
+            borderRadius: AppRadius.mdAll,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppIcon(
                 icon,
-                color: selected
-                    ? Colors.white
-                    : colorScheme.onSurface.withValues(alpha: 0.62),
+                color: selected ? selectedForeground : colors.textSecondary,
                 size: Responsive.sp(context, 16).clamp(14.0, 18.0),
               ),
               const SizedBox(height: 2),
@@ -400,10 +381,8 @@ class _StatusTab extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected
-                      ? Colors.white
-                      : colorScheme.onSurface.withValues(alpha: 0.72),
+                style: context.appTextTheme.labelSmall?.copyWith(
+                  color: selected ? selectedForeground : colors.textSecondary,
                   fontSize: Responsive.sp(context, 11).clamp(9.0, 12.0),
                   fontWeight: selected ? FontWeight.bold : FontWeight.w600,
                 ),
@@ -440,7 +419,7 @@ class _RecordingSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       margin: EdgeInsets.symmetric(
@@ -449,11 +428,9 @@ class _RecordingSkeletonCard extends StatelessWidget {
       ),
       padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 18.0)),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 18).clamp(14.0, 22.0),
-        ),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
@@ -490,9 +467,8 @@ class _RecordingCard extends GetView<JourneyController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final status = _RecordingStatusData.from(recording.status);
+    final colors = context.colors;
+    final status = _RecordingStatusData.from(recording.status, colors);
 
     return Container(
       margin: EdgeInsets.symmetric(
@@ -501,16 +477,10 @@ class _RecordingCard extends GetView<JourneyController> {
       ),
       padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 18.0)),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.04)
-            : colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 18).clamp(14.0, 22.0),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
         border: Border.all(
-          color: status.color.withValues(
-            alpha: recording.isActive ? 0.55 : 0.18,
-          ),
+          color: recording.isActive ? status.color : colors.borderSubtle,
         ),
       ),
       child: Row(
@@ -519,10 +489,10 @@ class _RecordingCard extends GetView<JourneyController> {
             width: Responsive.sp(context, 44).clamp(38.0, 48.0),
             height: Responsive.sp(context, 44).clamp(38.0, 48.0),
             decoration: BoxDecoration(
-              color: status.color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
+              color: status.softColor,
+              borderRadius: AppRadius.mdAll,
             ),
-            child: Icon(status.icon, color: status.color),
+            child: AppIcon(status.icon, color: status.color),
           ),
           SizedBox(width: Responsive.hp(context, 3.0).clamp(10.0, 16.0)),
           Expanded(
@@ -534,8 +504,8 @@ class _RecordingCard extends GetView<JourneyController> {
                     Expanded(
                       child: Text(
                         _formatDateTime(recording.startedAt),
-                        style: context.textTheme.titleSmall?.copyWith(
-                          color: colorScheme.onSurface,
+                        style: context.appTextTheme.titleSmall?.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -550,11 +520,11 @@ class _RecordingCard extends GetView<JourneyController> {
                   runSpacing: 6,
                   children: [
                     _InfoChip(
-                      icon: Icons.timer_outlined,
+                      icon: AppIcons.timer,
                       label: _formatDuration(recording.durationSeconds),
                     ),
                     _InfoChip(
-                      icon: Icons.sd_storage_outlined,
+                      icon: AppIcons.storage,
                       label: _formatBytes(recording.fileSizeBytes),
                     ),
                   ],
@@ -571,8 +541,8 @@ class _RecordingCard extends GetView<JourneyController> {
                     : () => PremiumAccessGuard().run(
                         () => controller.openRecording(recording),
                       ),
-                icon: const Icon(Icons.play_circle_outline_rounded),
-                color: AppColors.royalBlue,
+                icon: const AppIcon(AppIcons.playCircle),
+                color: colors.primary,
               ),
               Obx(() {
                 final deleting =
@@ -590,8 +560,8 @@ class _RecordingCard extends GetView<JourneyController> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.delete_outline_rounded),
-                  color: AppColors.rose,
+                      : const AppIcon(AppIcons.delete),
+                  color: colors.negative,
                 );
               }),
             ],
@@ -612,12 +582,12 @@ class _StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: status.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        color: status.softColor,
+        borderRadius: AppRadius.pillAll,
       ),
       child: Text(
         status.label,
-        style: TextStyle(
+        style: context.appTextTheme.labelSmall?.copyWith(
           color: status.color,
           fontSize: 11,
           fontWeight: FontWeight.bold,
@@ -635,19 +605,16 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: 14,
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.55),
-        ),
+        AppIcon(icon, size: 14, color: colors.textSecondary),
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.66),
+          style: context.appTextTheme.bodySmall?.copyWith(
+            color: colors.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -670,32 +637,31 @@ class _RecordingsMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     return Padding(
       padding: EdgeInsets.all(Responsive.sp(context, 24).clamp(18.0, 28.0)),
       child: Column(
         children: [
-          Icon(
+          AppIcon(
             icon,
             size: Responsive.sp(context, 42).clamp(34.0, 48.0),
-            color: colorScheme.onSurface.withValues(alpha: 0.42),
+            color: colors.textTertiary,
           ),
           const SizedBox(height: 12),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: context.textTheme.titleMedium?.copyWith(
+            style: textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
-              color: colorScheme.onSurface,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.62),
-            ),
+            style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
           ),
         ],
       ),
@@ -707,32 +673,37 @@ class _RecordingStatusData {
   const _RecordingStatusData({
     required this.label,
     required this.color,
+    required this.softColor,
     required this.icon,
   });
 
   final String label;
   final Color color;
+  final Color softColor;
   final IconData icon;
 
-  factory _RecordingStatusData.from(String status) {
+  factory _RecordingStatusData.from(String status, AppColorTokens colors) {
     switch (status.toUpperCase()) {
       case RecordingStatus.recording:
-        return const _RecordingStatusData(
+        return _RecordingStatusData(
           label: 'Gravando',
-          color: AppColors.rose,
-          icon: Icons.fiber_manual_record_rounded,
+          color: colors.onNegativeSoft,
+          softColor: colors.negativeSoft,
+          icon: AppIcons.fiberRecord,
         );
       case RecordingStatus.failed:
-        return const _RecordingStatusData(
+        return _RecordingStatusData(
           label: 'Falhou',
-          color: AppColors.amber,
-          icon: Icons.error_outline_rounded,
+          color: colors.onWarningSoft,
+          softColor: colors.warningSoft,
+          icon: AppIcons.error,
         );
       default:
-        return const _RecordingStatusData(
+        return _RecordingStatusData(
           label: 'Concluida',
-          color: AppColors.emerald,
-          icon: Icons.check_circle_outline_rounded,
+          color: colors.onPositiveSoft,
+          softColor: colors.positiveSoft,
+          icon: AppIcons.checkCircle,
         );
     }
   }

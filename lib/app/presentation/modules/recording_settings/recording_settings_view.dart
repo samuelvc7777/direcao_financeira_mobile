@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/recording/recording_settings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/responsive.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'recording_settings_controller.dart';
@@ -12,8 +15,11 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Configurar gravação',
         subtitle: 'Qualidade, áudio e performance',
@@ -47,7 +53,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                       SizedBox(height: Responsive.vp(context, 2.4)),
                       _RecordingSection(
                         title: 'Resolução',
-                        icon: Icons.aspect_ratio_rounded,
+                        icon: AppIcons.aspectRatio,
                         child: Obx(
                           () => _OptionWrap(
                             items: RecordingResolution.values
@@ -68,7 +74,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                       SizedBox(height: Responsive.vp(context, 2.2)),
                       _RecordingSection(
                         title: 'FPS',
-                        icon: Icons.motion_photos_on_rounded,
+                        icon: AppIcons.motionPhotos,
                         child: Obx(
                           () => _OptionWrap(
                             items: const [24, 30, 60]
@@ -92,8 +98,8 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                               ? 'O microfone será incluído na próxima gravação.'
                               : 'A gravação ficará apenas em vídeo.',
                           icon: controller.isAudioEnabled.value
-                              ? Icons.mic_rounded
-                              : Icons.mic_off_rounded,
+                              ? AppIcons.mic
+                              : AppIcons.micOff,
                           value: controller.isAudioEnabled.value,
                           onChanged: controller.toggleAudio,
                         ),
@@ -101,7 +107,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                       SizedBox(height: Responsive.vp(context, 2.2)),
                       _RecordingSection(
                         title: 'Câmera',
-                        icon: Icons.cameraswitch_rounded,
+                        icon: AppIcons.cameraSwitch,
                         child: Obx(
                           () => _OptionWrap(
                             items: RecordingCameraFacing.values
@@ -122,7 +128,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                       SizedBox(height: Responsive.vp(context, 2.2)),
                       _RecordingSection(
                         title: 'Compressão',
-                        icon: Icons.high_quality_rounded,
+                        icon: AppIcons.highQuality,
                         child: Obx(
                           () => _OptionWrap(
                             items: RecordingCompressionProfile.values
@@ -143,7 +149,7 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                         ),
                       ),
                       SizedBox(height: Responsive.vp(context, 2.2)),
-                      _AdviceCard(
+                      const _AdviceCard(
                         title: 'O que vale mais a pena ajustar',
                         message:
                             'Se quiser economizar espaço e bateria, mantenha 720p, 30 fps, áudio ligado só quando precisar e compressão equilibrada. Para melhor nitidez, use 1080p com compressão alta.',
@@ -161,31 +167,33 @@ class RecordingSettingsView extends GetView<RecordingSettingsController> {
                                 ? SizedBox(
                                     width: Responsive.sp(context, 18),
                                     height: Responsive.sp(context, 18),
-                                    child: const CircularProgressIndicator(
+                                    child: CircularProgressIndicator(
                                       strokeWidth: 2,
+                                      color: colors.onPrimary,
                                     ),
                                   )
-                                : Icon(
-                                    Icons.save_rounded,
-                                    color: Colors.white,
+                                : AppIcon(
+                                    AppIcons.save,
+                                    color: colors.onPrimary,
                                     size: Responsive.sp(context, 20),
                                   ),
                             label: Text(
                               controller.isLoading.value
                                   ? 'Salvando...'
                                   : 'Salvar configurações',
-                              style: TextStyle(
-                                color: Colors.white,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colors.onPrimary,
                                 fontSize: Responsive.sp(context, 16),
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  Responsive.sp(context, 16),
-                                ),
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                              disabledBackgroundColor: colors.surfaceMuted,
+                              disabledForegroundColor: colors.textTertiary,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: AppRadius.lgAll,
                               ),
                               elevation: 0,
                             ),
@@ -211,18 +219,17 @@ class _RecordingSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(
       () => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: colorScheme.onSurface.withValues(alpha: 0.08),
-          ),
+          color: colors.surfaceSubtle,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: Row(
           children: [
@@ -230,26 +237,12 @@ class _RecordingSummaryCard extends StatelessWidget {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.royalBlue.withValues(alpha: 0.96),
-                    AppColors.electricCyan.withValues(alpha: 0.82),
-                  ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.royalBlue.withValues(alpha: 0.18),
-                    blurRadius: 16,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                color: colors.inverseSurface,
+                borderRadius: AppRadius.lgAll,
               ),
-              child: Icon(
-                Icons.videocam_rounded,
-                color: colorScheme.onPrimary,
+              child: AppIcon(
+                AppIcons.videocam,
+                color: colors.onInverseSurface,
                 size: 26,
               ),
             ),
@@ -260,8 +253,8 @@ class _RecordingSummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     'Perfil atual',
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.62),
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.textSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
@@ -270,17 +263,16 @@ class _RecordingSummaryCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     controller.summaryText,
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontSize: 16,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'As alterações valem na próxima gravação.',
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.62),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
                       fontSize: 13,
                     ),
                   ),
@@ -307,25 +299,26 @@ class _RecordingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(
+            AppIcon(
               icon,
-              color: colorScheme.onSurfaceVariant,
+              color: colors.textSecondary,
               size: Responsive.sp(context, 20),
             ),
             SizedBox(width: Responsive.sp(context, 8)),
             Text(
               title.toUpperCase(),
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
+              style: textTheme.labelMedium?.copyWith(
+                color: colors.textSecondary,
                 fontSize: Responsive.sp(context, 13),
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
               ),
             ),
@@ -336,11 +329,9 @@ class _RecordingSection extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: colorScheme.onSurface.withValues(alpha: 0.08),
-            ),
+            color: colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: child,
         ),
@@ -366,17 +357,16 @@ class _ToggleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: colorScheme.onSurface.withValues(alpha: 0.08),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
@@ -384,17 +374,10 @@ class _ToggleCard extends StatelessWidget {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.amber.withValues(alpha: 0.96),
-                  AppColors.rose.withValues(alpha: 0.86),
-                ],
-              ),
+              color: colors.surfaceMuted,
+              borderRadius: AppRadius.lgAll,
             ),
-            child: Icon(icon, color: colorScheme.onPrimary, size: 24),
+            child: AppIcon(icon, color: colors.textPrimary, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -403,17 +386,16 @@ class _ToggleCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 16,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.62),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -423,8 +405,10 @@ class _ToggleCard extends StatelessWidget {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: colorScheme.primary,
-            activeTrackColor: colorScheme.primary.withValues(alpha: 0.3),
+            activeThumbColor: colors.onPrimary,
+            activeTrackColor: colors.primary,
+            inactiveThumbColor: colors.textSecondary,
+            inactiveTrackColor: colors.surfaceMuted,
           ),
         ],
       ),
@@ -440,22 +424,23 @@ class _AdviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.royalBlue.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.royalBlue.withValues(alpha: 0.14)),
+        color: colors.accentInfoSoft,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.accentInfo.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            color: AppColors.royalBlue,
+          AppIcon(
+            AppIcons.info,
+            color: colors.accentInfo,
             size: Responsive.sp(context, 22),
           ),
           SizedBox(width: Responsive.sp(context, 12)),
@@ -465,17 +450,16 @@ class _AdviceCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 14,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.72),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -513,28 +497,27 @@ class _SelectChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillAll,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: AppMotion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.12)
-              : colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
+          color: selected ? colors.primary : colors.surfaceMuted,
+          borderRadius: AppRadius.pillAll,
           border: Border.all(
-            color: selected ? AppColors.primary : colorScheme.outlineVariant,
+            color: selected ? colors.primary : colors.borderSubtle,
             width: 1.5,
           ),
         ),
         child: Text(
           label,
-          style: TextStyle(
-            color: selected ? AppColors.primary : colorScheme.onSurfaceVariant,
+          style: textTheme.labelMedium?.copyWith(
+            color: selected ? colors.onPrimary : colors.textPrimary,
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),

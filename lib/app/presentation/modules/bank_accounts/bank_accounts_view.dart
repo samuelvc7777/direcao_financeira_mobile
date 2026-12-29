@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../domain/entities/bank_account_entity.dart';
 import '../../widgets/finance_management_design.dart';
 import '../home/home_controller.dart';
@@ -172,11 +173,9 @@ class _AccountSummary extends StatelessWidget {
               IconButton(
                 tooltip: visible ? 'Ocultar valores' : 'Mostrar valores',
                 onPressed: onVisibilityChanged,
-                icon: Icon(
-                  visible
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
+                icon: AppIcon(
+                  visible ? AppIcons.visibility : AppIcons.visibilityOff,
+                  size: AppIconSize.md,
                 ),
                 style: IconButton.styleFrom(
                   foregroundColor: ink,
@@ -239,14 +238,11 @@ class _AccountRow extends StatelessWidget {
     const section = FinanceSection.accounts;
     final active = account.isActive;
     final (icon, type) = switch (account.accountType) {
-      AccountType.checking => (
-        Icons.account_balance_outlined,
-        'Conta corrente',
-      ),
-      AccountType.savings => (Icons.savings_outlined, 'Poupança'),
-      AccountType.wallet => (Icons.account_balance_wallet_outlined, 'Carteira'),
-      AccountType.investment => (Icons.trending_up, 'Investimento'),
-      AccountType.other => (Icons.folder_outlined, 'Outro'),
+      AccountType.checking => (AppIcons.bank, 'Conta corrente'),
+      AccountType.savings => (AppIcons.savings, 'Poupança'),
+      AccountType.wallet => (AppIcons.wallet, 'Carteira'),
+      AccountType.investment => (AppIcons.trendingUp, 'Investimento'),
+      AccountType.other => (AppIcons.folder, 'Outro'),
     };
     final (iconFill, iconInk) = active
         ? (section.container(design), section.onContainer(design))

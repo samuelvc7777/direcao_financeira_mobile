@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import 'auth_primary_button.dart';
 import 'sensitive_data_consent_card.dart';
 
 Future<bool> showAuthSensitiveDataConsentSheet(BuildContext context) async {
+  final colors = context.colors;
   final result = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    backgroundColor: colors.surface,
+    barrierColor: colors.scrim,
+    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
     builder: (_) => const _AuthSensitiveDataConsentSheet(),
   );
 
@@ -32,27 +35,31 @@ class _AuthSensitiveDataConsentSheetState
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final availableHeight = MediaQuery.sizeOf(context).height * 0.86;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: availableHeight),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(24, 18, 24, 24 + bottomInset),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xxl,
+          AppSpacing.lg,
+          AppSpacing.xxl,
+          AppSpacing.xxl + bottomInset,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 44,
+              width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(999),
+                color: colors.borderSubtle,
+                borderRadius: AppRadius.pillAll,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.lg),
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -62,7 +69,7 @@ class _AuthSensitiveDataConsentSheetState
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             AuthPrimaryButton(
               label: 'LI E CONCORDO',
               isLoading: false,

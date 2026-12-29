@@ -169,7 +169,10 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: FilledButton.styleFrom(
+              backgroundColor: Get.theme.colorScheme.error,
+              foregroundColor: Get.theme.colorScheme.onError,
+            ),
             onPressed: () => Get.back(result: true),
             child: const Text('Excluir'),
           ),
@@ -222,7 +225,10 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: FilledButton.styleFrom(
+              backgroundColor: Get.theme.colorScheme.error,
+              foregroundColor: Get.theme.colorScheme.onError,
+            ),
             onPressed: () => Get.back(result: true),
             child: const Text('Excluir'),
           ),
@@ -1097,7 +1103,10 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: FilledButton.styleFrom(
+              backgroundColor: Get.theme.colorScheme.error,
+              foregroundColor: Get.theme.colorScheme.onError,
+            ),
             onPressed: () => Get.back(result: true),
             child: const Text('Excluir'),
           ),
@@ -2231,47 +2240,18 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
   }
 
   void _showSuccess(String message) {
-    _showSnackbar(
-      title: 'Sucesso',
-      message: message,
-      backgroundColor: const Color(0xFF03A696),
-    );
+    if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
+    AppSnackbar.success('Sucesso', message);
   }
 
   void _showWarning(String title, String message) {
-    _showSnackbar(
-      title: title,
-      message: message,
-      backgroundColor: Colors.orangeAccent,
-    );
+    if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
+    AppSnackbar.warning(title, message);
   }
 
   void _showError(String title, String message) {
-    _showSnackbar(
-      title: title,
-      message: message,
-      backgroundColor: Colors.redAccent,
-    );
-  }
-
-  void _showSnackbar({
-    required String title,
-    required String message,
-    required Color backgroundColor,
-  }) {
-    if (Get.isSnackbarOpen) {
-      Get.closeCurrentSnackbar();
-    }
-
-    AppSnackbar.show(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: backgroundColor,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(8),
-      borderRadius: 8,
-    );
+    if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
+    AppSnackbar.error(title, message);
   }
 
   Future<void> toggleTrafficLight() async {
@@ -2374,21 +2354,9 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
       isAssistantActive: isAssistantActive.value,
       onAssistantStateChanged: (isActive) => isAssistantActive.value = isActive,
       onBusyStateChanged: (isBusy) => isAssistantBusy.value = isBusy,
-      showSuccess: (title, message) => _showSnackbar(
-        title: title,
-        message: message,
-        backgroundColor: const Color(0xFF03A696),
-      ),
-      showWarning: (title, message) => _showSnackbar(
-        title: title,
-        message: message,
-        backgroundColor: Colors.orangeAccent,
-      ),
-      showError: (title, message) => _showSnackbar(
-        title: title,
-        message: message,
-        backgroundColor: Colors.redAccent,
-      ),
+      showSuccess: (title, message) => AppSnackbar.success(title, message),
+      showWarning: (title, message) => AppSnackbar.warning(title, message),
+      showError: (title, message) => AppSnackbar.error(title, message),
     );
   }
 
@@ -2399,23 +2367,11 @@ class JourneyController extends GetxController with WidgetsBindingObserver {
       onRecordingStateChanged: (recording) => activeRecording.value = recording,
       onBusyStateChanged: (isBusy) => isRecordingBusy.value = isBusy,
       showSuccess: (title, message) {
-        _showSnackbar(
-          title: title,
-          message: message,
-          backgroundColor: const Color(0xFF03A696),
-        );
+        AppSnackbar.success(title, message);
         refreshJourneyData(silent: true, showErrors: false);
       },
-      showWarning: (title, message) => _showSnackbar(
-        title: title,
-        message: message,
-        backgroundColor: Colors.orangeAccent,
-      ),
-      showError: (title, message) => _showSnackbar(
-        title: title,
-        message: message,
-        backgroundColor: Colors.redAccent,
-      ),
+      showWarning: (title, message) => AppSnackbar.warning(title, message),
+      showError: (title, message) => AppSnackbar.error(title, message),
     );
   }
 

@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_spacing.dart';
+
 class LoginHeader extends StatelessWidget {
   const LoginHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       children: [
@@ -15,25 +19,17 @@ class LoginHeader extends StatelessWidget {
           height: 152,
           fit: BoxFit.contain,
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpacing.lg + 2),
         Text(
           'Direção Financeira',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 29,
-            fontWeight: FontWeight.w800,
-            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-          ),
+          style: textTheme.displayMedium,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           'Gestão de elite para motoristas',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-          ),
+          style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
       ],
     );

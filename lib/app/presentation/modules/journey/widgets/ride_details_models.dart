@@ -1,31 +1,32 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
 
 /// Modelo de dados visual para o status de uma corrida.
 class RideStatusData {
   const RideStatusData({required this.label, required this.color});
 
-  factory RideStatusData.from(String status) {
+  factory RideStatusData.from(String status, AppColorTokens colors) {
     switch (status) {
       case 'FINISHED':
-        return const RideStatusData(
-          label: 'Finalizada',
-          color: AppColors.emerald,
-        );
+        return RideStatusData(label: 'Finalizada', color: colors.positive);
       case 'CANCELED':
       case 'CANCELLED':
-        return const RideStatusData(label: 'Cancelada', color: AppColors.rose);
+        return RideStatusData(label: 'Cancelada', color: colors.negative);
       case 'ACCEPTED':
-        return const RideStatusData(label: 'Aceita', color: AppColors.sky);
+        return RideStatusData(label: 'Aceita', color: colors.accentInfo);
       case 'IN_PROGRESS':
-        return const RideStatusData(label: 'Em viagem', color: AppColors.sky);
+        return RideStatusData(label: 'Em viagem', color: colors.accentInfo);
       case 'AWAITING_PAYMENT':
-        return const RideStatusData(label: 'Confirmar valor', color: AppColors.amber);
+        return RideStatusData(
+          label: 'Confirmar valor',
+          color: colors.warning,
+        );
       case 'PENDING':
-        return const RideStatusData(label: 'Pendente', color: AppColors.amber);
+        return RideStatusData(label: 'Pendente', color: colors.warning);
       default:
-        return RideStatusData(label: status, color: AppColors.sky);
+        return RideStatusData(label: status, color: colors.accentInfo);
     }
   }
 
@@ -63,25 +64,25 @@ class RidePaymentOption {
   static const creditOrDebitCard = RidePaymentOption(
     code: 'CARD',
     label: 'Cartao credito e debito',
-    icon: Icons.credit_card_rounded,
+    icon: AppIcons.creditCard,
   );
 
   static const cash = RidePaymentOption(
     code: 'CASH',
     label: 'Dinheiro',
-    icon: Icons.payments_rounded,
+    icon: AppIcons.payments,
   );
 
   static const pix = RidePaymentOption(
     code: 'PIX',
     label: 'Pix',
-    icon: Icons.pix_rounded,
+    icon: AppIcons.pix,
   );
 
   static const voucher = RidePaymentOption(
     code: 'VOUCHER',
     label: 'Voucher',
-    icon: Icons.confirmation_number_rounded,
+    icon: AppIcons.ticket,
   );
 
   static const all = <RidePaymentOption>[creditOrDebitCard, cash, pix, voucher];

@@ -2,6 +2,10 @@ import 'package:currency_text_input_formatter/currency_text_input_formatter.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import 'transaction_form_theme.dart';
 
 final _currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
@@ -40,8 +44,10 @@ class TransactionFormLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     final subtitle = this.subtitle;
     return Scaffold(
+      backgroundColor: tokens.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -49,12 +55,15 @@ class TransactionFormLayout extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(
-                        color: colors.outlineVariant.withValues(alpha: .6),
-                      ),
+                      bottom: BorderSide(color: tokens.borderSubtle),
                     ),
                   ),
                   child: Column(
@@ -64,26 +73,32 @@ class TransactionFormLayout extends StatelessWidget {
                           IconButton.outlined(
                             tooltip: 'Voltar',
                             style: IconButton.styleFrom(
-                              backgroundColor: colors.formFieldSurface,
-                              foregroundColor: colors.onSurface,
-                              side: BorderSide(color: colors.outlineVariant),
+                              backgroundColor: tokens.surfaceSubtle,
+                              foregroundColor: tokens.textPrimary,
+                              side: BorderSide(color: tokens.borderSubtle),
                             ),
                             onPressed: isSaving
                                 ? null
                                 : () => Navigator.maybePop(context),
-                            icon: const Icon(Icons.arrow_back, size: 20),
+                            icon: const AppIcon(
+                              AppIcons.arrowBack,
+                              size: AppIconSize.md,
+                            ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: AppSpacing.md),
                           Container(
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
                               color: kind.container(colors),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: AppRadius.mdAll,
                             ),
-                            child: Icon(kind.icon, color: kind.accent(colors)),
+                            child: AppIcon(
+                              kind.icon,
+                              color: kind.accent(colors),
+                            ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: AppSpacing.md),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,14 +106,14 @@ class TransactionFormLayout extends StatelessWidget {
                                 Text(
                                   title,
                                   style: transactionFormTitle.copyWith(
-                                    color: colors.onSurface,
+                                    color: tokens.textPrimary,
                                   ),
                                 ),
                                 if (subtitle != null)
                                   Text(
                                     subtitle,
                                     style: transactionFormCaption.copyWith(
-                                      color: colors.onSurfaceVariant,
+                                      color: tokens.textSecondary,
                                     ),
                                   ),
                               ],
@@ -107,7 +122,7 @@ class TransactionFormLayout extends StatelessWidget {
                         ],
                       ),
                       if (typeSelector != null) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.md),
                         typeSelector!,
                       ],
                     ],
@@ -116,15 +131,15 @@ class TransactionFormLayout extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 20,
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.xl,
                     ),
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     child: Form(
                       key: formKey,
                       child: Column(
-                        spacing: 16,
+                        spacing: AppSpacing.lg,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: fields,
                       ),
@@ -134,22 +149,22 @@ class TransactionFormLayout extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
                   ),
                   decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: colors.outlineVariant),
+                      top: BorderSide(color: tokens.borderSubtle),
                     ),
                   ),
                   child: FilledButton(
                     onPressed: isSaving ? null : onSave,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      backgroundColor: tokens.primary,
+                      foregroundColor: tokens.onPrimary,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadius.mdAll,
                       ),
                     ),
                     child: Row(
@@ -160,10 +175,10 @@ class TransactionFormLayout extends StatelessWidget {
                             dimension: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: colors.primary,
+                              color: tokens.primary,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.sm),
                         ],
                         Text(isSaving ? savingLabel : saveLabel),
                       ],
@@ -191,7 +206,7 @@ class TransactionFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    spacing: 4,
+    spacing: AppSpacing.xs,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(label, style: transactionFormLabel),
@@ -204,8 +219,8 @@ class TransactionFormCard extends StatelessWidget {
   const TransactionFormCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(12),
-    this.radius = 16,
+    this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.radius = AppRadius.lg,
   });
 
   final Widget child;
@@ -214,13 +229,13 @@ class TransactionFormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: colors.formFieldSurface,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: colors.outlineVariant),
+        color: tokens.surfaceSubtle,
+        borderRadius: AppRadius.custom(radius),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: child,
     );
@@ -241,43 +256,36 @@ class TransactionAmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     return TransactionFormCard(
-      radius: 20,
-      padding: const EdgeInsets.all(16),
+      radius: AppRadius.lg,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: transactionFormLabel.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: transactionFormLabel.copyWith(color: tokens.textSecondary),
           ),
           Semantics(
             label: label,
             child: TextFormField(
               controller: controller,
               keyboardType: TextInputType.number,
-              style: TextStyle(
-                color: accent,
-                fontSize: 32,
-                height: 38 / 32,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -.5,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: context.appTextTheme.displayLarge?.copyWith(color: accent),
               decoration: InputDecoration(
                 filled: false,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.xs,
+                ),
                 hintText: 'R\$ 0,00',
-                hintStyle: TextStyle(color: colors.outline),
+                hintStyle: TextStyle(color: tokens.textTertiary),
                 border: UnderlineInputBorder(
-                  borderSide: BorderSide(color: colors.outlineVariant),
+                  borderSide: BorderSide(color: tokens.borderSubtle),
                 ),
                 enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: colors.outlineVariant),
+                  borderSide: BorderSide(color: tokens.borderSubtle),
                 ),
                 focusedBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: accent, width: 2),
@@ -307,7 +315,7 @@ InputDecoration transactionFieldDecoration(
   Widget? icon,
 }) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppRadius.mdAll,
     borderSide: BorderSide(color: color),
   );
 
@@ -318,7 +326,10 @@ InputDecoration transactionFieldDecoration(
     hintStyle: TextStyle(color: colors.outline),
     isDense: true,
     constraints: const BoxConstraints(minHeight: 48),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 14,
+      vertical: AppSpacing.md,
+    ),
     prefixIcon: icon,
     prefixIconConstraints: const BoxConstraints(minWidth: 44),
     border: border(colors.outlineVariant),
@@ -350,7 +361,7 @@ class TransactionDescriptionField extends StatelessWidget {
         controller: controller,
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,
-        style: const TextStyle(fontSize: 14),
+        style: context.appTextTheme.bodyMedium,
         decoration: transactionFieldDecoration(
           Theme.of(context).colorScheme,
           hint: hint,
@@ -385,7 +396,7 @@ class TransactionChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     return Semantics(
       selected: selected,
       child: TextButton(
@@ -393,18 +404,21 @@ class TransactionChoiceButton extends StatelessWidget {
         style: TextButton.styleFrom(
           minimumSize: Size(0, height),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xs,
+            vertical: 6,
+          ),
           backgroundColor: selected
               ? containerColor
               : segment
-              ? Colors.transparent
-              : colors.formFieldSurface,
-          foregroundColor: selected ? accent : colors.onSurfaceVariant,
+              ? tokens.transparent
+              : tokens.surfaceSubtle,
+          foregroundColor: selected ? accent : tokens.textSecondary,
           side: segment
               ? null
-              : BorderSide(color: selected ? accent : colors.outlineVariant),
+              : BorderSide(color: selected ? accent : tokens.borderSubtle),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(segment ? 8 : 12),
+            borderRadius: segment ? AppRadius.smAll : AppRadius.mdAll,
           ),
           textStyle: transactionFormLabel,
         ),
@@ -412,8 +426,12 @@ class TransactionChoiceButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16),
-              const SizedBox(width: 4),
+              AppIcon(
+                icon!,
+                size: AppIconSize.sm,
+                color: selected ? accent : tokens.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.xs),
             ],
             Flexible(child: Text(label, textAlign: TextAlign.center)),
           ],
@@ -461,10 +479,10 @@ class TransactionDateField extends StatelessWidget {
       label: 'Data',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: AppSpacing.sm,
         children: [
           Row(
-            spacing: 8,
+            spacing: AppSpacing.sm,
             children: [
               Expanded(
                 child: TransactionChoiceButton(
@@ -489,7 +507,7 @@ class TransactionDateField extends StatelessWidget {
               Expanded(
                 child: TransactionChoiceButton(
                   label: 'Data',
-                  icon: Icons.calendar_today_outlined,
+                  icon: AppIcons.calendarToday,
                   selected: isCustom,
                   accent: accent,
                   containerColor: containerColor,

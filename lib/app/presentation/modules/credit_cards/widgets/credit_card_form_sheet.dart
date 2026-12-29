@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
 import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../widgets/finance_management_design.dart';
 import '../../../widgets/finance_management_form.dart';
@@ -61,6 +62,7 @@ class _CreditCardFormSheetState extends State<CreditCardFormSheet> {
     final card = widget.card;
     final design = HomeDesign(context);
     const section = FinanceSection.cards;
+    final colors = context.colors;
     return Obx(() {
       final saving = widget.controller.isSubmitting.value;
       return FinanceForm(
@@ -79,7 +81,7 @@ class _CreditCardFormSheetState extends State<CreditCardFormSheet> {
                 onPressed: saving ? null : () => _toggleStatus(card),
                 style: TextButton.styleFrom(
                   foregroundColor: card.isActive
-                      ? design.tone(0xffbc0b3b, 0xffffb2b7)
+                      ? colors.negative
                       : section.accent(design),
                 ),
                 child: Text(

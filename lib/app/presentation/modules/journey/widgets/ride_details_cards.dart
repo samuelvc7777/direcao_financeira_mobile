@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../domain/entities/ride_entity.dart';
 import 'ride_details_atoms.dart';
 import 'ride_details_models.dart';
 
-/// Header hero com gradiente azul, círculos decorativos,
-/// chip do app, data/hora e status badge.
+/// Header hero flat de alto contraste, chip do app, data/hora e status badge.
 class RideHeroHeader extends StatelessWidget {
   const RideHeroHeader({
     super.key,
@@ -21,91 +22,45 @@ class RideHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0D1B6E), Color(0xFF1A237E), Color(0xFF1565C0)],
-        ),
-      ),
-      child: Stack(
-        children: [
-          _DecorativeCircle(top: -30, right: -30, size: 180, alpha: 0.04),
-          _DecorativeCircle(bottom: -20, left: -40, size: 220, alpha: 0.03),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 48, 20, 20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _AppChip(appName: ride.appName),
-                  const SizedBox(height: 10),
-                  Text(
-                    '${ride.date}  •  ${ride.time}',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.65),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Detalhes da Corrida',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  RideStatusBadge(status: status),
-                ],
+      color: colors.inverseSurface,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 48, 20, 20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _AppChip(appName: ride.appName),
+              const SizedBox(height: 10),
+              Text(
+                '${ride.date}  •  ${ride.time}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.onInverseMuted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(
+                'Detalhes da Corrida',
+                style: textTheme.headlineLarge?.copyWith(
+                  color: colors.onInverseSurface,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 10),
+              RideStatusBadge(status: status),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Círculo decorativo posicionável para o fundo do header.
-class _DecorativeCircle extends StatelessWidget {
-  const _DecorativeCircle({
-    this.top,
-    this.bottom,
-    this.left,
-    this.right,
-    required this.size,
-    required this.alpha,
-  });
-
-  final double? top;
-  final double? bottom;
-  final double? left;
-  final double? right;
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: top,
-      bottom: bottom,
-      left: left,
-      right: right,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: alpha),
         ),
       ),
     );
@@ -119,25 +74,24 @@ class _AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-          width: 1,
-        ),
+        color: colors.onInverseChip,
+        borderRadius: AppRadius.pillAll,
+        border: Border.all(color: colors.onInverseDivider, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_taxi_rounded, color: Colors.white, size: 14),
+          AppIcon(AppIcons.taxi, color: colors.onInverseSurface, size: 14),
           const SizedBox(width: 6),
           Text(
             appName,
-            style: const TextStyle(
-              color: Colors.white,
+            style: context.appTextTheme.labelMedium?.copyWith(
+              color: colors.onInverseSurface,
               fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.3,
@@ -149,7 +103,7 @@ class _AppChip extends StatelessWidget {
   }
 }
 
-/// Card hero com gradiente azul que exibe o valor bruto e passageiro.
+/// Card hero flat de alto contraste que exibe o valor bruto e passageiro.
 class RideValueHeroCard extends StatelessWidget {
   const RideValueHeroCard({
     super.key,
@@ -162,22 +116,14 @@ class RideValueHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1565C0), Color(0xFF1E40AF), Color(0xFF0D47A1)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.royalBlue.withValues(alpha: 0.30),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: colors.inverseSurface,
+        borderRadius: AppRadius.lgAll,
       ),
       child: Row(
         children: [
@@ -187,8 +133,8 @@ class RideValueHeroCard extends StatelessWidget {
               children: [
                 Text(
                   'Valor Bruto',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.onInverseMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.3,
@@ -197,8 +143,8 @@ class RideValueHeroCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   formatRideCurrency(ride.grossValueCents),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: textTheme.displayMedium?.copyWith(
+                    color: colors.onInverseSurface,
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -1,
@@ -208,16 +154,16 @@ class RideValueHeroCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(
-                      Icons.person_rounded,
-                      color: Colors.white.withValues(alpha: 0.65),
+                    AppIcon(
+                      AppIcons.person,
+                      color: colors.onInverseMuted,
                       size: 13,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       ride.passenger,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.65),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onInverseMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -231,16 +177,13 @@ class RideValueHeroCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.18),
-                width: 1,
-              ),
+              color: colors.onInverseChip,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.onInverseDivider, width: 1),
             ),
-            child: const Icon(
-              Icons.attach_money_rounded,
-              color: Colors.white,
+            child: AppIcon(
+              AppIcons.money,
+              color: colors.onInverseSurface,
               size: 26,
             ),
           ),
@@ -259,42 +202,43 @@ class RideMetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final metrics = [
       RideMetricData(
         label: 'Km total',
         value: _formatKm(ride.totalKm),
-        icon: Icons.straighten_rounded,
-        color: AppColors.sky,
+        icon: AppIcons.straighten,
+        color: colors.accentInfo,
       ),
       RideMetricData(
         label: 'Tempo total',
         value: '${ride.durationMinutes} min',
-        icon: Icons.timer_rounded,
-        color: AppColors.electricCyan,
+        icon: AppIcons.timer,
+        color: colors.teal,
       ),
       RideMetricData(
         label: 'Ganho / km',
         value: formatRideCurrency(ride.gainPerKmCents),
-        icon: Icons.route_rounded,
-        color: AppColors.emerald,
+        icon: AppIcons.route,
+        color: colors.positive,
       ),
       RideMetricData(
         label: 'Ganho / hora',
         value: formatRideCurrency(ride.gainPerHourCents),
-        icon: Icons.timelapse_rounded,
-        color: AppColors.amber,
+        icon: AppIcons.timelapse,
+        color: colors.warning,
       ),
       RideMetricData(
         label: 'Avaliacao',
         value: _formatRating(ride.passengerRating),
-        icon: Icons.star_rounded,
-        color: AppColors.rose,
+        icon: AppIcons.star,
+        color: colors.negative,
       ),
       RideMetricData(
         label: 'App',
         value: ride.appName,
-        icon: Icons.phone_android_rounded,
-        color: AppColors.violet,
+        icon: AppIcons.phone,
+        color: colors.purple,
       ),
     ];
 
@@ -333,9 +277,12 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: rideCardDecoration(isDark: isDark),
+      decoration: rideCardDecoration(colors),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -344,17 +291,17 @@ class _MetricTile extends StatelessWidget {
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: data.color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(data.icon, color: data.color, size: 16),
+            child: AppIcon(data.icon, color: data.color, size: 16),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 data.label,
-                style: TextStyle(
-                  color: isDark ? Colors.white54 : Colors.black45,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.3,
@@ -363,8 +310,8 @@ class _MetricTile extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 data.value,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
+                style: textTheme.titleSmall?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
@@ -380,7 +327,7 @@ class _MetricTile extends StatelessWidget {
   }
 }
 
-/// Card visual de rota: Origem → linha gradiente → Destino.
+/// Card visual de rota: Origem → conector vertical → Destino.
 class RideRouteCard extends StatelessWidget {
   const RideRouteCard({
     super.key,
@@ -397,14 +344,16 @@ class RideRouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: rideCardDecoration(isDark: isDark),
+      decoration: rideCardDecoration(colors),
       child: Column(
         children: [
           _RouteStop(
-            icon: Icons.radio_button_checked_rounded,
-            iconColor: AppColors.emerald,
+            icon: AppIcons.radioChecked,
+            iconColor: colors.positive,
             label: 'Origem',
             value: ride.origin,
             isDark: isDark,
@@ -419,23 +368,16 @@ class RideRouteCard extends StatelessWidget {
                   height: 28,
                   margin: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.emerald.withValues(alpha: 0.6),
-                        AppColors.rose.withValues(alpha: 0.6),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(4),
+                    color: colors.borderSubtle,
+                    borderRadius: AppRadius.xsAll,
                   ),
                 ),
               ],
             ),
           ),
           _RouteStop(
-            icon: Icons.location_on_rounded,
-            iconColor: AppColors.rose,
+            icon: AppIcons.location,
+            iconColor: colors.negative,
             label: 'Destino',
             value: ride.destination,
             isDark: isDark,
@@ -467,10 +409,13 @@ class _RouteStop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, color: iconColor, size: 22),
+        AppIcon(icon, color: iconColor, size: 22),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -478,8 +423,8 @@ class _RouteStop extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  color: isDark ? Colors.white38 : Colors.black38,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.4,
@@ -488,8 +433,8 @@ class _RouteStop extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 value,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
+                style: textTheme.titleSmall?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -503,16 +448,12 @@ class _RouteStop extends StatelessWidget {
         IconButton.filledTonal(
           onPressed: onOpen,
           tooltip: 'Abrir $label no Maps',
-          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+          icon: const AppIcon(AppIcons.openInNew, size: 18),
           style: IconButton.styleFrom(
-            backgroundColor: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.04),
-            foregroundColor: isDark ? Colors.white : Colors.black87,
-            disabledBackgroundColor: isDark
-                ? Colors.white.withValues(alpha: 0.04)
-                : Colors.black.withValues(alpha: 0.03),
-            disabledForegroundColor: isDark ? Colors.white30 : Colors.black26,
+            backgroundColor: colors.surfaceMuted,
+            foregroundColor: colors.textPrimary,
+            disabledBackgroundColor: colors.surfaceSubtle,
+            disabledForegroundColor: colors.textTertiary,
             minimumSize: const Size(38, 38),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
@@ -537,13 +478,15 @@ class RideInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: rideCardDecoration(isDark: isDark),
+      decoration: rideCardDecoration(colors),
       child: Column(
         children: [
           _InfoRow(
-            icon: Icons.sync_alt_rounded,
+            icon: AppIcons.syncAlt,
             iconColor: status.color,
             label: 'Status',
             isDark: isDark,
@@ -551,24 +494,24 @@ class RideInfoCard extends StatelessWidget {
           ),
           RideCardDivider(isDark: isDark),
           _InfoRow(
-            icon: Icons.person_rounded,
-            iconColor: AppColors.sky,
+            icon: AppIcons.person,
+            iconColor: colors.accentInfo,
             label: 'Passageiro',
             value: ride.passenger,
             isDark: isDark,
           ),
           RideCardDivider(isDark: isDark),
           _InfoRow(
-            icon: Icons.calendar_today_rounded,
-            iconColor: AppColors.amber,
+            icon: AppIcons.calendarToday,
+            iconColor: colors.warning,
             label: 'Data',
             value: ride.date,
             isDark: isDark,
           ),
           RideCardDivider(isDark: isDark),
           _InfoRow(
-            icon: Icons.access_time_rounded,
-            iconColor: AppColors.violet,
+            icon: AppIcons.accessTime,
+            iconColor: colors.purple,
             label: 'Horário',
             value: ride.time,
             isDark: isDark,
@@ -599,6 +542,9 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
@@ -607,15 +553,15 @@ class _InfoRow extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(icon, color: iconColor, size: 16),
+            child: AppIcon(icon, color: iconColor, size: 16),
           ),
           const SizedBox(width: 14),
           Text(
             label,
-            style: TextStyle(
-              color: isDark ? Colors.white54 : Colors.black45,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -626,8 +572,8 @@ class _InfoRow extends StatelessWidget {
           else if (value != null)
             Text(
               value!,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
+              style: textTheme.titleSmall?.copyWith(
+                color: colors.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

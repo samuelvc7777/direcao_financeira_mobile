@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../widgets/app_loading_indicator.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -21,7 +24,7 @@ class ManualShiftFormSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: context.colors.transparent,
       builder: (_) => ManualShiftFormSheet(controller: controller),
     );
   }
@@ -44,13 +47,12 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
+      duration: AppMotion.fast,
+      curve: AppMotion.standard,
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         padding: EdgeInsets.fromLTRB(
@@ -60,15 +62,9 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
           Responsive.vp(context, 2.8).clamp(18.0, 26.0),
         ),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.deepNavy : colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.14),
-              blurRadius: 22,
-              offset: const Offset(0, -8),
-            ),
-          ],
+          color: colors.surface,
+          borderRadius: AppRadius.sheetTop,
+          border: Border(top: BorderSide(color: colors.borderSubtle)),
         ),
         child: Form(
           key: _formKey,
@@ -81,16 +77,16 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurface.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(999),
+                    color: colors.borderSubtle,
+                    borderRadius: AppRadius.pillAll,
                   ),
                 ),
               ),
               SizedBox(height: Responsive.vp(context, 2).clamp(14.0, 20.0)),
               Text(
                 'Adicionar turno',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
+                style: textTheme.headlineMedium?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: Responsive.sp(context, 20).clamp(18.0, 22.0),
                   fontWeight: FontWeight.w800,
                 ),
@@ -98,8 +94,8 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
               SizedBox(height: Responsive.vp(context, 0.8).clamp(6.0, 10.0)),
               Text(
                 'Informe os dados do turno manual. Ele entra no historico sem rota registrada.',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.68),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: Responsive.sp(context, 13).clamp(12.0, 15.0),
                   height: 1.35,
                 ),
@@ -109,7 +105,7 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
                 controller: _kmController,
                 label: 'Km rodados',
                 hint: 'Ex: 124,5',
-                icon: Icons.route_rounded,
+                icon: AppIcons.route,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -129,7 +125,7 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
                     child: _TimePickerField(
                       label: 'Inicio',
                       value: _startTime,
-                      icon: Icons.play_arrow_rounded,
+                      icon: AppIcons.play,
                       onTap: () => _pickTime(isStart: true),
                     ),
                   ),
@@ -138,7 +134,7 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
                     child: _TimePickerField(
                       label: 'Fim',
                       value: _endTime,
-                      icon: Icons.stop_rounded,
+                      icon: AppIcons.stop,
                       onTap: () => _pickTime(isStart: false),
                     ),
                   ),
@@ -152,29 +148,27 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
                   child: ElevatedButton.icon(
                     onPressed: isLoading ? null : _submit,
                     icon: isLoading
-                        ? const AppLoadingIndicator(
+                        ? AppLoadingIndicator(
                             size: AppLoadingSize.compact,
-                            accentColor: Colors.white,
-                            onDark: true,
+                            accentColor: colors.onPrimary,
+                            onDark: !colors.isDark,
                           )
-                        : const Icon(
-                            Icons.add_circle_outline_rounded,
-                            color: Colors.white,
-                          ),
-                    label: const Text(
+                        : AppIcon(AppIcons.addCircle, color: colors.onPrimary),
+                    label: Text(
                       'ADICIONAR TURNO',
-                      style: TextStyle(
-                        color: Colors.white,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: colors.onPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.royalBlue,
-                      disabledBackgroundColor: AppColors.royalBlue.withValues(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      disabledBackgroundColor: colors.primary.withValues(
                         alpha: 0.45,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadius.mdAll,
                       ),
                       elevation: 0,
                     ),
@@ -218,11 +212,12 @@ class _ManualShiftFormSheetState extends State<ManualShiftFormSheet> {
       context: context,
       initialTime: initialTime,
       builder: (context, child) {
+        final colors = context.colors;
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(
               context,
-            ).colorScheme.copyWith(primary: AppColors.royalBlue),
+            ).colorScheme.copyWith(primary: colors.primary),
           ),
           child: child!,
         );
@@ -331,15 +326,16 @@ class _TimePickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.7),
+          style: textTheme.labelLarge?.copyWith(
+            color: colors.textSecondary,
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -347,34 +343,28 @@ class _TimePickerField extends StatelessWidget {
         const SizedBox(height: 8),
         InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadius.mdAll,
           child: Container(
             height: 54,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: colorScheme.onSurface.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: colorScheme.onSurface.withValues(alpha: 0.1),
-              ),
+              color: colors.surfaceSubtle,
+              borderRadius: AppRadius.mdAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  color: colorScheme.primary.withValues(alpha: 0.7),
-                  size: 22,
-                ),
+                AppIcon(icon, color: colors.textSecondary, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     value == null ? '--:--' : value!.format(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: textTheme.titleMedium?.copyWith(
                       color: value == null
-                          ? colorScheme.onSurface.withValues(alpha: 0.32)
-                          : colorScheme.onSurface,
+                          ? colors.textTertiary
+                          : colors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),

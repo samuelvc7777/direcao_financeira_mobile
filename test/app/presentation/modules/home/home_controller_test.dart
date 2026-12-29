@@ -30,8 +30,9 @@ import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_con
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_tab_navigation.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/home_view.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/widgets/expenses_chart_section.dart';
+import 'package:direcao_financeira_mobile/app/core/theme/app_color_tokens.dart';
+import 'package:direcao_financeira_mobile/app/core/theme/app_icons.dart';
 import 'package:direcao_financeira_mobile/app/presentation/modules/home/widgets/goals_section.dart';
-import 'package:direcao_financeira_mobile/app/presentation/modules/home/widgets/home_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -578,16 +579,16 @@ void main() {
 
       expect(find.text('Distribuição das saídas em Março'), findsOneWidget);
       expect(find.text('1 categoria'), findsOneWidget);
-      expect(find.byIcon(Icons.local_gas_station_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.fuel), findsOneWidget);
       expect(find.text('Meta atingida'), findsOneWidget);
-      expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.shield), findsOneWidget);
       final bars = tester.widgetList<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
       );
       expect(bars.map((bar) => bar.color), [
-        HomeDesign.rose,
-        HomeDesign.amber,
-        HomeDesign.green,
+        AppColorTokens.dark.negative,
+        AppColorTokens.dark.warning,
+        AppColorTokens.dark.positive,
       ]);
 
       controller.toggleBalanceVisibility();

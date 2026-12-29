@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
 
@@ -10,46 +14,42 @@ class BalanceCard extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     return Obx(() {
       final visible = controller.isBalanceVisible.value;
       if (controller.isMonthDataLoading.value) {
         return const HomeBalanceSkeleton();
       }
       return Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         decoration: design.panel(
-          radius: 20,
-          color: HomeDesign.blue,
+          radius: AppRadius.md,
+          color: colors.primary,
           outlined: false,
-          shadow: true,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 16,
+          spacing: AppSpacing.lg,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
+              spacing: AppSpacing.md,
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
+                    spacing: AppSpacing.xs,
                     children: [
                       Text(
                         'Saldo atual',
                         style: design.label.copyWith(
-                          color: const Color(0xe6ffffff),
+                          color: colors.onMediaMuted,
                         ),
                       ),
                       Text(
                         design.money(controller.saldoTotal, visible),
-                        style: design.style(
-                          32,
-                          38,
-                          weight: FontWeight.w700,
-                          color: Colors.white,
-                          spacing: -.5,
+                        style: design.textTheme.displayLarge?.copyWith(
+                          color: colors.onPrimary,
                         ),
                       ),
                     ],
@@ -58,48 +58,53 @@ class BalanceCard extends GetView<HomeController> {
                 IconButton(
                   tooltip: visible ? 'Ocultar valores' : 'Mostrar valores',
                   onPressed: controller.toggleBalanceVisibility,
-                  icon: Icon(
-                    visible
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                    size: 20,
+                  icon: AppIcon(
+                    visible ? AppIcons.visibility : AppIcons.visibilityOff,
+                    size: AppIconSize.md,
+                    color: colors.onPrimary,
+                    filled: false,
                   ),
                   style: IconButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: const Color(0x26ffffff),
+                    foregroundColor: colors.onPrimary,
+                    backgroundColor: colors.onMediaChip,
                     fixedSize: const Size(40, 40),
                     minimumSize: const Size(40, 40),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.smAll,
+                    ),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
               ],
             ),
             Container(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Color(0x33ffffff))),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: colors.onMediaDivider)),
               ),
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: AppSpacing.md),
               child: Row(
-                spacing: 12,
+                spacing: AppSpacing.md,
                 children: [
                   Expanded(
                     child: _flow(
                       design,
+                      colors,
                       'Entradas',
                       controller.entradas,
                       visible,
-                      HomeDesign.green,
-                      Icons.arrow_downward,
+                      colors.positive,
+                      AppIcons.arrowDown,
                     ),
                   ),
                   Expanded(
                     child: _flow(
                       design,
+                      colors,
                       'Saídas',
                       controller.saidas,
                       visible,
-                      HomeDesign.rose,
-                      Icons.arrow_upward,
+                      colors.negative,
+                      AppIcons.arrowUp,
                     ),
                   ),
                 ],
@@ -113,20 +118,22 @@ class BalanceCard extends GetView<HomeController> {
 
   Widget _flow(
     HomeDesign design,
+    AppColorTokens colors,
     String label,
     num value,
     bool visible,
     Color color,
     IconData icon,
   ) => Row(
-    spacing: 8,
+    spacing: AppSpacing.sm,
     children: [
       homeIcon(
         icon,
-        color.withValues(alpha: .2),
+        colors.onMedia.withValues(alpha: 0.92),
         color,
         size: 36,
-        iconSize: 18,
+        iconSize: AppIconSize.md - 2,
+        radius: AppRadius.sm,
       ),
       Expanded(
         child: Column(
@@ -134,13 +141,13 @@ class BalanceCard extends GetView<HomeController> {
           children: [
             Text(
               label,
-              style: design.body.copyWith(color: const Color(0xd9ffffff)),
+              style: design.body.copyWith(color: colors.onMediaMuted),
             ),
             Text(
               design.money(value, visible),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: design.labelLarge.copyWith(color: Colors.white),
+              style: design.labelLarge.copyWith(color: colors.onPrimary),
             ),
           ],
         ),
@@ -155,45 +162,36 @@ class HomeBalanceSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
-    final placeholder = design.tone(0xffe3e1eb, 0xff33343c);
+    final colors = context.colors;
+    final placeholder = colors.surfaceMuted;
     return Semantics(
       label: 'Carregando dados financeiros',
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.all(17),
-        decoration: design.panel(radius: 20),
+        padding: AppSpacing.cardInsets,
+        decoration: design.panel(radius: AppRadius.md, color: colors.surfaceSubtle),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
+          spacing: AppSpacing.md,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _block(112, 16, 8, placeholder),
-                _block(64, 16, 8, placeholder),
+                _block(112, 16, AppRadius.xs, placeholder),
+                _block(64, 16, AppRadius.xs, placeholder),
               ],
             ),
-            _block(176, 32, 8, placeholder),
+            _block(176, 32, AppRadius.sm, placeholder),
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Row(
-                spacing: 12,
+                spacing: AppSpacing.md,
                 children: [
                   Expanded(
-                    child: _block(
-                      null,
-                      56,
-                      16,
-                      design.dark ? design.high : design.container,
-                    ),
+                    child: _block(null, 52, AppRadius.sm, placeholder),
                   ),
                   Expanded(
-                    child: _block(
-                      null,
-                      56,
-                      16,
-                      design.dark ? design.high : design.container,
-                    ),
+                    child: _block(null, 52, AppRadius.sm, placeholder),
                   ),
                 ],
               ),
@@ -210,7 +208,7 @@ class HomeBalanceSkeleton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: AppRadius.custom(radius),
         ),
       );
 }

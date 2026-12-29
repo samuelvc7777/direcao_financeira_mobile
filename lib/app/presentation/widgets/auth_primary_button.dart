@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_radius.dart';
+
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     super.key,
@@ -14,38 +17,36 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark
-        ? const Color(0xFF2563EB)
-        : const Color(0xFF1E40AF);
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final enabled = !isLoading && onPressed != null;
 
     return SizedBox(
       width: double.infinity,
-      height: 58,
+      height: 54,
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: background,
-          disabledBackgroundColor: background.withValues(alpha: 0.65),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          disabledBackgroundColor: colors.surfaceMuted,
+          disabledForegroundColor: colors.textTertiary,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
           elevation: 0,
         ),
         child: isLoading
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 20,
                 child: CircularProgressIndicator(
-                  color: Colors.white,
+                  color: colors.textTertiary,
                   strokeWidth: 2,
                 ),
               )
             : Text(
                 label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                style: textTheme.titleMedium?.copyWith(
+                  color: enabled ? colors.onPrimary : colors.textTertiary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
       ),

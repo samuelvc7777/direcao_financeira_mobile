@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../transactions_controller.dart';
 import 'transactions_design.dart';
@@ -21,25 +23,23 @@ class TransactionsDayGroupSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = TransactionsDesign(context);
-    final colors = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(16);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
           child: Text(formatTransactionDay(group.date), style: design.label),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             border: Border.all(color: design.outline),
-            borderRadius: radius,
+            borderRadius: AppRadius.lgAll,
           ),
           child: ClipRRect(
-            borderRadius: radius,
+            borderRadius: AppRadius.lgAll,
             child: Column(
               children: [
                 for (final (index, entry) in group.transactions.indexed) ...[
@@ -48,16 +48,16 @@ class TransactionsDayGroupSection extends StatelessWidget {
                   Material(
                     color: design.dark
                         ? (entry.transaction.type == TransactionType.expense
-                                  ? AppColors.rose
-                                  : AppColors.emerald)
+                                  ? design.expense
+                                  : design.income)
                               .withValues(alpha: 0.05)
-                        : colors.surface,
+                        : design.surface,
                     child: InkWell(
                       onTap: () => onTransactionTap(entry),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
                         ),
                         child: TransactionDisplayContent(
                           entry: entry,
@@ -109,9 +109,9 @@ class TransactionDisplayContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = TransactionsDesign(context);
-    final amountColor = transaction.type == TransactionType.expense
-        ? design.expense
-        : design.income;
+    final isExpense = transaction.type == TransactionType.expense;
+    final amountColor = isExpense ? design.expense : design.income;
+    final iconFill = isExpense ? design.expenseFill : design.incomeFill;
     final description = transaction.description.trim();
     final category = transaction.categoryName?.trim() ?? '';
     final title = isTransfer
@@ -140,14 +140,14 @@ class TransactionDisplayContent extends StatelessWidget {
         : ('Pago', design.expenseFill, design.expense);
 
     return Row(
-      spacing: 12,
+      spacing: AppSpacing.md,
       children: [
-        design.icon(_icon, amountColor.withValues(alpha: 0.12), amountColor),
+        design.icon(_icon, iconFill, amountColor),
         Expanded(
           flex: 3,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: compact ? 0 : 4,
+            spacing: compact ? AppSpacing.zero : AppSpacing.xs,
             children: [
               Text(
                 title,
@@ -167,7 +167,7 @@ class TransactionDisplayContent extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
+                    spacing: AppSpacing.xs,
                     children: [
                       _badge(design, status, statusFill, statusInk),
                       if (_seriesBadge case final label?)
@@ -224,21 +224,21 @@ class TransactionDisplayContent extends StatelessWidget {
   }
 
   IconData get _icon {
-    if (isTransfer) return Icons.swap_horiz;
-    if (isCard) return Icons.credit_card_outlined;
+    if (isTransfer) return AppIcons.swapHoriz;
+    if (isCard) return AppIcons.creditCard;
     return switch (transaction.categoryIcon) {
-      'car' => Icons.directions_car_outlined,
-      'food' => Icons.restaurant,
-      'health' => Icons.health_and_safety_outlined,
-      'home' => Icons.home_outlined,
-      'education' => Icons.school_outlined,
-      'transporte' => Icons.directions_bus_outlined,
-      'salary' => Icons.work_outline,
-      'shopping' => Icons.shopping_bag_outlined,
-      'default' => Icons.payments_outlined,
-      'income' => Icons.arrow_downward,
-      'expense' => Icons.arrow_upward,
-      _ => isIncome ? Icons.arrow_downward : Icons.arrow_upward,
+      'car' => AppIcons.car,
+      'food' => AppIcons.restaurant,
+      'health' => AppIcons.healthAndSafety,
+      'home' => AppIcons.home,
+      'education' => AppIcons.school,
+      'transporte' => AppIcons.bus,
+      'salary' => AppIcons.work,
+      'shopping' => AppIcons.shoppingBag,
+      'default' => AppIcons.payments,
+      'income' => AppIcons.arrowDown,
+      'expense' => AppIcons.arrowUp,
+      _ => isIncome ? AppIcons.arrowDown : AppIcons.arrowUp,
     };
   }
 
@@ -248,10 +248,13 @@ class TransactionDisplayContent extends StatelessWidget {
     Color fill,
     Color foreground,
   ) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.sm,
+      vertical: AppSpacing.xxs,
+    ),
     decoration: BoxDecoration(
       color: fill,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadius.smAll,
     ),
     child: Text(label, style: design.text(11, 14, color: foreground)),
   );

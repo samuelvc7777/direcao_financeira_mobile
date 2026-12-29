@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../settings_controller.dart';
 
 class SettingsSwitchTile extends StatelessWidget {
@@ -11,18 +13,19 @@ class SettingsSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'PERSONALIZACAO',
-          style: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
+          style: textTheme.labelSmall?.copyWith(
+            color: colors.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
+            letterSpacing: 1.2,
           ),
         ),
         const SizedBox(height: 10),
@@ -31,11 +34,9 @@ class SettingsSwitchTile extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: colorScheme.onSurface.withValues(alpha: 0.08),
-              ),
+              color: colors.surfaceSubtle,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Row(
               children: [
@@ -43,50 +44,15 @@ class SettingsSwitchTile extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.royalBlue.withValues(alpha: 0.96),
-                        AppColors.electricCyan.withValues(alpha: 0.88),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: colorScheme.onPrimary.withValues(alpha: 0.24),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.royalBlue.withValues(alpha: 0.20),
-                        blurRadius: 14,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    color: colors.surfaceMuted,
+                    borderRadius: AppRadius.lgAll,
                   ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: 7,
-                        right: 7,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: colorScheme.onPrimary.withValues(
-                              alpha: 0.82,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                      Center(
-                        child: Icon(
-                          Icons.dark_mode_rounded,
-                          color: colorScheme.onPrimary,
-                          size: 22,
-                        ),
-                      ),
-                    ],
+                  child: Center(
+                    child: AppIcon(
+                      AppIcons.darkMode,
+                      color: colors.textPrimary,
+                      size: 22,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -96,9 +62,8 @@ class SettingsSwitchTile extends StatelessWidget {
                     children: [
                       Text(
                         'Tema ',
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 16,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -107,8 +72,8 @@ class SettingsSwitchTile extends StatelessWidget {
                         controller.isDarkModeEnabled.value
                             ? 'Toque para mudar para claro'
                             : 'Toque para mudar para escuro',
-                        style: TextStyle(
-                          color: colorScheme.onSurface.withValues(alpha: 0.62),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
                           fontSize: 13,
                         ),
                       ),
@@ -118,14 +83,10 @@ class SettingsSwitchTile extends StatelessWidget {
                 Switch(
                   value: controller.isDarkModeEnabled.value,
                   onChanged: controller.toggleTheme,
-                  activeThumbColor: colorScheme.primary,
-                  activeTrackColor: colorScheme.primary.withValues(alpha: 0.3),
-                  inactiveThumbColor: colorScheme.onSurface.withValues(
-                    alpha: 0.5,
-                  ),
-                  inactiveTrackColor: colorScheme.onSurface.withValues(
-                    alpha: 0.1,
-                  ),
+                  activeThumbColor: colors.onPrimary,
+                  activeTrackColor: colors.primary,
+                  inactiveThumbColor: colors.textSecondary,
+                  inactiveTrackColor: colors.surfaceMuted,
                 ),
               ],
             ),

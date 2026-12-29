@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+
 class HelpEmptyState extends StatelessWidget {
   const HelpEmptyState({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Center(
       child: Padding(
@@ -13,18 +17,18 @@ class HelpEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.video_library_outlined,
+            AppIcon(
+              AppIcons.videoLibrary,
               size: 54,
-              color: colorScheme.onSurfaceVariant,
+              color: colors.textSecondary,
+              filled: false,
             ),
             const SizedBox(height: 14),
             Text(
               'Nenhum video disponivel',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 18,
+              style: textTheme.titleMedium?.copyWith(
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -32,8 +36,8 @@ class HelpEmptyState extends StatelessWidget {
             Text(
               'Assim que o catalogo for configurado, os videos aparecem aqui dentro do app.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
                 height: 1.35,
                 fontWeight: FontWeight.w600,
               ),

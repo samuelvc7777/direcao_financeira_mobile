@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../widgets/filtered_data_loading_overlay.dart';
 import 'transactions_design.dart';
 
@@ -24,13 +26,13 @@ class TransactionsSummaryCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = TransactionsDesign(context);
     return Row(
-      spacing: 12,
+      spacing: AppSpacing.md,
       children: [
         Expanded(
           child: _SummaryMetric(
             label: 'Entradas',
             value: hasIncome ? '+ $incomeAmount' : incomeAmount,
-            icon: Icons.arrow_downward,
+            icon: AppIcons.arrowDown,
             color: design.income,
             fill: design.incomeFill,
             isLoading: isLoading,
@@ -40,7 +42,7 @@ class TransactionsSummaryCards extends StatelessWidget {
           child: _SummaryMetric(
             label: 'Saídas',
             value: hasExpense ? '− $expenseAmount' : expenseAmount,
-            icon: Icons.arrow_upward,
+            icon: AppIcons.arrowUp,
             color: design.expense,
             fill: design.expenseFill,
             isLoading: isLoading,
@@ -72,22 +74,17 @@ class _SummaryMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = TransactionsDesign(context);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: design.dark
-            ? Color.alphaBlend(
-                AppColors.deepNavy.withValues(alpha: 0.72),
-                AppColors.midnight,
-              )
-            : design.neutral.withValues(alpha: 0.54),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.12)),
+        color: design.low,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: design.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            spacing: 4,
+            spacing: AppSpacing.xs,
             children: [
               Expanded(
                 child: isLoading
@@ -102,12 +99,12 @@ class _SummaryMetric extends StatelessWidget {
                   fill,
                   color,
                   size: 24,
-                  iconSize: 16,
-                  radius: 8,
+                  iconSize: AppIconSize.sm,
+                  radius: AppRadius.sm,
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           SizedBox(
             height: MediaQuery.textScalerOf(context).scale(24),
             child: isLoading

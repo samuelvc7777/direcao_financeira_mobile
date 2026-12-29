@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Botão com efeito de escala ao pressionar (micro-interação premium).
-/// Usado para dar feedback tátil e visual ao usuário.
+import '../../core/theme/app_motion.dart';
+
+/// Botão com efeito de escala sutil ao pressionar.
 class ScaleButton extends StatefulWidget {
   final VoidCallback onTap;
   final Widget child;
@@ -35,9 +36,9 @@ class _ScaleButtonState extends State<ScaleButton> {
       },
       onTapCancel: () => setState(() => _isPressed = false),
       child: AnimatedScale(
-        scale: _isPressed ? 0.95 : 1.0,
-        duration: const Duration(milliseconds: 100),
-        curve: Curves.easeInOut,
+        scale: _isPressed ? 0.96 : 1.0,
+        duration: AppMotion.instant,
+        curve: AppMotion.standard,
         child: widget.child,
       ),
     );

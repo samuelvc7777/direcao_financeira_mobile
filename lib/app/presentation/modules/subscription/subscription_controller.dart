@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/subscription/play_store_subscription_contract.dart';
 import '../../../domain/entities/plan_entity.dart';
 import '../../../domain/entities/store_product_entity.dart';
@@ -410,13 +411,13 @@ class SubscriptionController extends GetxController {
   Color statusColor(String status) {
     switch (status.toUpperCase()) {
       case 'ACTIVE':
-        return const Color(0xFF03A696);
+        return AppPalette.greenLight;
       case 'CANCELED':
-        return const Color(0xFFBF4124);
+        return AppPalette.redLight;
       case 'EXPIRED':
-        return const Color(0xFFF2B366);
+        return AppPalette.amberBright;
       default:
-        return const Color(0xFF3B82F6);
+        return AppPalette.blueLight;
     }
   }
 
@@ -772,14 +773,10 @@ class SubscriptionController extends GetxController {
     required String message,
     bool isError = false,
   }) {
-    AppSnackbar.show(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: isError
-          ? const Color(0xFFBF4124).withValues(alpha: 0.12)
-          : const Color(0xFF03A696).withValues(alpha: 0.12),
-      margin: const EdgeInsets.all(16),
-    );
+    if (isError) {
+      AppSnackbar.error(title, message);
+    } else {
+      AppSnackbar.success(title, message);
+    }
   }
 }

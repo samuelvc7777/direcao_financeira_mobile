@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../../../../routes/app_pages.dart';
 import 'transaction_form_theme.dart';
@@ -11,20 +15,25 @@ class TransactionTypeSelectorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = transactionFormTheme(context);
-    final colors = theme.colorScheme;
+    final tokens = context.colors;
     return Theme(
       data: theme,
       child: Material(
-        color: colors.formSheetSurface,
+        color: tokens.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          side: BorderSide(color: colors.outlineVariant),
+          borderRadius: AppRadius.sheetTop,
+          side: BorderSide(color: tokens.borderSubtle),
         ),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.xl,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -32,11 +41,11 @@ class TransactionTypeSelectorSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colors.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
+                    color: tokens.borderSubtle,
+                    borderRadius: AppRadius.xsAll,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -47,16 +56,14 @@ class TransactionTypeSelectorSheet extends StatelessWidget {
                           Text(
                             'Nova transação',
                             style: transactionFormTitle.copyWith(
-                              color: colors.onSurface,
+                              color: tokens.textPrimary,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(
                             'O que deseja registrar?',
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 14,
-                              height: 20 / 14,
+                            style: context.appTextTheme.bodyMedium?.copyWith(
+                              color: tokens.textSecondary,
                             ),
                           ),
                         ],
@@ -65,17 +72,18 @@ class TransactionTypeSelectorSheet extends StatelessWidget {
                     IconButton.filled(
                       tooltip: 'Fechar',
                       style: IconButton.styleFrom(
-                        backgroundColor: colors.brightness == Brightness.dark
-                            ? colors.surfaceContainer
-                            : colors.surfaceContainerLow,
-                        foregroundColor: colors.onSurfaceVariant,
+                        backgroundColor: tokens.surfaceSubtle,
+                        foregroundColor: tokens.textSecondary,
                       ),
-                      icon: const Icon(Icons.close, size: 20),
+                      icon: const AppIcon(
+                        AppIcons.close,
+                        size: AppIconSize.md,
+                      ),
                       onPressed: () => Get.back(),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,7 +98,7 @@ class TransactionTypeSelectorSheet extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: _Option(
                           kind: TransactionFormKind.income,
@@ -104,7 +112,7 @@ class TransactionTypeSelectorSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 _Option(
                   kind: TransactionFormKind.purchase,
                   subtitle: 'Lançamento à vista ou parcelado na fatura',
@@ -138,12 +146,17 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     final purchase = kind == TransactionFormKind.purchase;
     final badge = CircleAvatar(
       radius: 22,
       backgroundColor: kind.container(colors),
       foregroundColor: kind.accent(colors),
-      child: Icon(kind.icon, size: 24),
+      child: AppIcon(
+        kind.icon,
+        size: AppIconSize.lg,
+        color: kind.accent(colors),
+      ),
     );
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,52 +164,45 @@ class _Option extends StatelessWidget {
       children: [
         Text(
           purchase ? 'Compra no cartão' : kind.title,
-          style: TextStyle(
-            color: colors.onSurface,
-            fontSize: 16,
-            height: 22 / 16,
-            fontWeight: FontWeight.w600,
+          style: context.appTextTheme.titleMedium?.copyWith(
+            color: tokens.textPrimary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           subtitle,
-          style: transactionFormCaption.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+          style: transactionFormCaption.copyWith(color: tokens.textSecondary),
         ),
       ],
     );
     return Material(
-      color: colors.brightness == Brightness.dark
-          ? colors.surfaceContainer
-          : colors.surfaceContainerLow,
+      color: tokens.surfaceSubtle,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: colors.outlineVariant),
+        borderRadius: AppRadius.lgAll,
+        side: BorderSide(color: tokens.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: purchase
               ? Row(
                   children: [
                     badge,
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(child: text),
-                    const SizedBox(width: 12),
-                    Icon(
-                      Icons.chevron_right,
-                      color: colors.onSurfaceVariant,
-                      size: 20,
+                    const SizedBox(width: AppSpacing.md),
+                    AppIcon(
+                      AppIcons.chevronRight,
+                      color: tokens.textSecondary,
+                      size: AppIconSize.md,
                     ),
                   ],
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [badge, const SizedBox(height: 12), text],
+                  children: [badge, const SizedBox(height: AppSpacing.md), text],
                 ),
         ),
       ),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../costs_gains_settings_controller.dart';
 
 class CostsGainsSettingsCostsTab extends StatelessWidget {
@@ -16,6 +17,7 @@ class CostsGainsSettingsCostsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final kmBad = controller.perKmTarget * 0.6;
     final hourBad = controller.perHourTarget * 0.6;
 
@@ -25,44 +27,41 @@ class CostsGainsSettingsCostsTab extends StatelessWidget {
         const _TrafficLightHeroCard(),
         const SizedBox(height: 8),
         _ThresholdCard(
-          icon: Icons.alt_route_rounded,
-          iconBackground: AppColors.emerald,
+          icon: AppIcons.altRoute,
           title: 'Ganho por KM',
           subtitle: 'Por km rodado',
           badLabel: 'Ruim',
           goodLabel: 'Bom',
           badValue: _currency.format(kmBad),
           goodValue: _currency.format(controller.perKmTarget),
-          cardTint: AppColors.emerald,
+          cardTint: colors.positive,
         ),
         const SizedBox(height: 8),
         _ThresholdCard(
-          icon: Icons.schedule_rounded,
-          iconBackground: AppColors.primary,
+          icon: AppIcons.schedule,
           title: 'Ganho por Hora',
           subtitle: 'Por hora trabalhada',
           badLabel: 'Ruim',
           goodLabel: 'Bom',
           badValue: _currency.format(hourBad),
           goodValue: _currency.format(controller.perHourTarget),
-          cardTint: AppColors.primary,
+          cardTint: colors.accentInfo,
         ),
         const SizedBox(height: 8),
-        const _ThresholdCard(
-          icon: Icons.person_rounded,
-          iconBackground: AppColors.amber,
+        _ThresholdCard(
+          icon: AppIcons.person,
           title: 'Nota do Passageiro',
           subtitle: 'Nota minima ideal',
           badLabel: 'Ruim',
           goodLabel: 'Bom',
           badValue: '4.6',
           goodValue: '5.0',
-          cardTint: AppColors.amber,
+          cardTint: colors.warning,
         ),
         const SizedBox(height: 8),
         _PrimaryAction(
           onPressed: controller.openTrafficLightSettings,
-          icon: Icons.save_rounded,
+          icon: AppIcons.save,
           label: 'Salvar Configuracoes',
         ),
       ],
@@ -82,7 +81,8 @@ class CostsGainsSettingsDetailsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,15 +91,9 @@ class CostsGainsSettingsDetailsSection extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: colorScheme.onSurface.withValues(alpha: 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            color: colors.surface,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,15 +104,13 @@ class CostsGainsSettingsDetailsSection extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.14),
-                      ),
+                      color: colors.accentInfoSoft,
+                      borderRadius: AppRadius.smAll,
+                      border: Border.all(color: colors.borderSubtle),
                     ),
-                    child: const Icon(
-                      Icons.calculate_rounded,
-                      color: AppColors.primary,
+                    child: AppIcon(
+                      AppIcons.calculate,
+                      color: colors.accentInfo,
                       size: 18,
                     ),
                   ),
@@ -129,18 +121,16 @@ class CostsGainsSettingsDetailsSection extends StatelessWidget {
                       children: [
                         Text(
                           'Detalhamento',
-                          style: context.textTheme.titleMedium?.copyWith(
-                            color: colorScheme.onSurface,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 1),
                         Text(
                           'Como chegamos nesse valor',
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurface.withValues(
-                              alpha: 0.58,
-                            ),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -153,44 +143,41 @@ class CostsGainsSettingsDetailsSection extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: colorScheme.onSurface.withValues(alpha: 0.025),
-                  borderRadius: BorderRadius.circular(14),
+                  color: colors.surfaceSubtle,
+                  borderRadius: AppRadius.mdAll,
                 ),
                 child: Column(
                   children: [
                     _CostRow(
-                      icon: Icons.build_rounded,
-                      iconColor: const Color(0xFF64748B),
-                      iconBackground: const Color(0xFFF1F5F9),
+                      icon: AppIcons.build,
+                      iconColor: colors.textSecondary,
+                      iconBackground: colors.surfaceMuted,
                       label: 'Custos fixos mensais',
                       value: currency.format(controller.fixedMonthlyCosts),
                     ),
                     const SizedBox(height: 8),
                     _CostRow(
-                      icon: Icons.local_gas_station_rounded,
-                      iconColor: AppColors.amber,
-                      iconBackground: const Color(0xFFFFF6E8),
+                      icon: AppIcons.fuel,
+                      iconColor: colors.warning,
+                      iconBackground: colors.warningSoft,
                       label: 'Combustivel estimado',
                       value: currency.format(controller.estimatedFuel),
                     ),
                     const SizedBox(height: 8),
                     _CostRow(
-                      icon: Icons.percent_rounded,
-                      iconColor: AppColors.primary,
-                      iconBackground: const Color(0xFFDBEAFE),
+                      icon: AppIcons.percent,
+                      iconColor: colors.accentInfo,
+                      iconBackground: colors.accentInfoSoft,
                       label: controller.platformLabel,
                       value: currency.format(controller.platformFee),
                     ),
                     const SizedBox(height: 8),
-                    Divider(
-                      color: colorScheme.onSurface.withValues(alpha: 0.12),
-                      height: 1,
-                    ),
+                    Divider(color: colors.borderSubtle, height: 1),
                     const SizedBox(height: 8),
                     _CostRow(
-                      icon: Icons.warning_amber_rounded,
-                      iconColor: AppColors.rose,
-                      iconBackground: const Color(0xFFFFEEF1),
+                      icon: AppIcons.warning,
+                      iconColor: colors.negative,
+                      iconBackground: colors.negativeSoft,
                       label: 'TOTAL DE CUSTOS',
                       value: currency.format(controller.totalCosts),
                       highlight: true,
@@ -204,7 +191,7 @@ class CostsGainsSettingsDetailsSection extends StatelessWidget {
         const SizedBox(height: 8),
         _PrimaryAction(
           onPressed: controller.applyToTrafficLight,
-          icon: Icons.traffic_rounded,
+          icon: AppIcons.traffic,
           label: 'Aplicar no Semaforo',
         ),
         const SizedBox(height: 8),
@@ -219,48 +206,35 @@ class _TrafficLightHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primary.withValues(alpha: 0.14),
-            colorScheme.surface,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.12),
-            blurRadius: 14,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              _StatusDot(color: AppColors.rose),
-              SizedBox(width: 8),
-              _StatusDot(color: AppColors.amber),
-              SizedBox(width: 8),
-              _StatusDot(color: AppColors.emerald),
+            children: [
+              _StatusDot(color: colors.negative),
+              const SizedBox(width: 8),
+              _StatusDot(color: colors.warning),
+              const SizedBox(width: 8),
+              _StatusDot(color: colors.positive),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             'Configurar Semaforo',
             textAlign: TextAlign.center,
-            style: context.textTheme.titleLarge?.copyWith(
-              color: colorScheme.onSurface,
+            style: textTheme.titleLarge?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -268,8 +242,8 @@ class _TrafficLightHeroCard extends StatelessWidget {
           Text(
             'Defina seus limites para classificar corridas',
             textAlign: TextAlign.center,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.58),
+            style: textTheme.bodyMedium?.copyWith(
+              color: colors.textSecondary,
               height: 1.35,
             ),
           ),
@@ -289,17 +263,7 @@ class _StatusDot extends StatelessWidget {
     return Container(
       width: 12,
       height: 12,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.36),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
@@ -307,7 +271,6 @@ class _StatusDot extends StatelessWidget {
 class _ThresholdCard extends StatelessWidget {
   const _ThresholdCard({
     required this.icon,
-    required this.iconBackground,
     required this.title,
     required this.subtitle,
     required this.badLabel,
@@ -318,7 +281,6 @@ class _ThresholdCard extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color iconBackground;
   final String title;
   final String subtitle;
   final String badLabel;
@@ -329,27 +291,16 @@ class _ThresholdCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [cardTint.withValues(alpha: 0.12), colorScheme.surface],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: cardTint.withValues(alpha: 0.18)),
-        boxShadow: [
-          BoxShadow(
-            color: cardTint.withValues(alpha: 0.10),
-            blurRadius: 12,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,16 +312,13 @@ class _ThresholdCard extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: cardTint,
-                  borderRadius: BorderRadius.circular(11),
-                  boxShadow: [
-                    BoxShadow(
-                      color: cardTint.withValues(alpha: 0.24),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+                  borderRadius: AppRadius.mdAll,
                 ),
-                child: Icon(icon, color: Colors.white, size: 18),
+                child: AppIcon(
+                  icon,
+                  color: colors.contrastOn(cardTint),
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -379,15 +327,15 @@ class _ThresholdCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        color: colorScheme.onSurface,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.58),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         height: 1.2,
                       ),
                     ),
@@ -400,10 +348,10 @@ class _ThresholdCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _Legend(color: AppColors.rose, label: badLabel),
+                child: _Legend(color: colors.negative, label: badLabel),
               ),
               Expanded(
-                child: _Legend(color: AppColors.emerald, label: goodLabel),
+                child: _Legend(color: colors.positive, label: goodLabel),
               ),
             ],
           ),
@@ -413,16 +361,16 @@ class _ThresholdCard extends StatelessWidget {
               Expanded(
                 child: _LimitBox(
                   value: badValue,
-                  borderColor: AppColors.rose,
-                  iconColor: AppColors.rose,
+                  borderColor: colors.negative,
+                  iconColor: colors.negative,
                 ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: _LimitBox(
                   value: goodValue,
-                  borderColor: AppColors.emerald,
-                  iconColor: AppColors.emerald,
+                  borderColor: colors.positive,
+                  iconColor: colors.positive,
                 ),
               ),
             ],
@@ -441,6 +389,8 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Row(
       children: [
         Container(
@@ -451,8 +401,8 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: context.textTheme.bodyMedium?.copyWith(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.82),
+          style: context.appTextTheme.bodyMedium?.copyWith(
+            color: colors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -474,31 +424,28 @@ class _LimitBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor.withValues(alpha: 0.45),
-          width: 1.6,
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: borderColor, width: 1.4),
       ),
       child: Row(
         children: [
-          Icon(Icons.remove_rounded, color: iconColor, size: 18),
+          AppIcon(AppIcons.remove, color: iconColor, size: 18),
           const Spacer(),
           Text(
             value,
-            style: context.textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSurface,
+            style: context.appTextTheme.titleMedium?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
           const Spacer(),
-          Icon(Icons.add_rounded, color: iconColor, size: 18),
+          AppIcon(AppIcons.add, color: iconColor, size: 18),
         ],
       ),
     );
@@ -524,7 +471,8 @@ class _CostRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
@@ -533,24 +481,19 @@ class _CostRow extends StatelessWidget {
           height: 34,
           decoration: BoxDecoration(
             color: iconBackground,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadius.smAll,
           ),
-          child: Icon(icon, color: iconColor, size: 16),
+          child: AppIcon(icon, color: iconColor, size: AppIconSize.sm),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             label,
-            style:
-                (highlight
-                        ? context.textTheme.titleMedium
-                        : context.textTheme.bodySmall)
-                    ?.copyWith(
-                      color: colorScheme.onSurface.withValues(
-                        alpha: highlight ? 1 : 0.72,
-                      ),
-                      fontWeight: highlight ? FontWeight.w800 : FontWeight.w500,
-                    ),
+            style: (highlight ? textTheme.titleMedium : textTheme.bodySmall)
+                ?.copyWith(
+                  color: highlight ? colors.textPrimary : colors.textSecondary,
+                  fontWeight: highlight ? FontWeight.w800 : FontWeight.w500,
+                ),
           ),
         ),
         const SizedBox(width: 6),
@@ -558,8 +501,8 @@ class _CostRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: context.textTheme.bodyLarge?.copyWith(
-              color: highlight ? AppColors.rose : colorScheme.onSurface,
+            style: textTheme.bodyLarge?.copyWith(
+              color: highlight ? colors.negative : colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -582,40 +525,25 @@ class _PrimaryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return SizedBox(
       width: double.infinity,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF60A5FA), AppColors.primary],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.22),
-              blurRadius: 10,
-              offset: const Offset(0, 6),
-            ),
-          ],
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          minimumSize: const Size(double.infinity, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
         ),
-        child: ElevatedButton.icon(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            minimumSize: const Size(double.infinity, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          icon: Icon(icon, color: Colors.white, size: 16),
-          label: Text(
-            label,
-            style: context.textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
+        icon: AppIcon(icon, color: colors.onPrimary, size: AppIconSize.sm),
+        label: Text(
+          label,
+          style: context.appTextTheme.titleMedium?.copyWith(
+            color: colors.onPrimary,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
@@ -630,22 +558,22 @@ class _SecondaryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return OutlinedButton.icon(
       onPressed: () => controller.openAdjustCosts(),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(double.infinity, 42),
-        side: BorderSide(color: colorScheme.onSurface.withValues(alpha: 0.1)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        foregroundColor: colorScheme.onSurface.withValues(alpha: 0.72),
+        side: BorderSide(color: colors.borderSubtle),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        foregroundColor: colors.textSecondary,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       ),
-      icon: const Icon(Icons.edit_rounded, size: 16),
+      icon: const AppIcon(AppIcons.edit, size: AppIconSize.sm),
       label: Text(
         'Ajustar meus custos',
-        style: context.textTheme.bodyMedium?.copyWith(
-          color: colorScheme.onSurface.withValues(alpha: 0.72),
+        style: context.appTextTheme.bodyMedium?.copyWith(
+          color: colors.textSecondary,
           fontWeight: FontWeight.w700,
         ),
       ),

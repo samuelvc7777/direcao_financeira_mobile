@@ -2,6 +2,10 @@ import 'package:currency_text_input_formatter/currency_text_input_formatter.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import '../modules/home/widgets/home_design.dart';
 import 'finance_management_design.dart';
 
@@ -32,7 +36,7 @@ class FinanceForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
-    final onPrimary = design.tone(0xffffffff, 0xff002584);
+    final colors = design.colors;
     return PopScope(
       canPop: !saving,
       child: FinancePage(
@@ -43,25 +47,33 @@ class FinanceForm extends StatelessWidget {
           if (!saving) Navigator.maybePop(context);
         },
         footer: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: design.outline.withValues(alpha: .6)),
-            ),
+            border: Border(top: BorderSide(color: colors.borderSubtle)),
           ),
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
               onPressed: saving ? null : onSave,
-              style: financeButtonStyle(design, design.primary, onPrimary),
+              style: financeButtonStyle(
+                design,
+                colors.primary,
+                colors.onPrimary,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 8,
+                spacing: AppSpacing.sm,
                 children: [
                   if (saving)
-                    const SizedBox.square(
+                    SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.textTertiary,
+                      ),
                     ),
                   Flexible(child: Text(saving ? 'Salvando...' : saveLabel)),
                 ],
@@ -74,11 +86,14 @@ class FinanceForm extends StatelessWidget {
           child: AbsorbPointer(
             absorbing: saving,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xl,
+              ),
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 16,
+                  spacing: AppSpacing.lg,
                   children: [...fields, ?statusAction],
                 ),
               ],
@@ -95,29 +110,29 @@ InputDecoration _fieldDecoration(
   String? hint,
   bool numeric = false,
 }) {
-  OutlineInputBorder border(Color color, [double width = 1]) =>
+  final colors = design.colors;
+  OutlineInputBorder border(Color color, [double width = 1.5]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.smAll,
         borderSide: BorderSide(color: color, width: width),
       );
-  final error = design.tone(0xffbc0b3b, 0xffffb2b7);
   return InputDecoration(
     hintText: hint,
-    hintStyle: design.style(14, 20, color: design.muted),
+    hintStyle: design.style(14, 20, color: colors.textTertiary),
     filled: true,
-    fillColor: design.surface,
+    fillColor: colors.surfaceSubtle,
     isDense: true,
     constraints: const BoxConstraints(minHeight: 48),
     contentPadding: EdgeInsets.symmetric(
-      horizontal: 14,
-      vertical: hint == null ? 12 : (numeric ? 13 : 14),
+      horizontal: AppSpacing.md + 2,
+      vertical: hint == null ? AppSpacing.md : (numeric ? 13 : 14),
     ),
-    border: border(design.outline),
-    enabledBorder: border(design.outline),
-    focusedBorder: border(design.primary, 2),
-    errorBorder: border(error),
-    focusedErrorBorder: border(error, 2),
-    errorStyle: design.body.copyWith(color: error),
+    border: border(colors.transparent),
+    enabledBorder: border(colors.transparent),
+    focusedBorder: border(colors.borderStrong),
+    errorBorder: border(colors.negative),
+    focusedErrorBorder: border(colors.negative),
+    errorStyle: design.body.copyWith(color: colors.negative),
     errorMaxLines: 3,
   );
 }
@@ -131,7 +146,7 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 4,
+      spacing: AppSpacing.xs,
       children: [
         ExcludeSemantics(child: Text(label, style: HomeDesign(context).label)),
         Semantics(label: label, child: child),
@@ -171,7 +186,7 @@ class FinanceTextField extends StatelessWidget {
         textCapitalization: numeric
             ? TextCapitalization.none
             : TextCapitalization.sentences,
-        cursorColor: design.primary,
+        cursorColor: design.colors.primary,
         style: numeric ? design.title : design.style(14, 20),
         decoration: _fieldDecoration(design, hint: hint, numeric: numeric),
       ),
@@ -196,13 +211,18 @@ class FinanceSelect<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = design.colors;
     return _FieldLabel(
       label,
       DropdownButtonFormField<T>(
         initialValue: value,
         isExpanded: true,
-        icon: Icon(Icons.expand_more, color: design.ink, size: 20),
-        dropdownColor: design.surface,
+        icon: AppIcon(
+          AppIcons.expandMore,
+          color: colors.textPrimary,
+          size: AppIconSize.md,
+        ),
+        dropdownColor: colors.surface,
         style: design.style(14, 20),
         decoration: _fieldDecoration(design),
         items: [
@@ -228,19 +248,21 @@ class FinanceColorPicker extends StatelessWidget {
     required this.parseColor,
   });
 
-  static const cyan = '#06B6D4';
-  static const blue = '#1E40AF';
-  static const violet = '#8B5CF6';
-  static const green = '#10B981';
-  static const amber = '#F59E0B';
-  static const rose = '#F43F5E';
+  static const cyan = AppPalette.entityHexCyan;
+  static const blue = AppPalette.entityHexBlue;
+  static const violet = AppPalette.entityHexPurple;
+  static const green = AppPalette.entityHexGreen;
+  static const amber = AppPalette.entityHexAmber;
+  static const rose = AppPalette.entityHexRed;
+  static const black = AppPalette.entityHexBlack;
   static const _labels = {
     cyan: 'Ciano',
-    blue: 'Azul royal',
-    violet: 'Violeta',
+    blue: 'Azul',
+    violet: 'Roxo',
     green: 'Verde',
     amber: 'Âmbar',
-    rose: 'Rosa',
+    rose: 'Vermelho',
+    black: 'Preto',
   };
 
   final FinanceSection section;
@@ -252,21 +274,22 @@ class FinanceColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colorsTokens = design.colors;
     final colors = section == FinanceSection.accounts
-        ? [cyan, blue, violet, green, amber, rose]
-        : [violet, blue, cyan, rose, amber, green];
+        ? [black, blue, cyan, violet, green, amber, rose]
+        : [black, violet, blue, cyan, rose, amber, green];
     final normalized = value.toUpperCase();
     if (normalized.isNotEmpty && !colors.contains(normalized)) {
       colors.add(normalized);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      spacing: AppSpacing.sm,
       children: [
         Text(label, style: design.label),
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.md,
           children: [
             for (final color in colors)
               Semantics(
@@ -274,31 +297,31 @@ class FinanceColorPicker extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    boxShadow: color == normalized
-                        ? [
-                            BoxShadow(color: design.primary, spreadRadius: 4),
-                            BoxShadow(
-                              color: design.background,
-                              spreadRadius: 2,
-                            ),
-                          ]
+                    border: color == normalized
+                        ? Border.all(
+                            color: colorsTokens.borderStrong,
+                            width: 2.5,
+                          )
                         : null,
                   ),
-                  child: IconButton(
-                    onPressed: () => onChanged(color),
-                    tooltip: _labels[color] ?? 'Cor atual',
-                    icon: Icon(
-                      Icons.check,
-                      size: 18,
-                      color: color == normalized
-                          ? Colors.white
-                          : Colors.transparent,
-                    ),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size.square(40),
-                      padding: EdgeInsets.zero,
-                      backgroundColor: parseColor(color),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: IconButton(
+                      onPressed: () => onChanged(color),
+                      tooltip: _labels[color] ?? 'Cor atual',
+                      icon: AppIcon(
+                        AppIcons.check,
+                        size: AppIconSize.md - 2,
+                        color: color == normalized
+                            ? colorsTokens.contrastOn(parseColor(color))
+                            : colorsTokens.transparent,
+                      ),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(38),
+                        padding: EdgeInsets.zero,
+                        backgroundColor: parseColor(color),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                     ),
                   ),
                 ),

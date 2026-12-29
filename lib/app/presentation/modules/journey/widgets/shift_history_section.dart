@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../widgets/app_loading_indicator.dart';
 import '../../../widgets/filtered_data_loading_overlay.dart';
@@ -16,8 +18,8 @@ class ShiftHistorySection extends GetView<JourneyController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -38,18 +40,9 @@ class ShiftHistorySection extends GetView<JourneyController> {
                 vertical: Responsive.vp(context, 1.0).clamp(6.0, 10.0),
               ),
               decoration: BoxDecoration(
-                color: isDark
-                    ? AppColors.midnight
-                    : colorScheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(
-                  Responsive.sp(context, 24).clamp(20.0, 28.0),
-                ),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : colorScheme.onSurface.withValues(alpha: 0.08),
-                  width: 1,
-                ),
+                color: colors.surface,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: colors.borderSubtle, width: 1),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,8 +58,8 @@ class ShiftHistorySection extends GetView<JourneyController> {
                           ? 'Filtrar'
                           : 'Resetar',
                       filterIcon: controller.isCurrentPeriodTodayFilter
-                          ? Icons.calendar_today
-                          : Icons.restart_alt_rounded,
+                          ? AppIcons.calendarToday
+                          : AppIcons.restart,
                     ),
                   ),
                   Padding(
@@ -83,7 +76,7 @@ class ShiftHistorySection extends GetView<JourneyController> {
                     height: Responsive.vp(context, 3.0).clamp(20.0, 28.0),
                   ),
                   Divider(
-                    color: colorScheme.onSurface.withValues(alpha: 0.10),
+                    color: colors.borderSubtle,
                     indent: Responsive.hp(context, 5.0).clamp(16.0, 24.0),
                     endIndent: Responsive.hp(context, 5.0).clamp(16.0, 24.0),
                   ),
@@ -99,8 +92,8 @@ class ShiftHistorySection extends GetView<JourneyController> {
                       children: [
                         Text(
                           'Histórico recente',
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: Responsive.sp(
                               context,
@@ -124,21 +117,19 @@ class ShiftHistorySection extends GetView<JourneyController> {
                               ).clamp(4.0, 8.0),
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.royalBlue.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(
-                                Responsive.sp(context, 12).clamp(8.0, 16.0),
-                              ),
+                              color: colors.surfaceMuted,
+                              borderRadius: AppRadius.mdAll,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.work_outline,
+                                AppIcon(
+                                  AppIcons.work,
                                   size: Responsive.sp(
                                     context,
                                     14,
                                   ).clamp(12.0, 16.0),
-                                  color: AppColors.royalBlue,
+                                  color: colors.primary,
                                 ),
                                 SizedBox(
                                   width: Responsive.hp(
@@ -154,8 +145,8 @@ class ShiftHistorySection extends GetView<JourneyController> {
                                 else
                                   Text(
                                     '${state.totalCount} turnos',
-                                    style: TextStyle(
-                                      color: AppColors.royalBlue,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: colors.textPrimary,
                                       fontSize: Responsive.sp(
                                         context,
                                         12,
@@ -265,6 +256,7 @@ class _ShiftEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: EdgeInsets.all(Responsive.sp(context, 32.0).clamp(24.0, 40.0)),
       child: Center(
@@ -272,10 +264,8 @@ class _ShiftEmptyState extends StatelessWidget {
           children: [
             Text(
               message,
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.54,
-                ),
+              style: context.appTextTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -300,7 +290,7 @@ class _ShiftSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       margin: EdgeInsets.symmetric(
@@ -309,11 +299,9 @@ class _ShiftSkeletonCard extends StatelessWidget {
       ),
       padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 20.0)),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 20).clamp(16.0, 24.0),
-        ),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
@@ -344,7 +332,8 @@ class _ShiftPaginationFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final state = controller.historySectionState;
@@ -366,25 +355,25 @@ class _ShiftPaginationFooter extends StatelessWidget {
           children: [
             Text(
               'Exibindo $loadedCount de $totalCount turnos',
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.54),
+              style: textTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
                 fontSize: Responsive.sp(context, 12).clamp(10.0, 14.0),
                 fontWeight: FontWeight.w500,
               ),
             ),
             if (state.isLoadingMore) ...[
               const SizedBox(height: 10),
-              const AppLoadingIndicator(
+              AppLoadingIndicator(
                 size: AppLoadingSize.compact,
-                accentColor: AppColors.royalBlue,
-                onDark: true,
+                accentColor: colors.primary,
+                onDark: false,
               ),
             ] else if (state.hasMore) ...[
               const SizedBox(height: 10),
               Text(
                 'Role para carregar mais turnos',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.38),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textTertiary,
                   fontSize: Responsive.sp(context, 11).clamp(10.0, 13.0),
                   fontWeight: FontWeight.w500,
                 ),

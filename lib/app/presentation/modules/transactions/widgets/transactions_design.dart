@@ -1,74 +1,80 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_typography.dart';
 
 class TransactionsDesign {
   TransactionsDesign(BuildContext context)
-    : colors = Theme.of(context).colorScheme;
+    : tokens = context.colors,
+      textTheme = Theme.of(context).extension<AppColorTokens>() != null
+          ? context.appTextTheme
+          : AppTypography.buildTextTheme(context.colors);
 
-  final ColorScheme colors;
+  final AppColorTokens tokens;
+  final TextTheme textTheme;
 
-  bool get dark => colors.brightness == Brightness.dark;
-  Color get ink => colors.onSurface;
-  Color get muted => colors.onSurfaceVariant;
-  Color get surface => colors.surface;
-  Color get low => colors.surfaceContainerHigh;
-  Color get neutral => colors.surfaceContainerHighest;
-  Color get outline => colors.outlineVariant;
-  Color get primary => colors.primary;
-  Color get income => AppColors.emerald;
-  Color get incomeFill => income.withValues(alpha: 0.12);
-  Color get expense => AppColors.rose;
-  Color get expenseFill => expense.withValues(alpha: 0.12);
-  Color get warningFill => AppColors.amber.withValues(alpha: 0.12);
-  Color get onWarningFill => dark ? AppColors.amber : ink;
-  Color get error => colors.error;
-  Color get onError => colors.onError;
-  Color get errorFill => colors.errorContainer;
-  Color get onErrorFill => colors.onErrorContainer;
-  Color get backdrop => Colors.black54;
+  bool get dark => tokens.isDark;
+  Color get ink => tokens.textPrimary;
+  Color get muted => tokens.textSecondary;
+  Color get surface => tokens.surface;
+  Color get low => tokens.surfaceSubtle;
+  Color get neutral => tokens.surfaceMuted;
+  Color get outline => tokens.borderSubtle;
+  Color get primary => tokens.primary;
+  Color get income => tokens.positive;
+  Color get incomeFill => tokens.positiveSoft;
+  Color get expense => tokens.negative;
+  Color get expenseFill => tokens.negativeSoft;
+  Color get warningFill => tokens.warningSoft;
+  Color get onWarningFill => tokens.onWarningSoft;
+  Color get error => tokens.negative;
+  Color get onError => tokens.onNegative;
+  Color get errorFill => tokens.negativeSoft;
+  Color get onErrorFill => tokens.onNegativeSoft;
+  Color get backdrop => tokens.scrim;
 
   TextStyle text(
     double size,
     double lineHeight, {
     FontWeight weight = FontWeight.w600,
     Color? color,
-  }) => TextStyle(
-    fontFamily: 'Inter',
+  }) => (textTheme.bodyMedium ?? const TextStyle()).copyWith(
     fontSize: size,
     height: lineHeight / size,
     fontWeight: weight,
     color: color ?? ink,
-    fontFeatures: const [FontFeature.tabularFigures()],
   );
 
-  TextStyle get headline => text(20, 26, weight: FontWeight.w700);
-  TextStyle get heading => text(18, 24);
-  TextStyle get title => text(14, 20);
-  TextStyle get label => text(12, 16, color: muted);
-  TextStyle get body => text(12, 16, weight: FontWeight.w400, color: muted);
+  TextStyle get headline => textTheme.headlineMedium ?? text(20, 26, weight: FontWeight.w700);
+  TextStyle get heading => textTheme.headlineSmall ?? text(18, 24);
+  TextStyle get title => textTheme.titleSmall ?? text(14, 20);
+  TextStyle get label => textTheme.labelMedium?.copyWith(color: muted) ?? text(12, 16, color: muted);
+  TextStyle get body => textTheme.bodySmall?.copyWith(color: muted) ?? text(12, 16, weight: FontWeight.w400, color: muted);
 
-  BoxDecoration panel({double radius = 16, Color? color}) => BoxDecoration(
-    color: color ?? surface,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: outline),
-  );
+  BoxDecoration panel({double radius = AppRadius.md, Color? color}) =>
+      BoxDecoration(
+        color: color ?? surface,
+        borderRadius: AppRadius.custom(radius),
+        border: Border.all(color: outline),
+      );
 
   Widget icon(
     IconData icon,
     Color fill,
     Color foreground, {
     double size = 40,
-    double iconSize = 20,
-    double radius = 12,
+    double iconSize = AppIconSize.md,
+    double radius = AppRadius.sm,
   }) => Container(
     width: size,
     height: size,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: fill,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: AppRadius.custom(radius),
     ),
-    child: Icon(icon, size: iconSize, color: foreground),
+    child: AppIcon(icon, size: iconSize, color: foreground),
   );
 }

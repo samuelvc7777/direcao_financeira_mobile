@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'costs_gains_wizard_controller.dart';
 import 'costs_gains_wizard_presentation.dart';
@@ -11,15 +15,17 @@ class CostsGainsWizardView extends GetView<CostsGainsWizardController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(title: 'Configuracoes', showBackButton: true),
       bottomNavigationBar: Obx(
         () => _WizardBottomBar(
           isFirstStep: controller.isFirstStep,
           isLastStep: controller.isLastStep,
           isSubmitting: controller.isSubmitting.value,
-          accentColor: wizardStepPresentation(controller.activeStep).accent,
+          accentColor: wizardStepAccent(controller.activeStep, colors),
           onBack: controller.goBack,
           onContinue: controller.continueOrFinish,
         ),
@@ -27,7 +33,9 @@ class CostsGainsWizardView extends GetView<CostsGainsWizardController> {
       body: SafeArea(
         top: false,
         child: Obx(() {
-          final presentation = wizardStepPresentation(controller.activeStep);
+          final activeStep = controller.activeStep;
+          final presentation = wizardStepPresentation(activeStep);
+          final accentColor = wizardStepAccent(activeStep, colors);
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -53,6 +61,7 @@ class CostsGainsWizardView extends GetView<CostsGainsWizardController> {
                       children: [
                         _WizardHero(
                           presentation: presentation,
+                          accentColor: accentColor,
                           stepIndex: controller.currentStep.value + 1,
                           totalSteps: controller.steps.length,
                           progressPercent: controller.progressPercent,
@@ -61,7 +70,7 @@ class CostsGainsWizardView extends GetView<CostsGainsWizardController> {
                         const SizedBox(height: 10),
                         CostsGainsWizardStepContent(
                           controller: controller,
-                          step: controller.activeStep,
+                          step: activeStep,
                           presentation: presentation,
                         ),
                       ],
@@ -80,6 +89,7 @@ class CostsGainsWizardView extends GetView<CostsGainsWizardController> {
 class _WizardHero extends StatelessWidget {
   const _WizardHero({
     required this.presentation,
+    required this.accentColor,
     required this.stepIndex,
     required this.totalSteps,
     required this.progressPercent,
@@ -87,6 +97,7 @@ class _WizardHero extends StatelessWidget {
   });
 
   final CostsGainsWizardStepPresentation presentation;
+  final Color accentColor;
   final int stepIndex;
   final int totalSteps;
   final int progressPercent;
@@ -94,22 +105,16 @@ class _WizardHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            presentation.accent.withValues(alpha: 0.16),
-            colorScheme.surface,
-          ],
-        ),
-        border: Border.all(color: presentation.accent.withValues(alpha: 0.14)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
@@ -117,28 +122,20 @@ class _WizardHero extends StatelessWidget {
             width: 54,
             height: 54,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(
-                colors: [
-                  presentation.accent.withValues(alpha: 0.85),
-                  presentation.accent,
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: presentation.accent.withValues(alpha: 0.24),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              color: accentColor,
+              borderRadius: AppRadius.lgAll,
             ),
-            child: Icon(presentation.icon, color: Colors.white, size: 22),
+            child: AppIcon(
+              presentation.icon,
+              color: colors.contrastOn(accentColor),
+              size: 22,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             presentation.title,
-            style: context.textTheme.titleLarge?.copyWith(
-              color: colorScheme.onSurface,
+            style: textTheme.titleLarge?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
             textAlign: TextAlign.center,
@@ -146,8 +143,8 @@ class _WizardHero extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             presentation.subtitle,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.58),
+            style: textTheme.bodyMedium?.copyWith(
+              color: colors.textSecondary,
               fontWeight: FontWeight.w500,
               height: 1.35,
             ),
@@ -158,16 +155,16 @@ class _WizardHero extends StatelessWidget {
             children: [
               Text(
                 'Etapa $stepIndex de $totalSteps',
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: presentation.accent,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: accentColor,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const Spacer(),
               Text(
                 '$progressPercent%',
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurface.withValues(alpha: 0.52),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -175,12 +172,12 @@ class _WizardHero extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.pillAll,
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 5,
-              backgroundColor: colorScheme.onSurface.withValues(alpha: 0.08),
-              valueColor: AlwaysStoppedAnimation<Color>(presentation.accent),
+              backgroundColor: colors.surfaceMuted,
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
             ),
           ),
           const SizedBox(height: 8),
@@ -189,15 +186,15 @@ class _WizardHero extends StatelessWidget {
             children: List.generate(
               totalSteps,
               (index) => AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: AppMotion.normal,
                 margin: const EdgeInsets.symmetric(horizontal: 2),
                 width: index == stepIndex - 1 ? 16 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: AppRadius.pillAll,
                   color: index <= stepIndex - 1
-                      ? presentation.accent
-                      : colorScheme.onSurface.withValues(alpha: 0.12),
+                      ? accentColor
+                      : colors.surfaceSelected,
                 ),
               ),
             ),
@@ -227,18 +224,17 @@ class _WizardBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final onAccent = colors.contrastOn(accentColor);
 
     return SafeArea(
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
         decoration: BoxDecoration(
-          color: colorScheme.surface.withValues(alpha: 0.98),
+          color: colors.surface,
           border: Border(
-            top: BorderSide(
-              color: colorScheme.onSurface.withValues(alpha: 0.08),
-            ),
+            top: BorderSide(color: colors.borderSubtle),
           ),
         ),
         child: Row(
@@ -249,15 +245,13 @@ class _WizardBottomBar extends StatelessWidget {
                   onPressed: isSubmitting ? null : onBack,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 44),
-                    side: BorderSide(
-                      color: accentColor.withValues(alpha: 0.42),
+                    side: BorderSide(color: colors.borderSubtle),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.mdAll,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    foregroundColor: accentColor,
+                    foregroundColor: colors.textPrimary,
                   ),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  icon: const AppIcon(AppIcons.arrowBack, size: 18),
                   label: const Text('Voltar'),
                 ),
               ),
@@ -265,51 +259,36 @@ class _WizardBottomBar extends StatelessWidget {
             ],
             Expanded(
               flex: 2,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    colors: [accentColor.withValues(alpha: 0.85), accentColor],
+              child: FilledButton.icon(
+                onPressed: isSubmitting ? null : onContinue,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 46),
+                  backgroundColor: accentColor,
+                  foregroundColor: onAccent,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.lgAll,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accentColor.withValues(alpha: 0.22),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
                 ),
-                child: ElevatedButton.icon(
-                  onPressed: isSubmitting ? null : onContinue,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 46),
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  icon: isSubmitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Icon(
-                          isLastStep
-                              ? Icons.check_circle_rounded
-                              : Icons.arrow_forward_rounded,
-                          color: Colors.white,
+                icon: isSubmitting
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: onAccent,
                         ),
-                  label: Text(
-                    isLastStep ? 'Calcular' : 'Continuar',
-                    style: context.textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
+                      )
+                    : AppIcon(
+                        isLastStep
+                            ? AppIcons.checkCircle
+                            : AppIcons.arrowForward,
+                        color: onAccent,
+                      ),
+                label: Text(
+                  isLastStep ? 'Calcular' : 'Continuar',
+                  style: context.appTextTheme.titleMedium?.copyWith(
+                    color: onAccent,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

@@ -3,7 +3,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart' show Distance, LatLng;
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../widgets/app_loading_indicator.dart';
 import '../../../../domain/entities/tracked_route_point_entity.dart';
@@ -14,19 +17,20 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       if (controller.isLoading.value) {
-        return const AppLoadingScreen(
+        return AppLoadingScreen(
           label: 'Carregando rota do turno',
-          accentColor: AppColors.sky,
+          accentColor: colors.accentInfo,
         );
       }
 
       if (controller.errorMessage.value != null) {
         return _ShiftRouteState(
-          icon: Icons.map_outlined,
+          icon: AppIcons.map,
           title: controller.errorMessage.value!,
           actionLabel: 'Tentar novamente',
           onPressed: controller.loadRoute,
@@ -36,7 +40,7 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
       final route = controller.route.value;
       if (route == null || !route.hasPoints) {
         return const _ShiftRouteState(
-          icon: Icons.route_outlined,
+          icon: AppIcons.route,
           title: 'Nenhum ponto de rota foi registrado para este turno.',
         );
       }
@@ -62,23 +66,9 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    colorScheme.surface,
-                    colorScheme.surfaceContainerHighest,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorScheme.shadow.withValues(alpha: 0.15),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-                border: Border.all(color: colorScheme.outlineVariant),
+                color: colors.surface,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: colors.borderSubtle),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,12 +78,12 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.royalBlue.withValues(alpha: 0.12),
+                          color: colors.surfaceMuted,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.calendar_today_rounded,
-                          color: AppColors.royalBlue,
+                        child: AppIcon(
+                          AppIcons.calendarToday,
+                          color: colors.primary,
                           size: 20,
                         ),
                       ),
@@ -101,8 +91,8 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
                       Expanded(
                         child: Text(
                           shift?.date ?? 'Detalhes do Turno',
-                          style: context.textTheme.titleLarge?.copyWith(
-                            color: colorScheme.onSurface,
+                          style: textTheme.titleLarge?.copyWith(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.bold,
                             letterSpacing: -0.5,
                           ),
@@ -116,23 +106,26 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
                     runSpacing: 12,
                     children: [
                       _MetricChip(
-                        icon: Icons.route_rounded,
+                        icon: AppIcons.route,
                         label: '${route.totalDistanceKm.toStringAsFixed(1)} km',
                         subtitle: 'Rastreados',
-                        color: AppColors.royalBlue,
+                        color: colors.accentInfo,
+                        softColor: colors.accentInfoSoft,
                       ),
                       _MetricChip(
-                        icon: Icons.pin_drop_rounded,
+                        icon: AppIcons.pinDrop,
                         label: '${route.pointCount}',
                         subtitle: 'Pontos',
-                        color: AppColors.emerald,
+                        color: colors.positive,
+                        softColor: colors.positiveSoft,
                       ),
                       _MetricChip(
-                        icon: Icons.schedule_rounded,
+                        icon: AppIcons.schedule,
                         label:
                             '${_formatTime(route.startedAt)} - ${_formatTime(route.endedAt)}',
                         subtitle: 'Tempo total',
-                        color: AppColors.amber,
+                        color: colors.warning,
+                        softColor: colors.warningSoft,
                       ),
                     ],
                   ),
@@ -146,19 +139,9 @@ class ShiftRouteContent extends GetView<ShiftRouteController> {
             Container(
               height: 420,
               decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorScheme.shadow.withValues(alpha: 0.2),
-                    blurRadius: 24,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-                border: Border.all(
-                  color: colorScheme.outlineVariant,
-                  width: 1.5,
-                ),
+                color: colors.surfaceSubtle,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: colors.borderSubtle, width: 1.5),
               ),
               clipBehavior: Clip.antiAlias,
               child: _MapCanvas(
@@ -258,6 +241,7 @@ class _MapCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final bounds = LatLngBounds.fromPoints(rawPoints);
     final hasDistinctPoints = bounds.southWest != bounds.northEast;
 
@@ -286,9 +270,9 @@ class _MapCanvas extends StatelessWidget {
                 Polyline(
                   points: _roundedRoute(),
                   strokeWidth: 4.5,
-                  color: const Color(0xFF2959D9),
+                  color: colors.accentInfo,
                   borderStrokeWidth: 2,
-                  borderColor: Colors.white,
+                  borderColor: colors.onMedia,
                   strokeJoin: StrokeJoin.round,
                   strokeCap: StrokeCap.round,
                 ),
@@ -303,7 +287,7 @@ class _MapCanvas extends StatelessWidget {
                   width: 32,
                   height: 40,
                   child: _RoutePin(
-                    color: AppColors.emerald,
+                    color: colors.positive,
                     label: rawPoints.first == rawPoints.last
                         ? 'Início e fim do turno'
                         : 'Início do turno',
@@ -314,8 +298,8 @@ class _MapCanvas extends StatelessWidget {
                     point: rawPoints.last,
                     width: 32,
                     height: 40,
-                    child: const _RoutePin(
-                      color: AppColors.rose,
+                    child: _RoutePin(
+                      color: colors.negative,
                       label: 'Fim do turno',
                     ),
                   ),
@@ -327,30 +311,36 @@ class _MapCanvas extends StatelessWidget {
           top: isFullScreen ? MediaQuery.of(context).padding.top + 16 : 16,
           right: isFullScreen ? null : 16,
           left: isFullScreen ? 16 : null,
-          child: Material(
-            color: AppColors.midnight.withValues(alpha: 0.85),
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () {
-                if (isFullScreen) {
-                  Get.back();
-                } else {
-                  Get.to(
-                    () => _FullScreenMapPage(
-                      rawPoints: rawPoints,
-                      center: center,
-                    ),
-                    transition: Transition.fadeIn,
-                  );
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Icon(
-                  isFullScreen ? Icons.close_rounded : Icons.fullscreen_rounded,
-                  color: Colors.white,
-                  size: 26,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.lgAll,
+              boxShadow: AppShadows.overlay(colors),
+            ),
+            child: Material(
+              color: colors.mediaBackground.withValues(alpha: 0.85),
+              borderRadius: AppRadius.lgAll,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  if (isFullScreen) {
+                    Get.back();
+                  } else {
+                    Get.to(
+                      () => _FullScreenMapPage(
+                        rawPoints: rawPoints,
+                        center: center,
+                      ),
+                      transition: Transition.fadeIn,
+                    );
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: AppIcon(
+                    isFullScreen ? AppIcons.close : AppIcons.fullscreen,
+                    color: colors.onMedia,
+                    size: 26,
+                  ),
                 ),
               ),
             ),
@@ -370,7 +360,7 @@ class _FullScreenMapPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: context.colors.background,
       body: _MapCanvas(
         rawPoints: rawPoints,
         center: center,
@@ -388,21 +378,26 @@ class _MetricChip extends StatelessWidget {
     required this.label,
     required this.subtitle,
     required this.color,
+    required this.softColor,
   });
 
   final IconData icon;
   final String label;
   final String subtitle;
   final Color color;
+  final Color softColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -410,10 +405,10 @@ class _MetricChip extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+              color: softColor,
+              borderRadius: AppRadius.mdAll,
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: AppIcon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 12),
           Column(
@@ -422,8 +417,8 @@ class _MetricChip extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+                style: textTheme.labelLarge?.copyWith(
+                  color: colors.textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
@@ -431,8 +426,8 @@ class _MetricChip extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w500,
                   fontSize: 11,
                 ),
@@ -453,18 +448,31 @@ class _RoutePin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Semantics(
       label: label,
       image: true,
-      child: CustomPaint(painter: _RoutePinPainter(color)),
+      child: CustomPaint(
+        painter: _RoutePinPainter(
+          color: color,
+          borderColor: colors.onMedia,
+          shadowColor: colors.shadowOverlay,
+        ),
+      ),
     );
   }
 }
 
 class _RoutePinPainter extends CustomPainter {
-  const _RoutePinPainter(this.color);
+  const _RoutePinPainter({
+    required this.color,
+    required this.borderColor,
+    required this.shadowColor,
+  });
 
   final Color color;
+  final Color borderColor;
+  final Color shadowColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -479,22 +487,24 @@ class _RoutePinPainter extends CustomPainter {
       ..cubicTo(size.width - 2, 24, center + 5, 32, center, size.height - 1)
       ..close();
 
-    canvas.drawShadow(outline, Colors.black54, 3, false);
+    canvas.drawShadow(outline, shadowColor, 3, false);
     canvas.drawPath(outline, Paint()..color = color);
     canvas.drawPath(
       outline,
       Paint()
-        ..color = Colors.white
+        ..color = borderColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(Offset(center, 16), 4.5, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(center, 16), 4.5, Paint()..color = borderColor);
   }
 
   @override
   bool shouldRepaint(_RoutePinPainter oldDelegate) =>
-      color != oldDelegate.color;
+      color != oldDelegate.color ||
+      borderColor != oldDelegate.borderColor ||
+      shadowColor != oldDelegate.shadowColor;
 }
 
 class _ShiftRouteState extends StatelessWidget {
@@ -512,6 +522,8 @@ class _ShiftRouteState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -521,21 +533,17 @@ class _ShiftRouteState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: colors.surfaceMuted,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                size: 48,
-              ),
+              child: AppIcon(icon, color: colors.textSecondary, size: 48),
             ),
             const SizedBox(height: 24),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: context.textTheme.titleMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
+              style: context.appTextTheme.titleMedium?.copyWith(
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
                 height: 1.4,
               ),
@@ -544,15 +552,15 @@ class _ShiftRouteState extends StatelessWidget {
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 onPressed: onPressed,
-                icon: const Icon(Icons.refresh_rounded, size: 20),
+                icon: const AppIcon(AppIcons.refresh, size: 20),
                 label: Text(actionLabel!),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                     vertical: 12,
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.lgAll,
                   ),
                 ),
               ),

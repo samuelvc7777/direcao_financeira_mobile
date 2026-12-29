@@ -132,11 +132,9 @@ class RegisterController extends GetxController {
           },
           (_) {
             Get.offAllNamed(AppRoutes.initial);
-            AppSnackbar.show(
+            AppSnackbar.success(
               'Bem-vindo(a)!',
               'Cadastro realizado! Boas vindas, ${user.name}.',
-              backgroundColor: const Color(0xFF03A696).withValues(alpha: 0.12),
-              colorText: Colors.white,
             );
           },
         );
@@ -146,13 +144,7 @@ class RegisterController extends GetxController {
   }
 
   void _showError(String title, String message) {
-    AppSnackbar.show(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFFBF4124).withValues(alpha: 0.12),
-      colorText: Colors.white,
-    );
+    AppSnackbar.error(title, message);
   }
 
   @override

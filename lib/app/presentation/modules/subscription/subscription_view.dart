@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../domain/entities/plan_entity.dart';
 import '../../../domain/entities/subscription_entity.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -12,14 +14,16 @@ class SubscriptionView extends GetView<SubscriptionController> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(title: 'Minha Assinatura'),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: cs.primary));
+          return Center(
+            child: CircularProgressIndicator(color: colors.primary),
+          );
         }
 
         final error = controller.errorMessage.value;
@@ -32,7 +36,7 @@ class SubscriptionView extends GetView<SubscriptionController> {
 
         final activeSubscription = controller.activeSubscription.value;
         return RefreshIndicator(
-          color: cs.primary,
+          color: colors.primary,
           onRefresh: controller.reloadData,
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -81,7 +85,7 @@ class _SubscribeExperience extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _SubscriptionHeader(
-          icon: Icons.route_rounded,
+          icon: AppIcons.route,
           title: 'Direção Financeira Premium',
           description:
               'Acompanhe seus ganhos, registre turnos e avalie corridas com o Semáforo.',
@@ -110,7 +114,8 @@ class _ActivePlanExperience extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final theme = Theme.of(context);
+      final colors = context.colors;
+      final textTheme = context.appTextTheme;
       final plan = subscription.plan ?? controller.selectedPlan;
       final isManagedByPlay = subscription.isGooglePlayManaged;
       final endDate = controller.formatDate(subscription.endDate);
@@ -119,7 +124,7 @@ class _ActivePlanExperience extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SubscriptionHeader(
-            icon: Icons.event_available_outlined,
+            icon: AppIcons.eventAvailable,
             title: _planName(plan),
             description: subscription.autoRenew
                 ? controller.formatStatus(subscription.status)
@@ -131,9 +136,9 @@ class _ActivePlanExperience extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.colorScheme.outlineVariant),
+              color: colors.surface,
+              borderRadius: AppRadius.mdAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Column(
               children: [
@@ -162,7 +167,7 @@ class _ActivePlanExperience extends StatelessWidget {
           ),
           if (!subscription.autoRenew) ...[
             const SizedBox(height: 28),
-            Text('Reativar assinatura', style: theme.textTheme.titleLarge),
+            Text('Reativar assinatura', style: textTheme.titleLarge),
             const SizedBox(height: 12),
             _PlanPicker(controller: controller),
             const SizedBox(height: 20),
@@ -188,23 +193,24 @@ class _SubscriptionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final text = context.appTextTheme;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.textPrimary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        color: colors.inverseSurface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.onInverseDivider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 26, color: AppColors.sky),
+          AppIcon(icon, size: 26, color: colors.onInverseSurface),
           const SizedBox(height: 14),
           Text(
             title,
             style: text.headlineSmall?.copyWith(
-              color: Colors.white,
+              color: colors.onInverseSurface,
               fontWeight: FontWeight.w700,
               height: 1.12,
             ),
@@ -213,7 +219,7 @@ class _SubscriptionHeader extends StatelessWidget {
           Text(
             description,
             style: text.bodyMedium?.copyWith(
-              color: AppColors.textPrimaryDark.withValues(alpha: 0.84),
+              color: colors.onInverseMuted,
               height: 1.45,
             ),
           ),
@@ -276,13 +282,10 @@ class _PlanPicker extends StatelessWidget {
         return const Text('Nenhum plano disponível no momento.');
       }
 
-      final theme = Theme.of(context);
-      final colors = theme.colorScheme;
+      final colors = context.colors;
       final selectedId = controller.selectedPlanId.value;
-      final borderRadius = BorderRadius.circular(14);
-      final accent = theme.brightness == Brightness.dark
-          ? AppColors.sky
-          : colors.primary;
+      const borderRadius = AppRadius.mdAll;
+      final accent = colors.primary;
 
       return Column(
         spacing: 10,
@@ -293,7 +296,7 @@ class _PlanPicker extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: borderRadius,
                 side: BorderSide(
-                  color: selectedId == plan.id ? accent : colors.outlineVariant,
+                  color: selectedId == plan.id ? accent : colors.borderSubtle,
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -302,8 +305,8 @@ class _PlanPicker extends StatelessWidget {
                 inMutuallyExclusiveGroup: true,
                 child: Ink(
                   color: selectedId == plan.id
-                      ? accent.withValues(alpha: 0.07)
-                      : Colors.transparent,
+                      ? colors.surfaceSubtle
+                      : colors.transparent,
                   child: InkWell(
                     onTap: () => controller.selectedPlanId.value = plan.id,
                     child: Padding(
@@ -318,14 +321,14 @@ class _PlanPicker extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Icon(
+                          AppIcon(
                             selectedId == plan.id
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_unchecked,
+                                ? AppIcons.radioChecked
+                                : AppIcons.radioUnchecked,
                             size: 22,
                             color: selectedId == plan.id
                                 ? accent
-                                : colors.onSurfaceVariant,
+                                : colors.textSecondary,
                           ),
                         ],
                       ),
@@ -488,7 +491,7 @@ class _PurchaseButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
       ),
       child: busy
           ? const SizedBox.square(

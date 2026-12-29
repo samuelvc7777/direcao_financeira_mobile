@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../widgets/app_loading_indicator.dart';
-import '../../../core/theme/app_colors.dart';
 import 'goals_controller.dart';
 import 'widgets/goal_form_sheet.dart';
 import 'widgets/goals_content.dart';
@@ -14,27 +15,32 @@ class GoalsView extends GetView<GoalsController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Scaffold(
+      backgroundColor: colors.background,
       appBar: AppBar(
         title: const Text('Minhas Metas'),
         actions: [
           IconButton(
             tooltip: 'Atualizar',
             onPressed: () => controller.loadGoals(),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: AppIcon(AppIcons.refresh, color: colors.textPrimary),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context),
-        backgroundColor: AppColors.amber,
-        child: const Icon(Icons.add_rounded),
+        backgroundColor: colors.warning,
+        foregroundColor: colors.onWarning,
+        elevation: 0,
+        child: AppIcon(AppIcons.add, color: colors.onWarning),
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return const AppLoadingScreen(
+          return AppLoadingScreen(
             label: 'Carregando metas',
-            accentColor: AppColors.amber,
+            accentColor: colors.warning,
           );
         }
 
@@ -69,6 +75,8 @@ class GoalsView extends GetView<GoalsController> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: context.colors.transparent,
+      barrierColor: context.colors.scrim,
       builder: (_) => GoalFormSheet(goal: goal),
     );
   }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../widgets/finance_management_design.dart';
 import '../../home/widgets/home_design.dart';
@@ -56,7 +59,7 @@ class _CreditCardInvoicesState extends State<CreditCardInvoices>
             _open
                 ? 'Nenhuma fatura aberta no momento'
                 : 'Nenhuma fatura fechada encontrada',
-            Icons.receipt_long_outlined,
+            AppIcons.receipt,
             design.purple,
             design.onPurple,
           ),
@@ -76,8 +79,8 @@ class _CreditCardInvoicesState extends State<CreditCardInvoices>
                         minimumSize: const Size(0, 40),
                         textStyle: design.label,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.mdAll,
                         ),
                       ),
                       child: Text(paying ? 'Pagando...' : 'Pagar fatura'),
@@ -120,10 +123,10 @@ class _InvoiceCard extends StatelessWidget {
             spacing: 8,
             children: [
               if (open)
-                const Icon(
-                  Icons.credit_card,
+                AppIcon(
+                  AppIcons.creditCard,
                   size: 18,
-                  color: HomeDesign.violet,
+                  color: context.colors.purple,
                 ),
               Expanded(
                 child: Text(
@@ -190,8 +193,8 @@ class _InvoiceStatus extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          Icon(
-            overdue ? Icons.error_outline : Icons.schedule,
+          AppIcon(
+            overdue ? AppIcons.error : AppIcons.schedule,
             size: 12,
             color: color,
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../domain/usecases/login_use_case.dart';
 import '../../../domain/usecases/send_password_reset_email_use_case.dart';
 import '../../../routes/app_pages.dart';
@@ -53,13 +54,7 @@ class LoginController extends GetxController {
       user,
     ) {
       Get.offAllNamed(AppRoutes.initial);
-      AppSnackbar.show(
-        'Sucesso',
-        'Bem-vindo(a), ${user.name}!',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: const Color(0xFF03A696).withValues(alpha: 0.12),
-        colorText: Colors.white,
-      );
+      AppSnackbar.success('Sucesso', 'Bem-vindo(a), ${user.name}!');
     });
   }
 
@@ -83,7 +78,7 @@ class LoginController extends GetxController {
             decoration: const InputDecoration(
               labelText: 'E-mail',
               hintText: 'seu@email.com',
-              prefixIcon: Icon(Icons.email_outlined),
+              prefixIcon: AppIcon(AppIcons.mail, size: AppIconSize.md),
             ),
           ),
         ],
@@ -123,24 +118,15 @@ class LoginController extends GetxController {
       (failure) => _showError('Recuperacao de senha', failure.message),
       (_) {
         Get.back<void>();
-        AppSnackbar.show(
+        AppSnackbar.success(
           'Verifique seu e-mail',
           'Enviamos o link para redefinir sua senha.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: const Color(0xFF03A696).withValues(alpha: 0.12),
-          colorText: Colors.white,
         );
       },
     );
   }
 
   void _showError(String title, String message) {
-    AppSnackbar.show(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFFBF4124).withValues(alpha: 0.12),
-      colorText: Colors.white,
-    );
+    AppSnackbar.error(title, message);
   }
 }

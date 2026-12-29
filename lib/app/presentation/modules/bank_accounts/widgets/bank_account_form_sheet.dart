@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
 import '../../../../domain/entities/bank_account_entity.dart';
 import '../../../widgets/finance_management_design.dart';
 import '../../../widgets/finance_management_form.dart';
@@ -55,6 +56,7 @@ class _BankAccountFormSheetState extends State<BankAccountFormSheet> {
     final account = widget.account;
     final design = HomeDesign(context);
     const section = FinanceSection.accounts;
+    final colors = context.colors;
     return Obx(() {
       final saving = widget.controller.isSubmitting.value;
       return FinanceForm(
@@ -73,7 +75,7 @@ class _BankAccountFormSheetState extends State<BankAccountFormSheet> {
                 onPressed: saving ? null : () => _toggleStatus(account),
                 style: TextButton.styleFrom(
                   foregroundColor: account.isActive
-                      ? design.tone(0xffbc0b3b, 0xffffb2b7)
+                      ? colors.negative
                       : section.accent(design),
                 ),
                 child: Text(

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../journey_controller.dart';
 
@@ -10,14 +12,15 @@ class DailyStatisticsSection extends GetView<JourneyController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant, width: 1),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,17 +35,17 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.bar_chart_rounded,
-                          color: AppColors.royalBlue,
+                        AppIcon(
+                          AppIcons.barChart,
+                          color: colors.primary,
                           size: 24,
                         ),
                         const SizedBox(width: 12),
                         Text(
                           'Estatísticas',
-                          style: context.textTheme.titleLarge?.copyWith(
+                          style: textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: colorScheme.onSurface,
+                            color: colors.textPrimary,
                           ),
                         ),
                       ],
@@ -65,8 +68,8 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                   }
                   return Text(
                     label,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
                     ),
                   );
                 }),
@@ -87,31 +90,31 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                   children: [
                     _buildStatCard(
                       context,
-                      icon: Icons.work_outline_rounded,
+                      icon: AppIcons.work,
                       title: 'Total de Turnos',
                       value: controller.totalShifts,
-                      color: AppColors.royalBlue,
+                      color: colors.primary,
                     ),
                     _buildStatCard(
                       context,
-                      icon: Icons.schedule_rounded,
+                      icon: AppIcons.schedule,
                       title: 'Tempo Total',
                       value: controller.totalTime,
-                      color: AppColors.emerald,
+                      color: colors.positive,
                     ),
                     _buildStatCard(
                       context,
-                      icon: Icons.update_rounded,
+                      icon: AppIcons.update,
                       title: 'Tempo Médio',
                       value: controller.averageTime,
-                      color: AppColors.amber,
+                      color: colors.warning,
                     ),
                     _buildStatCard(
                       context,
-                      icon: Icons.route_rounded,
+                      icon: AppIcons.route,
                       title: 'Km Rodados',
                       value: controller.drivenKm,
-                      color: AppColors.electricCyan,
+                      color: colors.teal,
                     ),
                   ],
                 ),
@@ -132,27 +135,25 @@ class DailyStatisticsSection extends GetView<JourneyController> {
     required RxString value,
     required Color color,
   }) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark
-            ? colorScheme.surface
-            : colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.24), width: 1),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       padding: const EdgeInsets.all(12.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color, size: 24),
+          AppIcon(icon, color: color, size: 24),
           const SizedBox(height: 8),
           Text(
             title,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: 12,
             ),
             textAlign: TextAlign.center,
@@ -169,7 +170,7 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                   )
                 : Text(
                     value.value,
-                    style: TextStyle(
+                    style: textTheme.titleMedium?.copyWith(
                       color: color,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -185,20 +186,15 @@ class DailyStatisticsSection extends GetView<JourneyController> {
   }
 
   Widget _buildFuelEstimateCard(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark
-            ? colorScheme.surface
-            : colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.rose.withValues(alpha: 0.24),
-          width: 1,
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       padding: const EdgeInsets.all(14),
       child: Obx(() {
@@ -214,12 +210,12 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: AppColors.rose.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    color: colors.negativeSoft,
+                    borderRadius: AppRadius.mdAll,
                   ),
-                  child: const Icon(
-                    Icons.local_gas_station_rounded,
-                    color: AppColors.rose,
+                  child: AppIcon(
+                    AppIcons.fuel,
+                    color: colors.onNegativeSoft,
                     size: 22,
                   ),
                 ),
@@ -227,8 +223,8 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                 Expanded(
                   child: Text(
                     'Estimativa de combustível gasto',
-                    style: context.textTheme.titleSmall?.copyWith(
-                      color: colorScheme.onSurface,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -248,8 +244,8 @@ class DailyStatisticsSection extends GetView<JourneyController> {
                             controller.operationalFuelCostsCents,
                           )
                         : '--',
-                    style: context.textTheme.headlineSmall?.copyWith(
-                      color: AppColors.rose,
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: colors.negative,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

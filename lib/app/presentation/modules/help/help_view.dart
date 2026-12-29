@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../domain/entities/help_video_entity.dart';
 import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -16,20 +17,21 @@ class HelpView extends GetView<HelpController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Ajuda',
         subtitle: 'Videos e suporte',
-        leadingIcon: Icons.help_outline_rounded,
+        leadingIcon: AppIcons.help,
         showBackButton: true,
       ),
       floatingActionButton: HelpWhatsAppFab(onPressed: controller.openSupport),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return const AppLoadingScreen(
+          return AppLoadingScreen(
             label: 'Carregando ajuda',
-            accentColor: AppColors.electricCyan,
+            accentColor: colors.accentInfo,
           );
         }
 
@@ -62,9 +64,8 @@ class HelpView extends GetView<HelpController> {
                         children: [
                           Text(
                             'Todos os videos',
-                            style: TextStyle(
-                              color: context.theme.colorScheme.onSurface,
-                              fontSize: 16,
+                            style: context.appTextTheme.titleMedium?.copyWith(
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -113,7 +114,8 @@ class _HelpErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Center(
       child: Padding(
@@ -121,20 +123,20 @@ class _HelpErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, size: 52, color: AppColors.rose),
+            AppIcon(AppIcons.error, size: 52, color: colors.negative),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colorScheme.onSurface,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const AppIcon(AppIcons.refresh),
               label: const Text('Tentar novamente'),
             ),
           ],

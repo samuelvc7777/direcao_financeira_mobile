@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 
 class SettingsProfileAvatar extends StatelessWidget {
   const SettingsProfileAvatar({
@@ -21,7 +22,7 @@ class SettingsProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
     final parts = name.trim().split(RegExp(r'\s+'));
     final initials = parts
         .take(2)
@@ -34,7 +35,7 @@ class SettingsProfileAvatar extends StatelessWidget {
       children: [
         InkWell(
           onTap: isBusy ? null : onTap,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: AppRadius.pillAll,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -43,27 +44,13 @@ class SettingsProfileAvatar extends StatelessWidget {
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.royalBlue.withValues(alpha: 0.92),
-                      AppColors.royalBlue.withValues(alpha: 0.62),
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.royalBlue.withValues(alpha: 0.22),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  color: colors.inverseSurface,
                 ),
                 child: ClipOval(
                   child: _AvatarContent(
                     initials: initials.isEmpty ? 'SV' : initials,
                     photoBase64: photoBase64,
-                    colorScheme: colorScheme,
+                    textColor: colors.onInverseSurface,
                   ),
                 ),
               ),
@@ -74,14 +61,14 @@ class SettingsProfileAvatar extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: colorScheme.primary,
+                    color: colors.primary,
                     shape: BoxShape.circle,
-                    border: Border.all(color: colorScheme.surface, width: 2),
+                    border: Border.all(color: colors.surfaceSubtle, width: 2),
                   ),
-                  child: Icon(
-                    isBusy ? Icons.hourglass_top_rounded : Icons.edit_rounded,
+                  child: AppIcon(
+                    isBusy ? AppIcons.hourglassTop : AppIcons.edit,
                     size: 13,
-                    color: colorScheme.onPrimary,
+                    color: colors.onPrimary,
                   ),
                 ),
               ),
@@ -97,12 +84,12 @@ class _AvatarContent extends StatelessWidget {
   const _AvatarContent({
     required this.initials,
     required this.photoBase64,
-    required this.colorScheme,
+    required this.textColor,
   });
 
   final String initials;
   final String? photoBase64;
-  final ColorScheme colorScheme;
+  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -123,8 +110,8 @@ class _AvatarContent extends StatelessWidget {
     return Center(
       child: Text(
         initials,
-        style: TextStyle(
-          color: colorScheme.onPrimary,
+        style: context.appTextTheme.headlineMedium?.copyWith(
+          color: textColor,
           fontSize: 22,
           fontWeight: FontWeight.w800,
         ),

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 
 class ShiftHistoryHeader extends StatelessWidget {
@@ -20,8 +21,8 @@ class ShiftHistoryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Padding(
       padding: EdgeInsets.all(Responsive.sp(context, 20).clamp(16.0, 24.0)),
@@ -36,14 +37,12 @@ class ShiftHistoryHeader extends StatelessWidget {
                     Responsive.sp(context, 10).clamp(8.0, 12.0),
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.royalBlue,
-                    borderRadius: BorderRadius.circular(
-                      Responsive.sp(context, 16).clamp(12.0, 20.0),
-                    ),
+                    color: colors.primary,
+                    borderRadius: AppRadius.lgAll,
                   ),
-                  child: Icon(
-                    Icons.work_history,
-                    color: Colors.white,
+                  child: AppIcon(
+                    AppIcons.workHistory,
+                    color: colors.onPrimary,
                     size: Responsive.sp(context, 24).clamp(20.0, 28.0),
                   ),
                 ),
@@ -54,9 +53,9 @@ class ShiftHistoryHeader extends StatelessWidget {
                     children: [
                       Text(
                         'Turnos',
-                        style: context.textTheme.titleLarge?.copyWith(
+                        style: textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurface,
+                          color: colors.textPrimary,
                           fontSize: Responsive.sp(
                             context,
                             20,
@@ -67,8 +66,8 @@ class ShiftHistoryHeader extends StatelessWidget {
                       SizedBox(height: Responsive.vp(context, 0.5)),
                       Text(
                         'Gestao de jornada',
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.62),
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colors.textSecondary,
                           fontSize: Responsive.sp(
                             context,
                             14,
@@ -86,45 +85,39 @@ class ShiftHistoryHeader extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                icon: Icon(
-                  Icons.bar_chart,
-                  color: colorScheme.onSurface.withValues(alpha: 0.54),
+                icon: AppIcon(
+                  AppIcons.barChart,
+                  color: colors.textSecondary,
                   size: Responsive.sp(context, 24).clamp(20.0, 28.0),
                 ),
                 onPressed: onOpenMetrics,
               ),
               InkWell(
                 onTap: onOpenFilter,
-                borderRadius: BorderRadius.circular(
-                  Responsive.sp(context, 12).clamp(8.0, 16.0),
-                ),
+                borderRadius: AppRadius.mdAll,
                 child: Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: Responsive.hp(context, 3.0).clamp(10.0, 14.0),
                     vertical: Responsive.vp(context, 1.0).clamp(6.0, 10.0),
                   ),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.1)
-                        : colorScheme.onSurface.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(
-                      Responsive.sp(context, 12).clamp(8.0, 16.0),
-                    ),
+                    color: colors.surfaceMuted,
+                    borderRadius: AppRadius.mdAll,
                   ),
                   child: Row(
                     children: [
-                      Icon(
+                      AppIcon(
                         filterIcon,
                         size: Responsive.sp(context, 16).clamp(14.0, 18.0),
-                        color: colorScheme.onSurface.withValues(alpha: 0.54),
+                        color: colors.textSecondary,
                       ),
                       SizedBox(
                         width: Responsive.hp(context, 2.0).clamp(6.0, 10.0),
                       ),
                       Text(
                         filterLabel,
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
+                        style: textTheme.labelLarge?.copyWith(
+                          color: colors.textPrimary,
                           fontSize: Responsive.sp(
                             context,
                             14,

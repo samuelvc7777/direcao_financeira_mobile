@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_spacing.dart';
+
 class GoalsErrorState extends StatelessWidget {
   const GoalsErrorState({
     super.key,
@@ -12,42 +16,42 @@ class GoalsErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.error_outline_rounded,
-                color: colorScheme.error,
+              AppIcon(
+                AppIcons.error,
+                color: colors.negative,
                 size: 42,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 'Nao foi possivel carregar as metas',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                style: textTheme.headlineSmall?.copyWith(
+                  color: colors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.64),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AppIcon(AppIcons.refresh),
                 label: const Text('Tentar novamente'),
               ),
             ],

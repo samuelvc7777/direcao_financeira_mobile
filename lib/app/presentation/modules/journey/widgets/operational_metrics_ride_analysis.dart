@@ -81,6 +81,7 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
     required bool semHoras,
     required bool semKm,
   }) {
+    final colors = context.colors;
     final partes = <String>[];
     if (semKm) partes.add('km < 1 km');
     if (semHoras) partes.add('corridas < 1 min');
@@ -88,19 +89,13 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
       padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 13,
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.45),
-          ),
+          AppIcon(AppIcons.info, size: 13, color: colors.textTertiary),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
               'Médias por ${partes.join(' e ')} — amostra pequena, valores estimados',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.5,
-                ),
+              style: context.appTextTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
                 fontSize: 10,
                 height: 1.3,
               ),
@@ -117,7 +112,10 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
     required String title,
     required String subtitle,
     required Color color,
+    required Color softColor,
   }) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final isExpanded = _sectionExpanded[sectionKey] ?? true;
     final effectiveSubtitle = switch (sectionKey) {
       'desempenho' =>
@@ -140,17 +138,17 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
+                  color: softColor,
+                  borderRadius: AppRadius.smAll,
                 ),
-                child: Icon(icon, color: color, size: 18),
+                child: AppIcon(icon, color: color, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: colors.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -158,9 +156,9 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               ),
               RotationTransition(
                 turns: _sectionTurn[sectionKey]!,
-                child: Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: color.withValues(alpha: 0.8),
+                child: AppIcon(
+                  AppIcons.keyboardArrowDown,
+                  color: colors.textSecondary,
                   size: 22,
                 ),
               ),
@@ -172,10 +170,8 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               padding: const EdgeInsets.only(left: 46, top: 2),
               child: Text(
                 effectiveSubtitle,
-                style: TextStyle(
-                  color: context.theme.colorScheme.onSurface.withValues(
-                    alpha: 0.55,
-                  ),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -183,7 +179,7 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
             crossFadeState: isExpanded
                 ? CrossFadeState.showSecond
                 : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 250),
+            duration: AppMotion.normal,
           ),
         ],
       ),
@@ -191,15 +187,16 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
   }
 
   Widget _buildSemCorridasAviso() {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.10),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,17 +204,13 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: context.theme.colorScheme.onSurface.withValues(
-                alpha: 0.07,
-              ),
-              borderRadius: BorderRadius.circular(10),
+              color: colors.surfaceMuted,
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(
-              Icons.timer_off_outlined,
+            child: AppIcon(
+              AppIcons.timerOff,
               size: 20,
-              color: context.theme.colorScheme.onSurface.withValues(
-                alpha: 0.45,
-              ),
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(width: 12),
@@ -227,20 +220,16 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               children: [
                 Text(
                   'Nenhuma corrida com dados suficientes neste período',
-                  style: TextStyle(
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.65,
-                    ),
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'As médias desta seção precisam de corridas no período e usam as horas/km dos turnos para calcular desempenho.',
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.45,
-                    ),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     height: 1.4,
                     fontSize: 12,
                   ),
@@ -254,13 +243,16 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
   }
 
   Widget _buildTurnoInativoAviso() {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.royalBlue.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.royalBlue.withValues(alpha: 0.18)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,13 +260,13 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.royalBlue.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
+              color: colors.surfaceMuted,
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(
-              Icons.play_circle_outline_rounded,
+            child: AppIcon(
+              AppIcons.playCircle,
               size: 20,
-              color: AppColors.royalBlue,
+              color: colors.primary,
             ),
           ),
           const SizedBox(width: 12),
@@ -284,20 +276,16 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               children: [
                 Text(
                   'Nenhum turno neste periodo',
-                  style: TextStyle(
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.72,
-                    ),
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Esta secao usa as corridas do periodo junto com as horas e km dos turnos finalizados ou do turno ativo. Inicie um turno para acompanhar a analise em tempo real.',
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.50,
-                    ),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     height: 1.4,
                     fontSize: 12,
                   ),
@@ -316,14 +304,15 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
     required String value,
     required Color color,
   }) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       padding: EdgeInsets.all(Responsive.sp(context, 10).clamp(6.0, 12.0)),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 16).clamp(12.0, 20.0),
-        ),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -342,11 +331,7 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  color: context.theme.colorScheme.onSurface,
-                  size: iconSize,
-                ),
+                AppIcon(icon, color: color, size: iconSize),
                 SizedBox(height: gapLarge),
                 if (isLoading)
                   FilteredDataLoadingLine(
@@ -360,8 +345,8 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                       fit: BoxFit.scaleDown,
                       child: Text(
                         value,
-                        style: TextStyle(
-                          color: context.theme.colorScheme.onSurface,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: valueSize,
                         ),
@@ -376,10 +361,8 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     fit: BoxFit.scaleDown,
                     child: Text(
                       label,
-                      style: TextStyle(
-                        color: context.theme.colorScheme.onSurface.withValues(
-                          alpha: 0.82,
-                        ),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: labelSize,
                       ),
                       textAlign: TextAlign.center,
@@ -397,6 +380,9 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Obx(() {
       final analysis = controller.rideAnalysisData;
       final turnoInativo = !controller.isRideAnalysisAvailable;
@@ -416,8 +402,8 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                 children: [
                   Text(
                     'Análise por corrida',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: colors.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -425,10 +411,8 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                   const SizedBox(height: 2),
                   Text(
                     'Médias das corridas usando horas e km dos turnos',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface.withValues(
-                        alpha: 0.5,
-                      ),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
                       fontSize: 11,
                     ),
                   ),
@@ -444,11 +428,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
             ] else ...[
               _buildSectionHeader(
                 sectionKey: 'desempenho',
-                icon: Icons.speed_rounded,
+                icon: AppIcons.speed,
                 title: 'Desempenho',
                 subtitle:
                     'Viagens realizadas, duração total e km somados das corridas',
-                color: AppColors.royalBlue,
+                color: colors.primary,
+                softColor: colors.surfaceMuted,
               ),
               const SizedBox(height: 10),
               Row(
@@ -457,10 +442,10 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.directions_car,
+                        icon: AppIcons.car,
                         label: 'Viagens',
                         value: semDados ? '--' : analysis.totalRides.toString(),
-                        color: AppColors.royalBlue,
+                        color: colors.primary,
                       ),
                     ),
                   ),
@@ -469,10 +454,10 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.schedule,
+                        icon: AppIcons.schedule,
                         label: 'Horas',
                         value: semDados ? '--' : _fmtHours(analysis.totalHours),
-                        color: AppColors.electricCyan,
+                        color: colors.teal,
                       ),
                     ),
                   ),
@@ -481,12 +466,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.route,
+                        icon: AppIcons.route,
                         label: 'KM',
                         value: semDados
                             ? '--'
                             : analysis.totalKm.toStringAsFixed(0),
-                        color: AppColors.royalBlue,
+                        color: colors.primary,
                       ),
                     ),
                   ),
@@ -495,11 +480,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               const SizedBox(height: 20),
               _buildSectionHeader(
                 sectionKey: 'ganhos',
-                icon: Icons.trending_up_rounded,
+                icon: AppIcons.trendingUp,
                 title: 'Ganhos',
                 subtitle:
                     'Valor bruto recebido pelas corridas — médias por viagem, hora e km',
-                color: AppColors.royalBlue,
+                color: colors.primary,
+                softColor: colors.surfaceMuted,
               ),
               const SizedBox(height: 10),
               Column(
@@ -511,12 +497,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                         child: AspectRatio(
                           aspectRatio: 1.0,
                           child: _buildMetricCard(
-                            icon: Icons.directions_car,
+                            icon: AppIcons.car,
                             label: 'por viagem',
                             value: semDados
                                 ? '--'
                                 : _fmtOptional(analysis.grossPerRide),
-                            color: AppColors.royalBlue,
+                            color: colors.primary,
                           ),
                         ),
                       ),
@@ -525,12 +511,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                         child: AspectRatio(
                           aspectRatio: 1.0,
                           child: _buildMetricCard(
-                            icon: Icons.schedule,
+                            icon: AppIcons.schedule,
                             label: 'por hora',
                             value: (semDados || semHoras)
                                 ? '--'
                                 : _fmtOptional(analysis.grossPerHour),
-                            color: AppColors.royalBlue,
+                            color: colors.primary,
                           ),
                         ),
                       ),
@@ -539,12 +525,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                         child: AspectRatio(
                           aspectRatio: 1.0,
                           child: _buildMetricCard(
-                            icon: Icons.speed,
+                            icon: AppIcons.speed,
                             label: 'por km',
                             value: (semDados || semKm)
                                 ? '--'
                                 : _fmtOptional(analysis.grossPerKm),
-                            color: AppColors.royalBlue,
+                            color: colors.primary,
                           ),
                         ),
                       ),
@@ -557,11 +543,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               const SizedBox(height: 20),
               _buildSectionHeader(
                 sectionKey: 'custos',
-                icon: Icons.local_gas_station_rounded,
+                icon: AppIcons.fuel,
                 title: 'Custos das corridas',
                 subtitle:
                     'Custos variáveis das corridas com combustível e taxa da plataforma',
-                color: AppColors.rose,
+                color: colors.onNegativeSoft,
+                softColor: colors.negativeSoft,
               ),
               const SizedBox(height: 10),
               Row(
@@ -570,12 +557,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.local_gas_station,
+                        icon: AppIcons.fuel,
                         label: 'por viagem',
                         value: semDados
                             ? '--'
                             : _fmtOptional(analysis.costsPerRide),
-                        color: AppColors.rose,
+                        color: colors.negative,
                       ),
                     ),
                   ),
@@ -584,12 +571,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.schedule,
+                        icon: AppIcons.schedule,
                         label: 'por hora',
                         value: (semDados || semHoras)
                             ? '--'
                             : _fmtOptional(analysis.costsPerHour),
-                        color: AppColors.rose,
+                        color: colors.negative,
                       ),
                     ),
                   ),
@@ -598,12 +585,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.speed,
+                        icon: AppIcons.speed,
                         label: 'por km',
                         value: (semDados || semKm)
                             ? '--'
                             : _fmtOptional(analysis.costsPerKm),
-                        color: AppColors.rose,
+                        color: colors.negative,
                       ),
                     ),
                   ),
@@ -612,11 +599,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
               const SizedBox(height: 20),
               _buildSectionHeader(
                 sectionKey: 'lucro',
-                icon: Icons.savings_rounded,
+                icon: AppIcons.savings,
                 title: 'Lucro das corridas',
                 subtitle:
                     'Ganho bruto menos os custos variáveis de combustível e taxa da plataforma',
-                color: AppColors.emerald,
+                color: colors.onPositiveSoft,
+                softColor: colors.positiveSoft,
               ),
               const SizedBox(height: 10),
               Row(
@@ -625,12 +613,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.emoji_events,
+                        icon: AppIcons.trophy,
                         label: 'por viagem',
                         value: semDados
                             ? '--'
                             : _fmtOptional(analysis.profitPerRide),
-                        color: AppColors.emerald,
+                        color: colors.positive,
                       ),
                     ),
                   ),
@@ -639,12 +627,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.schedule,
+                        icon: AppIcons.schedule,
                         label: 'por hora',
                         value: (semDados || semHoras)
                             ? '--'
                             : _fmtOptional(analysis.profitPerHour),
-                        color: AppColors.emerald,
+                        color: colors.positive,
                       ),
                     ),
                   ),
@@ -653,12 +641,12 @@ class _RideAnalysisSectionState extends State<_RideAnalysisSection>
                     child: AspectRatio(
                       aspectRatio: 1.0,
                       child: _buildMetricCard(
-                        icon: Icons.speed,
+                        icon: AppIcons.speed,
                         label: 'por km',
                         value: (semDados || semKm)
                             ? '--'
                             : _fmtOptional(analysis.profitPerKm),
-                        color: AppColors.emerald,
+                        color: colors.positive,
                       ),
                     ),
                   ),

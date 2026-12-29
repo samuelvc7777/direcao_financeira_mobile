@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../transactions_controller.dart';
@@ -28,17 +31,22 @@ class TransactionsCardRecurringSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final verticalGap = Responsive.vp(context, 2.0).clamp(14.0, 16.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Material(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(18),
+          color: colors.surfaceSubtle,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.lgAll,
+            side: BorderSide(color: colors.borderSubtle),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: AppRadius.lgAll,
             onTap: onToggleExpanded,
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -51,16 +59,16 @@ class TransactionsCardRecurringSection extends StatelessWidget {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: AppColors.violet.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+                      color: colors.purpleSoft,
+                      borderRadius: AppRadius.mdAll,
                     ),
-                    child: const Icon(
-                      Icons.credit_card_rounded,
-                      color: AppColors.violet,
-                      size: 20,
+                    child: AppIcon(
+                      AppIcons.creditCard,
+                      color: colors.onPurpleSoft,
+                      size: AppIconSize.md,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,10 +77,10 @@ class TransactionsCardRecurringSection extends StatelessWidget {
                           'Cartao e recorrentes',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: colors.textPrimary,
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -80,12 +88,8 @@ class TransactionsCardRecurringSection extends StatelessWidget {
                           '$transactionCount ${transactionCount == 1 ? 'transacao' : 'transacoes'} no topo',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(
-                              alpha: 0.58,
-                            ),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -93,12 +97,12 @@ class TransactionsCardRecurringSection extends StatelessWidget {
                   ),
                   AnimatedRotation(
                     turns: isExpanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: colorScheme.onSurface.withValues(alpha: 0.7),
-                      size: 28,
+                    duration: AppMotion.normal,
+                    curve: AppMotion.standard,
+                    child: AppIcon(
+                      AppIcons.keyboardArrowDown,
+                      color: colors.textSecondary,
+                      size: AppIconSize.xl,
                     ),
                   ),
                 ],
@@ -107,8 +111,8 @@ class TransactionsCardRecurringSection extends StatelessWidget {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+          duration: AppMotion.normal,
+          curve: AppMotion.standard,
           child: isExpanded
               ? Padding(
                   padding: EdgeInsets.only(top: verticalGap),

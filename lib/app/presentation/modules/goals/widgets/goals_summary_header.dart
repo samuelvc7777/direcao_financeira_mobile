@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 
 class GoalsSummaryHeader extends StatelessWidget {
   const GoalsSummaryHeader({
@@ -16,18 +19,17 @@ class GoalsSummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final progress = (overallProgressPercent / 100).clamp(0.0, 1.0);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.onSurface.withValues(alpha: 0.08),
-        ),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,31 +39,30 @@ class GoalsSummaryHeader extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.amber.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
+                  color: colors.warningSoft,
+                  borderRadius: AppRadius.mdAll,
                 ),
-                child: const Icon(
-                  Icons.emoji_events_rounded,
-                  color: AppColors.amber,
+                child: AppIcon(
+                  AppIcons.trophy,
+                  color: colors.onWarningSoft,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Resumo das metas',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.titleLarge?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
                       '$completedGoals de $totalGoals concluidas',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.58),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: 13,
                       ),
                     ),
@@ -70,22 +71,20 @@ class GoalsSummaryHeader extends StatelessWidget {
               ),
               Text(
                 '${overallProgressPercent.toStringAsFixed(0)}%',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                style: textTheme.headlineMedium?.copyWith(
+                  color: colors.textPrimary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: AppRadius.xsAll,
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: colorScheme.onSurface.withValues(alpha: 0.08),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.amber),
+              backgroundColor: colors.surfaceMuted,
+              valueColor: AlwaysStoppedAnimation<Color>(colors.warning),
             ),
           ),
         ],

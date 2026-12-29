@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/responsive.dart';
 import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -101,22 +103,23 @@ class _JourneyViewState extends State<JourneyView>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Jornada',
         subtitle: 'Controle de turnos e corridas',
-        leadingIcon: Icons.work_history_rounded,
+        leadingIcon: AppIcons.workHistory,
         showBackButton: false,
       ),
       body: SafeArea(
         child: Obx(() {
           if (controller.isLoading.value) {
-            return const AppLoadingScreen(
+            return AppLoadingScreen(
               label: 'Carregando jornada...',
-              accentColor: AppColors.royalBlue,
+              accentColor: colors.primary,
             );
           }
 
@@ -131,14 +134,9 @@ class _JourneyViewState extends State<JourneyView>
                 child: Container(
                   height: Responsive.vp(context, 6.0).clamp(48.0, 56.0),
                   decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: BorderRadius.circular(
-                      Responsive.sp(context, 30).clamp(24.0, 30.0),
-                    ),
-                    border: Border.all(
-                      color: colorScheme.outlineVariant,
-                      width: 1.5,
-                    ),
+                    color: colors.surfaceSubtle,
+                    borderRadius: AppRadius.pillAll,
+                    border: Border.all(color: colors.borderSubtle, width: 1.5),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(4.0),
@@ -146,43 +144,29 @@ class _JourneyViewState extends State<JourneyView>
                       controller: _tabController,
                       onTap: controller.selectJourneyTab,
                       indicatorSize: TabBarIndicatorSize.tab,
-                      dividerColor: Colors.transparent,
+                      dividerColor: colors.transparent,
                       indicator: BoxDecoration(
-                        color: colorScheme.primary,
-                        borderRadius: BorderRadius.circular(
-                          Responsive.sp(context, 26).clamp(20.0, 26.0),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colorScheme.primary.withValues(alpha: 0.24),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        color: colors.primary,
+                        borderRadius: AppRadius.pillAll,
                       ),
-                      labelColor: Colors.white,
-                      labelStyle: TextStyle(
+                      labelColor: colors.onPrimary,
+                      labelStyle: textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: Responsive.sp(context, 14).clamp(12.0, 15.0),
                       ),
-                      unselectedLabelColor:
-                          context.theme.brightness == Brightness.dark
-                          ? colorScheme.onSurfaceVariant
-                          : AppColors.textPrimary,
-                      unselectedLabelStyle: TextStyle(
+                      unselectedLabelColor: colors.textSecondary,
+                      unselectedLabelStyle: textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w500,
                         fontSize: Responsive.sp(context, 14).clamp(12.0, 15.0),
                       ),
-                      splashBorderRadius: BorderRadius.circular(
-                        Responsive.sp(context, 26).clamp(20.0, 26.0),
-                      ),
+                      splashBorderRadius: AppRadius.pillAll,
                       tabs: [
                         Tab(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.work_outline_rounded,
+                              AppIcon(
+                                AppIcons.work,
                                 size: Responsive.sp(
                                   context,
                                   18,
@@ -207,8 +191,8 @@ class _JourneyViewState extends State<JourneyView>
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.directions_car_rounded,
+                              AppIcon(
+                                AppIcons.car,
                                 size: Responsive.sp(
                                   context,
                                   18,
@@ -233,8 +217,8 @@ class _JourneyViewState extends State<JourneyView>
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.videocam_rounded,
+                              AppIcon(
+                                AppIcons.videocam,
                                 size: Responsive.sp(
                                   context,
                                   18,
@@ -276,9 +260,9 @@ class _JourneyViewState extends State<JourneyView>
                   await controller.refreshJourneyData(silent: true);
                 }
               }),
-              backgroundColor: AppColors.royalBlue,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.photo_camera_back_rounded),
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              icon: const AppIcon(AppIcons.photoCameraBack),
               label: const Text('Importar print'),
             )
           : null,

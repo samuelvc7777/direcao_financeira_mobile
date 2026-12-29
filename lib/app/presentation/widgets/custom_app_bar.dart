@@ -1,6 +1,11 @@
-import 'package:direcao_financeira_mobile/app/core/utils/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/utils/responsive.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   const CustomAppBar({
@@ -22,35 +27,26 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final appBarTheme = context.theme.appBarTheme;
-    final titleColor =
-        appBarTheme.titleTextStyle?.color ?? colorScheme.onSurface;
-    final subtitleColor = titleColor.withValues(alpha: 0.66);
-    final iconContainerColor = colorScheme.primary.withValues(alpha: 0.12);
-    final iconColor = colorScheme.primary;
-    final iconBoxSize = Responsive.sp(context, 42).clamp(38.0, 44.0);
-    final iconSize = Responsive.sp(context, 22).clamp(20.0, 23.0);
-    final titleFontSize = Responsive.sp(context, 21).clamp(20.0, 22.0);
-    final subtitleFontSize = Responsive.sp(context, 12.5).clamp(12.0, 13.0);
-    final spacing = Responsive.hp(context, 3.0).clamp(10.0, 12.0);
-    final backgroundColor =
-        appBarTheme.backgroundColor ?? context.theme.scaffoldBackgroundColor;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final iconBoxSize = Responsive.sp(context, 40).clamp(36.0, 42.0);
+    final iconSize = Responsive.sp(context, 20).clamp(18.0, 22.0);
 
     return AppBar(
-      toolbarHeight: 78,
+      toolbarHeight: 72,
       leadingWidth: showBackButton ? 52 : 0,
-      titleSpacing: 16,
-      backgroundColor: backgroundColor,
-      surfaceTintColor: backgroundColor,
+      titleSpacing: AppSpacing.lg,
+      backgroundColor: colors.background,
+      surfaceTintColor: colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
       leading: showBackButton
           ? IconButton(
-              icon: Icon(
-                Icons.arrow_back_ios_new,
-                color: colorScheme.onSurface,
+              icon: AppIcon(
+                AppIcons.arrowBack,
+                color: colors.textPrimary,
+                size: AppIconSize.lg,
               ),
               onPressed: () => Get.back(),
             )
@@ -62,24 +58,16 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               width: iconBoxSize,
               height: iconBoxSize,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(
-                  Responsive.sp(context, 14).clamp(12.0, 14.0),
-                ),
-                color: iconContainerColor,
-                border: Border.all(
-                  color: colorScheme.primary.withValues(alpha: 0.14),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                borderRadius: AppRadius.smAll,
+                color: colors.surfaceMuted,
               ),
-              child: Icon(leadingIcon, color: iconColor, size: iconSize),
+              child: AppIcon(
+                leadingIcon!,
+                color: colors.textPrimary,
+                size: iconSize,
+              ),
             ),
-            SizedBox(width: spacing),
+            const SizedBox(width: AppSpacing.md),
           ],
           Expanded(
             child: Column(
@@ -88,23 +76,15 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    color: titleColor,
-                    fontSize: titleFontSize,
-                    fontWeight: FontWeight.w800,
-                    height: 1,
-                  ),
+                  style: textTheme.headlineMedium,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: TextStyle(
-                      color: subtitleColor,
-                      fontSize: subtitleFontSize,
-                      fontWeight: FontWeight.w500,
-                      height: 1.1,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -121,5 +101,5 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize =>
-      Size.fromHeight(78 + (bottom?.preferredSize.height ?? 0.0));
+      Size.fromHeight(72 + (bottom?.preferredSize.height ?? 0.0));
 }

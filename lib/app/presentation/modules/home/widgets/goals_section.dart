@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/goal_entity.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../home_controller.dart';
@@ -12,6 +16,7 @@ class GoalsSection extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     return Obx(() {
       final goals = controller.goals;
       final visible = controller.isBalanceVisible.value;
@@ -25,49 +30,50 @@ class GoalsSection extends GetView<HomeController> {
                 goals.length;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: AppSpacing.md,
         children: [
           HomeSectionHeading(
             'Minhas metas',
-            dot: HomeDesign.amber,
+            dot: colors.warning,
             onPressed: () => PremiumAccessGuard().run(controller.openGoals),
           ),
           if (goals.isEmpty)
             homeEmpty(
               design,
               'Nenhuma meta cadastrada ainda',
-              Icons.flag_outlined,
-              design.goal,
-              design.onGoal,
+              AppIcons.flag,
+              colors.warningSoft,
+              colors.onWarningSoft,
               title: 'Minhas metas',
             )
           else
             Container(
-              padding: const EdgeInsets.all(17),
-              decoration: design.panel(radius: 20),
+              padding: AppSpacing.cardInsets,
+              decoration: design.panel(
+                radius: AppRadius.md,
+                color: colors.surfaceSubtle,
+              ),
               child: Column(
-                spacing: 12,
+                spacing: AppSpacing.md,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: design.panel(
-                      color: Color.alphaBlend(
-                        design.goal.withValues(alpha: design.dark ? .5 : .6),
-                        design.surface,
-                      ),
+                      radius: AppRadius.sm,
+                      color: colors.warningSoft,
                       outlined: false,
                     ),
                     child: Row(
-                      spacing: 12,
+                      spacing: AppSpacing.md,
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 8,
+                            spacing: AppSpacing.sm,
                             children: [
                               Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
+                                spacing: AppSpacing.sm,
+                                runSpacing: AppSpacing.xs,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
@@ -76,6 +82,7 @@ class GoalsSection extends GetView<HomeController> {
                                   ),
                                   _badge(
                                     design,
+                                    colors,
                                     '$completed de ${goals.length} concluídas',
                                     success: true,
                                   ),
@@ -83,8 +90,9 @@ class GoalsSection extends GetView<HomeController> {
                               ),
                               _progress(
                                 overall,
-                                design.dark ? design.high : design.surface,
+                                colors.surface,
                                 8,
+                                color: colors.warning,
                               ),
                             ],
                           ),
@@ -100,10 +108,10 @@ class GoalsSection extends GetView<HomeController> {
                     ),
                   ),
                   Column(
-                    spacing: 8,
+                    spacing: AppSpacing.sm,
                     children: [
                       for (final goal in goals.take(3))
-                        _goal(design, goal, visible),
+                        _goal(design, colors, goal, visible),
                     ],
                   ),
                 ],
@@ -114,7 +122,12 @@ class GoalsSection extends GetView<HomeController> {
     });
   }
 
-  Widget _goal(HomeDesign design, GoalEntity goal, bool visible) {
+  Widget _goal(
+    HomeDesign design,
+    AppColorTokens colors,
+    GoalEntity goal,
+    bool visible,
+  ) {
     final remaining = (goal.targetAmount - goal.currentAmount).clamp(
       0,
       double.infinity,
@@ -122,35 +135,28 @@ class GoalsSection extends GetView<HomeController> {
     final name = goal.name.toLowerCase();
     final reached = goal.isCompleted || goal.isReached;
     final icon = switch (name) {
-      _ when name.contains('reserva') => Icons.shield_outlined,
-      _ when name.contains('pneu') => Icons.tire_repair_outlined,
+      _ when name.contains('reserva') => AppIcons.shield,
+      _ when name.contains('pneu') => AppIcons.tireRepair,
       _ when name.contains('manutenção') || name.contains('manutencao') =>
-        Icons.build_outlined,
-      _ => Icons.flag_outlined,
+        AppIcons.build,
+      _ => AppIcons.flag,
     };
     return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: design.panel(
-        color: Color.alphaBlend(
-          (design.dark ? design.high : design.low).withValues(
-            alpha: design.dark ? .5 : .7,
-          ),
-          design.surface,
-        ),
-        border: design.outline.withValues(alpha: design.dark ? 1 : .6),
-      ),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: design.panel(radius: AppRadius.sm, color: colors.surface),
       child: Column(
-        spacing: 8,
+        spacing: AppSpacing.sm,
         children: [
           Row(
-            spacing: 8,
+            spacing: AppSpacing.sm,
             children: [
               homeIcon(
                 icon,
-                reached ? design.income : design.goal,
-                reached ? design.onIncome : design.onGoal,
+                reached ? colors.positiveSoft : colors.warningSoft,
+                reached ? colors.onPositiveSoft : colors.onWarningSoft,
                 size: 36,
-                iconSize: 18,
+                iconSize: AppIconSize.md - 2,
+                radius: AppRadius.sm,
               ),
               Expanded(
                 child: Column(
@@ -167,9 +173,7 @@ class GoalsSection extends GetView<HomeController> {
                           ? 'Meta atingida'
                           : 'Faltam ${design.money(remaining, visible)}',
                       style: reached
-                          ? design.body.copyWith(
-                              color: design.tone(0xff006c49, 0xff4edea3),
-                            )
+                          ? design.body.copyWith(color: colors.positive)
                           : design.body,
                     ),
                   ],
@@ -177,6 +181,7 @@ class GoalsSection extends GetView<HomeController> {
               ),
               _badge(
                 design,
+                colors,
                 _percent(goal.cappedProgressRatio),
                 success: reached,
                 showIcon: false,
@@ -185,13 +190,13 @@ class GoalsSection extends GetView<HomeController> {
           ),
           _progress(
             goal.cappedProgressRatio,
-            design.dark ? design.high : design.container,
-            10,
-            color: reached ? HomeDesign.green : HomeDesign.amber,
+            colors.surfaceMuted,
+            8,
+            color: reached ? colors.positive : colors.warning,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 8,
+            spacing: AppSpacing.sm,
             children: [
               Flexible(
                 child: Text(
@@ -219,11 +224,11 @@ class GoalsSection extends GetView<HomeController> {
     double value,
     Color track,
     double height, {
-    Color color = HomeDesign.amber,
+    required Color color,
   }) => LinearProgressIndicator(
     value: value,
     minHeight: height,
-    borderRadius: BorderRadius.circular(99),
+    borderRadius: AppRadius.pillAll,
     backgroundColor: track,
     color: color,
     stopIndicatorRadius: 0,
@@ -232,26 +237,34 @@ class GoalsSection extends GetView<HomeController> {
 
   Widget _badge(
     HomeDesign design,
+    AppColorTokens colors,
     String label, {
     bool success = false,
     bool showIcon = true,
   }) => Container(
     decoration: design.panel(
-      radius: 99,
-      color: success ? design.income : design.goal,
+      radius: AppRadius.pill,
+      color: success ? colors.positiveSoft : colors.warningSoft,
       outlined: false,
     ),
-    padding: EdgeInsets.symmetric(horizontal: showIcon ? 8 : 10, vertical: 2),
+    padding: EdgeInsets.symmetric(
+      horizontal: showIcon ? AppSpacing.sm : AppSpacing.sm + 2,
+      vertical: AppSpacing.xxs,
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 4,
+      spacing: AppSpacing.xs,
       children: [
         if (success && showIcon)
-          Icon(Icons.check_circle_outline, size: 14, color: design.onIncome),
+          AppIcon(
+            AppIcons.checkCircle,
+            size: AppIconSize.xs,
+            color: colors.onPositiveSoft,
+          ),
         Text(
           label,
           style: design.badge.copyWith(
-            color: success ? design.onIncome : design.onGoal,
+            color: success ? colors.onPositiveSoft : colors.onWarningSoft,
           ),
         ),
       ],

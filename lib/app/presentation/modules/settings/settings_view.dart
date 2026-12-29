@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/premium_access_guard.dart';
 import 'settings_controller.dart';
@@ -14,12 +16,14 @@ class SettingsView extends GetView<SettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Ajustes',
         subtitle: 'Configuracoes do app',
-        leadingIcon: Icons.settings_rounded,
+        leadingIcon: AppIcons.settings,
         showBackButton: false,
       ),
       body: LayoutBuilder(
@@ -33,9 +37,7 @@ class SettingsView extends GetView<SettingsController> {
 
           return Container(
             width: double.infinity,
-            decoration: BoxDecoration(
-              color: context.theme.scaffoldBackgroundColor,
-            ),
+            color: colors.background,
             child: SafeArea(
               top: false,
               child: SingleChildScrollView(
@@ -105,7 +107,8 @@ class _DemoVideoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final video = controller.demoVideo.value;
@@ -116,26 +119,17 @@ class _DemoVideoCard extends StatelessWidget {
           : 'Veja em poucos minutos como a Direcao Financeira ajuda na rotina.';
 
       return Material(
-        color: Colors.transparent,
+        color: colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppRadius.lgAll,
           onTap: isLoading ? null : controller.openDemoVideo,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: AppColors.electricCyan.withValues(alpha: 0.26),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.electricCyan.withValues(alpha: 0.08),
-                  blurRadius: 22,
-                  offset: const Offset(0, 12),
-                ),
-              ],
+              color: colors.surfaceSubtle,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Row(
               children: [
@@ -143,28 +137,21 @@ class _DemoVideoCard extends StatelessWidget {
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.electricCyan.withValues(alpha: 0.95),
-                        AppColors.royalBlue.withValues(alpha: 0.90),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(18),
+                    color: colors.surfaceMuted,
+                    borderRadius: AppRadius.lgAll,
                   ),
                   child: isLoading
-                      ? const Padding(
-                          padding: EdgeInsets.all(17),
+                      ? Padding(
+                          padding: const EdgeInsets.all(17),
                           child: CircularProgressIndicator(
                             strokeWidth: 2.4,
-                            color: Colors.white,
+                            color: colors.textPrimary,
                           ),
                         )
-                      : const Icon(
-                          Icons.play_circle_fill_rounded,
-                          color: Colors.white,
-                          size: 34,
+                      : AppIcon(
+                          AppIcons.playCircle,
+                          color: colors.textPrimary,
+                          size: 32,
                         ),
                 ),
                 const SizedBox(width: 14),
@@ -176,10 +163,9 @@ class _DemoVideoCard extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -187,20 +173,21 @@ class _DemoVideoCard extends StatelessWidget {
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colorScheme.onSurface.withValues(alpha: 0.64),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
                           fontSize: 13,
                           height: 1.3,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 10),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colorScheme.onSurface.withValues(alpha: 0.56),
+                AppIcon(
+                  AppIcons.chevronRight,
+                  color: colors.textSecondary,
+                  size: AppIconSize.md,
                 ),
               ],
             ),
@@ -218,23 +205,24 @@ class _NotificationPermissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final appEnabled = controller.invoiceNotificationsEnabled.value;
       final permissionEnabled = controller.areNotificationsEnabled.value;
+      final isActive = appEnabled && permissionEnabled;
+
       return InkWell(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadius.lgAll,
         onTap: () => controller.toggleInvoiceNotifications(!appEnabled),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: colorScheme.onSurface.withValues(alpha: 0.08),
-            ),
+            color: colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Row(
             children: [
@@ -242,20 +230,15 @@ class _NotificationPermissionCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color:
-                      (appEnabled && permissionEnabled
-                              ? AppColors.emerald
-                              : AppColors.amber)
-                          .withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(16),
+                  color: isActive ? colors.positiveSoft : colors.warningSoft,
+                  borderRadius: AppRadius.lgAll,
                 ),
-                child: Icon(
-                  appEnabled && permissionEnabled
-                      ? Icons.notifications_active_rounded
-                      : Icons.notifications_off_rounded,
-                  color: appEnabled && permissionEnabled
-                      ? AppColors.emerald
-                      : AppColors.amber,
+                child: AppIcon(
+                  isActive
+                      ? AppIcons.notifications
+                      : AppIcons.notificationsOff,
+                  color: isActive ? colors.positive : colors.warning,
+                  size: AppIconSize.md + 2,
                 ),
               ),
               const SizedBox(width: 14),
@@ -265,9 +248,8 @@ class _NotificationPermissionCard extends StatelessWidget {
                   children: [
                     Text(
                       'Notificacoes de faturas',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 16,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -278,8 +260,8 @@ class _NotificationPermissionCard extends StatelessWidget {
                           : permissionEnabled
                           ? 'Ativas para fechamento, vencimento e atraso.'
                           : 'Permissao bloqueada no Android.',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.64),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: 13,
                         height: 1.3,
                       ),
@@ -290,7 +272,8 @@ class _NotificationPermissionCard extends StatelessWidget {
               Switch.adaptive(
                 value: appEnabled,
                 onChanged: controller.toggleInvoiceNotifications,
-                activeThumbColor: AppColors.emerald,
+                activeThumbColor: colors.onPrimary,
+                activeTrackColor: colors.primary,
               ),
             ],
           ),
@@ -307,33 +290,32 @@ class _LogoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'CONTA',
-          style: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
+          style: textTheme.labelSmall?.copyWith(
+            color: colors.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
+            letterSpacing: 1.2,
           ),
         ),
         const SizedBox(height: 12),
         InkWell(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppRadius.lgAll,
           onTap: controller.logout,
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: colorScheme.onSurface.withValues(alpha: 0.08),
-              ),
+              color: colors.surfaceSubtle,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Row(
               children: [
@@ -341,31 +323,13 @@ class _LogoutCard extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.rose.withValues(alpha: 0.96),
-                        Color.lerp(AppColors.rose, AppColors.amber, 0.20) ??
-                            AppColors.rose,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: colorScheme.onPrimary.withValues(alpha: 0.22),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.rose.withValues(alpha: 0.20),
-                        blurRadius: 14,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    color: colors.negativeSoft,
+                    borderRadius: AppRadius.lgAll,
                   ),
                   child: Center(
-                    child: Icon(
-                      Icons.logout_rounded,
-                      color: colorScheme.onPrimary,
+                    child: AppIcon(
+                      AppIcons.logout,
+                      color: colors.negative,
                       size: 22,
                     ),
                   ),
@@ -374,16 +338,16 @@ class _LogoutCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Sair da conta',
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontSize: 16,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colorScheme.onSurface.withValues(alpha: 0.56),
+                AppIcon(
+                  AppIcons.chevronRight,
+                  color: colors.textSecondary,
+                  size: AppIconSize.md,
                 ),
               ],
             ),

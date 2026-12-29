@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
 import 'costs_gains_wizard_controller.dart';
 
 class CostsGainsWizardStepPresentation {
@@ -31,8 +33,8 @@ CostsGainsWizardStepPresentation wizardStepPresentation(
         subtitle: 'Quanto voce quer ganhar de lucro no mes?',
         cardTitle: 'Meta de lucro mensal',
         cardSubtitle: 'Quanto voce quer levar para casa no final do mes?',
-        icon: Icons.emoji_events_rounded,
-        accent: Color(0xFF3B82F6),
+        icon: AppIcons.trophy,
+        accent: AppPalette.blueLight,
       );
     case CostsGainsWizardStep.journey:
       return const CostsGainsWizardStepPresentation(
@@ -40,8 +42,8 @@ CostsGainsWizardStepPresentation wizardStepPresentation(
         subtitle: 'Quanto tempo voce vai trabalhar?',
         cardTitle: 'Sua jornada',
         cardSubtitle: 'Informe sua rotina de trabalho',
-        icon: Icons.schedule_rounded,
-        accent: AppColors.primary,
+        icon: AppIcons.schedule,
+        accent: AppPalette.tealLight,
       );
     case CostsGainsWizardStep.mileage:
       return const CostsGainsWizardStepPresentation(
@@ -49,8 +51,8 @@ CostsGainsWizardStepPresentation wizardStepPresentation(
         subtitle: 'Quantos KMs voce pretende rodar?',
         cardTitle: 'Quilometragem',
         cardSubtitle: 'Quantos quilometros voce roda por dia?',
-        icon: Icons.alt_route_rounded,
-        accent: AppColors.amber,
+        icon: AppIcons.altRoute,
+        accent: AppPalette.amberLight,
       );
     case CostsGainsWizardStep.vehicle:
       return const CostsGainsWizardStepPresentation(
@@ -58,8 +60,8 @@ CostsGainsWizardStepPresentation wizardStepPresentation(
         subtitle: 'Custos fixos mensais do carro',
         cardTitle: 'Custos do veiculo',
         cardSubtitle: 'Despesas fixas mensais',
-        icon: Icons.directions_car_filled_rounded,
-        accent: AppColors.emerald,
+        icon: AppIcons.carFilled,
+        accent: AppPalette.greenLight,
       );
     case CostsGainsWizardStep.fuel:
       return const CostsGainsWizardStepPresentation(
@@ -67,8 +69,8 @@ CostsGainsWizardStepPresentation wizardStepPresentation(
         subtitle: 'Preco e consumo do veiculo',
         cardTitle: 'Combustivel',
         cardSubtitle: 'Preco medio e autonomia do veiculo',
-        icon: Icons.local_gas_station_rounded,
-        accent: AppColors.rose,
+        icon: AppIcons.fuel,
+        accent: AppPalette.redLight,
       );
     case CostsGainsWizardStep.platform:
       return const CostsGainsWizardStepPresentation(
@@ -76,8 +78,30 @@ CostsGainsWizardStepPresentation wizardStepPresentation(
         subtitle: 'Taxa opcional dos apps de corrida',
         cardTitle: 'Taxa da plataforma',
         cardSubtitle: 'Preencha apenas se voce souber esse custo',
-        icon: Icons.percent_rounded,
-        accent: AppColors.secondary,
+        icon: AppIcons.percent,
+        accent: AppPalette.purpleLight,
       );
   }
+}
+
+Color wizardStepAccent(CostsGainsWizardStep step, AppColorTokens colors) {
+  return switch (step) {
+    CostsGainsWizardStep.goal => colors.accentInfo,
+    CostsGainsWizardStep.journey => colors.teal,
+    CostsGainsWizardStep.mileage => colors.warning,
+    CostsGainsWizardStep.vehicle => colors.positive,
+    CostsGainsWizardStep.fuel => colors.negative,
+    CostsGainsWizardStep.platform => colors.purple,
+  };
+}
+
+Color wizardStepSoft(CostsGainsWizardStep step, AppColorTokens colors) {
+  return switch (step) {
+    CostsGainsWizardStep.goal => colors.accentInfoSoft,
+    CostsGainsWizardStep.journey => colors.tealSoft,
+    CostsGainsWizardStep.mileage => colors.warningSoft,
+    CostsGainsWizardStep.vehicle => colors.positiveSoft,
+    CostsGainsWizardStep.fuel => colors.negativeSoft,
+    CostsGainsWizardStep.platform => colors.purpleSoft,
+  };
 }

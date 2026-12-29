@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../domain/entities/fuel_measurement.dart';
 import '../../../domain/repositories/fuel_measurement_repository.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -73,7 +74,7 @@ class _FuelConsumptionViewState extends State<FuelConsumptionView> {
                 controller: _distance,
                 label: 'Distância (km)',
                 hint: '0,0',
-                icon: Icons.route_outlined,
+                icon: AppIcons.route,
                 keyboardType: decimalKeyboard,
                 textInputAction: TextInputAction.next,
                 validator: _validatePositive,
@@ -83,7 +84,7 @@ class _FuelConsumptionViewState extends State<FuelConsumptionView> {
                 controller: _liters,
                 label: 'Combustível consumido (L)',
                 hint: '0,0',
-                icon: Icons.local_gas_station_outlined,
+                icon: AppIcons.fuel,
                 keyboardType: decimalKeyboard,
                 textInputAction: TextInputAction.done,
                 validator: _validatePositive,

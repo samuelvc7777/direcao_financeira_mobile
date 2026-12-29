@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 
 class RideDetailInfoCard extends StatelessWidget {
@@ -16,25 +17,23 @@ class RideDetailInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       padding: EdgeInsets.all(Responsive.sp(context, 18).clamp(14.0, 22.0)),
       decoration: BoxDecoration(
-        color: AppColors.midnight,
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 24).clamp(20.0, 28.0),
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.05),
-          width: 1,
-        ),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: context.textTheme.titleMedium?.copyWith(
-              color: Colors.white,
+            style: textTheme.titleMedium?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -52,14 +51,12 @@ class RideDetailInfoCard extends StatelessWidget {
                       Responsive.sp(context, 8).clamp(6.0, 10.0),
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.royalBlue.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(
-                        Responsive.sp(context, 12).clamp(10.0, 14.0),
-                      ),
+                      color: colors.surfaceMuted,
+                      borderRadius: AppRadius.mdAll,
                     ),
-                    child: Icon(
+                    child: AppIcon(
                       item.icon,
-                      color: AppColors.royalBlue,
+                      color: colors.primary,
                       size: Responsive.sp(context, 18).clamp(16.0, 20.0),
                     ),
                   ),
@@ -72,8 +69,8 @@ class RideDetailInfoCard extends StatelessWidget {
                       children: [
                         Text(
                           item.label,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: Colors.white54,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                           ),
                         ),
                         SizedBox(
@@ -81,8 +78,8 @@ class RideDetailInfoCard extends StatelessWidget {
                         ),
                         Text(
                           item.value,
-                          style: context.textTheme.bodyLarge?.copyWith(
-                            color: Colors.white,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

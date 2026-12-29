@@ -39,12 +39,9 @@ class ResetPasswordController extends GetxController {
     result.fold(
       (failure) => _showError('Erro ao atualizar senha', failure.message),
       (_) {
-        AppSnackbar.show(
+        AppSnackbar.success(
           'Senha atualizada',
           'Agora voce ja pode entrar com a nova senha.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: const Color(0xFF03A696).withValues(alpha: 0.12),
-          colorText: Colors.white,
         );
         Get.offAllNamed(AppRoutes.login);
       },
@@ -52,13 +49,7 @@ class ResetPasswordController extends GetxController {
   }
 
   void _showError(String title, String message) {
-    AppSnackbar.show(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFFBF4124).withValues(alpha: 0.12),
-      colorText: Colors.white,
-    );
+    AppSnackbar.error(title, message);
   }
 
   @override

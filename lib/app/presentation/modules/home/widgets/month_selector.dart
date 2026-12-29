@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
 
@@ -11,6 +14,7 @@ class MonthSelector extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     return Obx(() {
       final month = DateFormat(
         "MMMM 'de' y",
@@ -19,14 +23,17 @@ class MonthSelector extends GetView<HomeController> {
       final loading =
           controller.isLoading.value || controller.isMonthDataLoading.value;
       return Container(
-        decoration: design.panel(),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: design.panel(color: colors.surfaceSubtle),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
         child: Row(
           children: [
             _arrow(
-              Icons.chevron_left,
+              AppIcons.chevronLeft,
               'Mês anterior',
-              design,
+              colors,
               loading ? null : controller.previousMonth,
             ),
             Expanded(
@@ -37,9 +44,9 @@ class MonthSelector extends GetView<HomeController> {
               ),
             ),
             _arrow(
-              Icons.chevron_right,
+              AppIcons.chevronRight,
               'Próximo mês',
-              design,
+              colors,
               loading ? null : controller.nextMonth,
             ),
           ],
@@ -51,7 +58,7 @@ class MonthSelector extends GetView<HomeController> {
   Widget _arrow(
     IconData icon,
     String label,
-    HomeDesign design,
+    AppColorTokens colors,
     VoidCallback? onPressed,
   ) => IconButton(
     tooltip: label,
@@ -65,6 +72,10 @@ class MonthSelector extends GetView<HomeController> {
       minimumSize: const Size(40, 40),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),
-    icon: Icon(icon, size: 20, color: design.muted),
+    icon: AppIcon(
+      icon,
+      size: AppIconSize.md,
+      color: onPressed == null ? colors.textTertiary : colors.textPrimary,
+    ),
   );
 }

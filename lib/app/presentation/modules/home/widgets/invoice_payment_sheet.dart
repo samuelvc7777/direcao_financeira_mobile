@@ -1,7 +1,12 @@
 import 'package:currency_text_input_formatter/currency_text_input_formatter.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
+import '../../../../core/feedback/app_snackbar.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/bank_account_entity.dart';
 import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../../domain/services/invoice_payment_validator.dart';
@@ -31,17 +36,18 @@ Future<bool> showInvoicePaymentSheet({
 }) async {
   final activeAccounts = accounts.where((account) => account.isActive).toList();
   if (activeAccounts.isEmpty) {
-    Get.snackbar('Atenção', 'Cadastre uma conta antes de pagar a fatura.');
+    AppSnackbar.warning('Atenção', 'Cadastre uma conta antes de pagar a fatura.');
     return false;
   }
 
+  final colors = context.colors;
   return await showModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         constraints: const BoxConstraints(maxWidth: 448),
-        barrierColor: HomeDesign(context).tone(0x8c2f3037, 0xb30d0e14),
-        backgroundColor: Colors.transparent,
+        barrierColor: colors.scrim,
+        backgroundColor: colors.transparent,
         builder: (context) => InvoicePaymentSheet(
           card: card,
           accounts: activeAccounts,
@@ -88,68 +94,71 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     final partial = _mode == InvoicePaymentMode.partial;
-    const section = FinanceSection.cards;
     final field = InputDecoration(
       filled: true,
-      fillColor: design.dark ? design.container : design.low,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      fillColor: colors.surfaceSubtle,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 2,
+      ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: design.outline),
+        borderRadius: AppRadius.smAll,
+        borderSide: BorderSide(color: colors.transparent, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: design.primary),
+        borderRadius: AppRadius.smAll,
+        borderSide: BorderSide(color: colors.borderStrong, width: 1.5),
       ),
     );
 
     return PopScope(
       canPop: !_isSubmitting,
       child: AnimatedPadding(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
+        duration: AppMotion.fast,
+        curve: AppMotion.standard,
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Material(
-          color: design.dark ? design.high : design.surface,
+          color: colors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            side: BorderSide(color: design.outline),
+            borderRadius: AppRadius.sheetTop,
+            side: BorderSide(color: colors.borderSubtle),
           ),
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             top: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpacing.xl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
-                spacing: 16,
+                spacing: AppSpacing.lg,
                 children: [
                   Center(
                     child: Container(
-                      width: 40,
+                      width: 36,
                       height: 4,
                       decoration: design.panel(
-                        radius: 99,
-                        color: design.outline,
+                        radius: AppRadius.pill,
+                        color: colors.borderSubtle,
                         outlined: false,
                       ),
                     ),
                   ),
-                  _header(context, design),
+                  _header(context, design, colors),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 4,
+                    spacing: AppSpacing.xs,
                     children: [
                       Text('Conta de origem', style: design.label),
                       DropdownButtonFormField<BankAccountEntity>(
                         key: const Key('invoice-origin-account'),
                         initialValue: _selectedAccount,
                         decoration: field,
-                        dropdownColor: design.surface,
+                        dropdownColor: colors.surface,
                         isExpanded: true,
                         style: design.style(14, 20),
                         hint: Text('Selecione uma conta', style: design.body),
@@ -191,7 +200,7 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
                   if (partial)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 4,
+                      spacing: AppSpacing.xs,
                       children: [
                         Text('Valor do pagamento', style: design.label),
                         TextField(
@@ -214,9 +223,7 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
                       liveRegion: true,
                       child: Text(
                         error,
-                        style: design.label.copyWith(
-                          color: design.tone(0xffbc0b3b, 0xffffb2b7),
-                        ),
+                        style: design.label.copyWith(color: colors.negative),
                       ),
                     ),
                   FilledButton(
@@ -224,17 +231,20 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
                     onPressed: _isSubmitting ? null : _submit,
                     style: financeButtonStyle(
                       design,
-                      section.accent(design),
-                      section.onAccent(design),
+                      colors.primary,
+                      colors.onPrimary,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
+                      spacing: AppSpacing.sm,
                       children: [
                         if (_isSubmitting)
-                          const SizedBox.square(
+                          SizedBox.square(
                             dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.textTertiary,
+                            ),
                           ),
                         Flexible(
                           child: Text(
@@ -255,11 +265,15 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
     );
   }
 
-  Widget _header(BuildContext context, HomeDesign design) {
+  Widget _header(
+    BuildContext context,
+    HomeDesign design,
+    AppColorTokens colors,
+  ) {
     final card = widget.card;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
+      spacing: AppSpacing.md,
       children: [
         Expanded(
           child: Column(
@@ -286,7 +300,11 @@ class _InvoicePaymentSheetState extends State<InvoicePaymentSheet> {
           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           constraints: const BoxConstraints.tightFor(width: 36, height: 36),
           padding: EdgeInsets.zero,
-          icon: Icon(Icons.close, size: 20, color: design.muted),
+          icon: AppIcon(
+            AppIcons.close,
+            size: AppIconSize.md,
+            color: colors.textSecondary,
+          ),
         ),
       ],
     );

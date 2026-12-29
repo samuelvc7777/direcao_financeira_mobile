@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
 
 enum AppLoadingSize { compact, regular, large }
 
 class AppLoadingIndicator extends StatefulWidget {
   const AppLoadingIndicator({
     super.key,
-    this.accentColor = AppColors.royalBlue,
+    this.accentColor,
     this.size = AppLoadingSize.regular,
     this.label,
     this.onDark = false,
   });
 
-  final Color accentColor;
+  final Color? accentColor;
   final AppLoadingSize size;
   final String? label;
   final bool onDark;
@@ -31,7 +35,7 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: AppMotion.pulse,
     )..repeat();
   }
 
@@ -43,21 +47,22 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final dimensions = _dimensionsFor(widget.size);
-    final foreground = widget.onDark
-        ? colorScheme.onInverseSurface
-        : colorScheme.onSurface;
+    final accent =
+        widget.accentColor ?? (widget.onDark ? colors.onMedia : colors.primary);
+    final foreground = widget.onDark ? colors.onMedia : colors.textPrimary;
     final subtitleColor = widget.onDark
-        ? colorScheme.onInverseSurface.withValues(alpha: 0.72)
-        : colorScheme.onSurface.withValues(alpha: 0.72);
+        ? colors.onMediaMuted
+        : colors.textSecondary;
 
     if (widget.size == AppLoadingSize.compact && widget.label == null) {
       return SizedBox.square(
         dimension: 16,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          valueColor: AlwaysStoppedAnimation<Color>(widget.accentColor),
+          valueColor: AlwaysStoppedAnimation<Color>(accent),
         ),
       );
     }
@@ -73,29 +78,15 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
               height: dimensions.containerSize,
               padding: EdgeInsets.all(dimensions.containerPadding),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    widget.accentColor.withValues(alpha: 0.22),
-                    widget.accentColor.withValues(alpha: 0.08),
-                  ],
-                ),
+                color: widget.onDark
+                    ? colors.onMediaChip
+                    : colors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(dimensions.containerRadius),
                 border: Border.all(
                   color: widget.onDark
-                      ? colorScheme.onInverseSurface.withValues(alpha: 0.16)
-                      : colorScheme.onSurface.withValues(alpha: 0.08),
+                      ? colors.onMediaDivider
+                      : colors.borderSubtle,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: widget.onDark
-                        ? Colors.black.withValues(alpha: 0.18)
-                        : Colors.black.withValues(alpha: 0.08),
-                    blurRadius: dimensions.shadowBlur,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -109,7 +100,7 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
                     child: _AnimatedLoadingBar(
                       progress: _controller.value,
                       index: index,
-                      color: widget.accentColor,
+                      color: accent,
                       width: dimensions.barWidth,
                       minHeight: dimensions.barMinHeight,
                       maxHeight: dimensions.barMaxHeight,
@@ -123,22 +114,13 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
               Text(
                 widget.label!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: dimensions.labelFontSize,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                ),
+                style: textTheme.titleMedium?.copyWith(color: foreground),
               ),
               SizedBox(height: dimensions.captionSpacing),
               Text(
                 'Aguarde um instante',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: subtitleColor,
-                  fontSize: dimensions.captionFontSize,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: textTheme.bodySmall?.copyWith(color: subtitleColor),
               ),
             ],
           ],
@@ -153,46 +135,37 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
         return const _LoadingDimensions(
           containerSize: 18,
           containerPadding: 4,
-          containerRadius: 8,
+          containerRadius: AppRadius.xs,
           barWidth: 2,
           barMinHeight: 4,
           barMaxHeight: 8,
           barSpacing: 1,
-          shadowBlur: 6,
-          labelSpacing: 8,
-          captionSpacing: 3,
-          labelFontSize: 12,
-          captionFontSize: 10,
+          labelSpacing: AppSpacing.sm,
+          captionSpacing: 2,
         );
       case AppLoadingSize.large:
         return const _LoadingDimensions(
-          containerSize: 84,
-          containerPadding: 16,
-          containerRadius: 28,
-          barWidth: 8,
-          barMinHeight: 16,
-          barMaxHeight: 38,
+          containerSize: 76,
+          containerPadding: AppSpacing.lg,
+          containerRadius: AppRadius.md,
+          barWidth: 6,
+          barMinHeight: 14,
+          barMaxHeight: 34,
           barSpacing: 6,
-          shadowBlur: 20,
-          labelSpacing: 16,
-          captionSpacing: 6,
-          labelFontSize: 18,
-          captionFontSize: 13,
+          labelSpacing: AppSpacing.lg,
+          captionSpacing: AppSpacing.xs,
         );
       case AppLoadingSize.regular:
         return const _LoadingDimensions(
-          containerSize: 64,
-          containerPadding: 12,
-          containerRadius: 22,
-          barWidth: 6,
+          containerSize: 60,
+          containerPadding: AppSpacing.md,
+          containerRadius: AppRadius.md,
+          barWidth: 5,
           barMinHeight: 12,
-          barMaxHeight: 28,
+          barMaxHeight: 26,
           barSpacing: 4,
-          shadowBlur: 16,
-          labelSpacing: 14,
-          captionSpacing: 6,
-          labelFontSize: 16,
-          captionFontSize: 12,
+          labelSpacing: AppSpacing.md,
+          captionSpacing: AppSpacing.xs,
         );
     }
   }
@@ -202,19 +175,19 @@ class AppLoadingScreen extends StatelessWidget {
   const AppLoadingScreen({
     super.key,
     this.label = 'Carregando dados',
-    this.accentColor = AppColors.royalBlue,
+    this.accentColor,
     this.onDark = false,
   });
 
   final String label;
-  final Color accentColor;
+  final Color? accentColor;
   final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: AppLoadingIndicator(
           accentColor: accentColor,
           size: AppLoadingSize.large,
@@ -230,52 +203,43 @@ class AppLoadingBanner extends StatelessWidget {
   const AppLoadingBanner({
     super.key,
     this.label = 'Sincronizando',
-    this.accentColor = AppColors.royalBlue,
+    this.accentColor,
   });
 
   final String label;
-  final Color accentColor;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
     return SafeArea(
       bottom: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        margin: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm + 2,
+          AppSpacing.lg,
+          0,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md + 2,
+          vertical: AppSpacing.md,
+        ),
         decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: colorScheme.onSurface.withValues(alpha: 0.08),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: colors.surface,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(color: colors.borderSubtle),
+          boxShadow: AppShadows.overlay(colors),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.max,
           children: [
             AppLoadingIndicator(
               accentColor: accentColor,
               size: AppLoadingSize.compact,
-              onDark: false,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: Text(label, style: context.appTextTheme.labelLarge),
             ),
           ],
         ),
@@ -316,7 +280,7 @@ class _AnimatedLoadingBar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: color.withValues(alpha: opacity),
-        borderRadius: BorderRadius.circular(width),
+        borderRadius: AppRadius.xsAll,
       ),
     );
   }
@@ -331,11 +295,8 @@ class _LoadingDimensions {
     required this.barMinHeight,
     required this.barMaxHeight,
     required this.barSpacing,
-    required this.shadowBlur,
     required this.labelSpacing,
     required this.captionSpacing,
-    required this.labelFontSize,
-    required this.captionFontSize,
   });
 
   final double containerSize;
@@ -345,9 +306,6 @@ class _LoadingDimensions {
   final double barMinHeight;
   final double barMaxHeight;
   final double barSpacing;
-  final double shadowBlur;
   final double labelSpacing;
   final double captionSpacing;
-  final double labelFontSize;
-  final double captionFontSize;
 }

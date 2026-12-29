@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../routes/app_pages.dart';
 import '../../../widgets/app_loading_indicator.dart';
@@ -16,24 +19,16 @@ class ShiftStartPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(Responsive.sp(context, 12).clamp(10.0, 14.0)),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.deepNavy.withValues(alpha: 0.5)
-            : colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 20).clamp(16.0, 24.0),
-        ),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.05)
-              : colorScheme.outlineVariant,
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
@@ -46,34 +41,35 @@ class ShiftStartPanel extends StatelessWidget {
                     ? () => PremiumAccessGuard().run(controller.startShift)
                     : null,
                 icon: controller.isStartingShift.value
-                    ? const AppLoadingIndicator(
+                    ? AppLoadingIndicator(
                         size: AppLoadingSize.compact,
-                        accentColor: Colors.white,
-                        onDark: true,
+                        accentColor: colors.onPositive,
+                        onDark: !colors.isDark,
                       )
-                    : Icon(
-                        Icons.play_arrow_rounded,
-                        color: Colors.white,
+                    : AppIcon(
+                        AppIcons.play,
+                        color: colors.onPositive,
                         size: Responsive.sp(context, 24).clamp(20.0, 28.0),
                       ),
                 label: Text(
                   'INICIAR TURNO',
-                  style: TextStyle(
-                    color: Colors.white,
+                  style: textTheme.labelLarge?.copyWith(
+                    color: colors.onPositive,
                     fontWeight: FontWeight.bold,
                     fontSize: Responsive.sp(context, 15).clamp(13.0, 17.0),
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1B873F),
-                  disabledBackgroundColor: const Color(
-                    0xFF1B873F,
-                  ).withValues(alpha: 0.45),
-                  disabledForegroundColor: Colors.white70,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      Responsive.sp(context, 14).clamp(10.0, 18.0),
-                    ),
+                  backgroundColor: colors.positive,
+                  foregroundColor: colors.onPositive,
+                  disabledBackgroundColor: colors.positive.withValues(
+                    alpha: 0.45,
+                  ),
+                  disabledForegroundColor: colors.onPositive.withValues(
+                    alpha: 0.7,
+                  ),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.mdAll,
                   ),
                   elevation: 0,
                 ),
@@ -98,34 +94,35 @@ class ShiftStartPanel extends StatelessWidget {
                       })
                     : null,
                 icon: controller.isAddingManualShift.value
-                    ? const AppLoadingIndicator(
+                    ? AppLoadingIndicator(
                         size: AppLoadingSize.compact,
-                        accentColor: Colors.white,
-                        onDark: true,
+                        accentColor: colors.onPrimary,
+                        onDark: !colors.isDark,
                       )
-                    : Icon(
-                        Icons.add_circle_outline_rounded,
-                        color: Colors.white,
+                    : AppIcon(
+                        AppIcons.addCircle,
+                        color: colors.onPrimary,
                         size: Responsive.sp(context, 22).clamp(18.0, 26.0),
                       ),
                 label: Text(
                   'ADICIONAR TURNO',
-                  style: TextStyle(
-                    color: Colors.white,
+                  style: textTheme.labelLarge?.copyWith(
+                    color: colors.onPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: Responsive.sp(context, 15).clamp(13.0, 17.0),
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.royalBlue,
-                  disabledBackgroundColor: AppColors.royalBlue.withValues(
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
+                  disabledBackgroundColor: colors.primary.withValues(
                     alpha: 0.45,
                   ),
-                  disabledForegroundColor: Colors.white70,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      Responsive.sp(context, 14).clamp(10.0, 18.0),
-                    ),
+                  disabledForegroundColor: colors.onPrimary.withValues(
+                    alpha: 0.7,
+                  ),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.mdAll,
                   ),
                   elevation: 0,
                 ),
@@ -147,6 +144,9 @@ class ShiftActivePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -157,18 +157,16 @@ class ShiftActivePanel extends StatelessWidget {
             horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
           ),
           decoration: BoxDecoration(
-            color: const Color(0xFF1B873F),
-            borderRadius: BorderRadius.circular(
-              Responsive.sp(context, 20).clamp(16.0, 24.0),
-            ),
+            color: colors.positive,
+            borderRadius: AppRadius.lgAll,
           ),
           child: Column(
             children: [
               Obx(
                 () => Text(
                   controller.formattedElapsed,
-                  style: TextStyle(
-                    color: Colors.white,
+                  style: textTheme.displayLarge?.copyWith(
+                    color: colors.onPositive,
                     fontSize: Responsive.sp(context, 32).clamp(28.0, 36.0),
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1,
@@ -186,12 +184,12 @@ class ShiftActivePanel extends StatelessWidget {
                   children: [
                     _ShiftMetricChip(
                       icon: controller.isShiftPaused
-                          ? Icons.pause_circle_outline
-                          : Icons.play_circle_outline,
+                          ? AppIcons.pauseCircle
+                          : AppIcons.playCircle,
                       label: controller.startTimeStr.value,
                     ),
                     _ShiftMetricChip(
-                      icon: Icons.route_outlined,
+                      icon: AppIcons.route,
                       label:
                           '${controller.currentKm.value.toStringAsFixed(1)} Km',
                     ),
@@ -202,24 +200,24 @@ class ShiftActivePanel extends StatelessWidget {
               Obx(
                 () => AnimatedOpacity(
                   opacity: controller.isShiftPaused ? 1 : 0.75,
-                  duration: const Duration(milliseconds: 180),
+                  duration: AppMotion.fast,
                   child: Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: Responsive.hp(context, 2.5).clamp(8.0, 12.0),
                       vertical: Responsive.vp(context, 0.5).clamp(4.0, 6.0),
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(
+                      color: colors.onPositive.withValues(
                         alpha: controller.isShiftPaused ? 0.18 : 0.10,
                       ),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AppRadius.pillAll,
                     ),
                     child: Text(
                       controller.isShiftPaused
                           ? 'Turno pausado'
                           : 'Turno em andamento',
-                      style: TextStyle(
-                        color: Colors.white,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colors.onPositive,
                         fontWeight: FontWeight.w700,
                         fontSize: Responsive.sp(context, 11).clamp(10.0, 12.0),
                       ),
@@ -240,12 +238,13 @@ class ShiftActivePanel extends StatelessWidget {
                       ? () => PremiumAccessGuard().run(controller.pauseShift)
                       : null,
                   icon: controller.isPauseShiftLoading.value
-                      ? Icons.hourglass_top_rounded
+                      ? AppIcons.hourglassTop
                       : controller.isShiftPaused
-                      ? Icons.play_arrow_rounded
-                      : Icons.pause_circle_outline,
+                      ? AppIcons.play
+                      : AppIcons.pauseCircle,
                   label: controller.isShiftPaused ? 'Retomar' : 'Pausar',
-                  color: const Color(0xFFF2994A),
+                  color: colors.warning,
+                  foregroundColor: colors.onWarning,
                 ),
               ),
             ),
@@ -257,10 +256,11 @@ class ShiftActivePanel extends StatelessWidget {
                       ? () => PremiumAccessGuard().run(controller.finishShift)
                       : null,
                   icon: controller.isFinishingShift.value
-                      ? Icons.hourglass_top_rounded
-                      : Icons.stop,
+                      ? AppIcons.hourglassTop
+                      : AppIcons.stop,
                   label: 'Parar',
-                  color: const Color(0xFFEB5757),
+                  color: colors.negative,
+                  foregroundColor: colors.onNegative,
                 ),
               ),
             ),
@@ -280,23 +280,27 @@ class ShiftActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.color,
+    this.foregroundColor,
   });
 
   final VoidCallback? onPressed;
   final IconData icon;
   final String label;
   final Color color;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
+    final fg = foregroundColor ?? context.colors.contrastOn(color);
+
     return SizedBox(
       width: double.infinity,
       height: Responsive.vp(context, 6.2).clamp(46.0, 54.0),
       child: ElevatedButton.icon(
         onPressed: onPressed,
-        icon: Icon(
+        icon: AppIcon(
           icon,
-          color: Colors.white,
+          color: fg,
           size: Responsive.sp(context, 18).clamp(16.0, 20.0),
         ),
         label: Text(
@@ -304,8 +308,8 @@ class ShiftActionButton extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           softWrap: false,
-          style: TextStyle(
-            color: Colors.white,
+          style: context.appTextTheme.labelLarge?.copyWith(
+            color: fg,
             fontWeight: FontWeight.bold,
             fontSize: Responsive.sp(context, 13).clamp(11.0, 15.0),
           ),
@@ -314,15 +318,12 @@ class ShiftActionButton extends StatelessWidget {
           backgroundColor: onPressed == null
               ? color.withValues(alpha: 0.5)
               : color,
+          foregroundColor: fg,
           padding: EdgeInsets.symmetric(
             horizontal: Responsive.hp(context, 2.5).clamp(10.0, 14.0),
             vertical: Responsive.vp(context, 0.9).clamp(6.0, 10.0),
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
-              Responsive.sp(context, 12).clamp(10.0, 14.0),
-            ),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           elevation: 0,
         ),
       ),
@@ -337,6 +338,8 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
       children: [
         Row(
@@ -357,9 +360,10 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
           children: [
             Expanded(
               child: _ShiftQuickNavigationButton(
-                icon: Icons.tune_rounded,
+                icon: AppIcons.tune,
                 title: 'Configurar\nsemáforo',
-                accentColor: AppColors.royalBlue,
+                accentColor: colors.primary,
+                softColor: colors.surfaceMuted,
                 onTap: () => PremiumAccessGuard().run(
                   () => Get.toNamed(AppRoutes.trafficLightSettings),
                 ),
@@ -368,9 +372,10 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
             SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 10.0)),
             Expanded(
               child: _ShiftQuickNavigationButton(
-                icon: Icons.local_gas_station_rounded,
+                icon: AppIcons.fuel,
                 title: 'Configurar\ncustos',
-                accentColor: AppColors.amber,
+                accentColor: colors.onWarningSoft,
+                softColor: colors.warningSoft,
                 onTap: () => PremiumAccessGuard().run(
                   () => Get.toNamed(AppRoutes.costsGainsSettings),
                 ),
@@ -390,24 +395,23 @@ class _ShiftQuickNavigationButton extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.accentColor,
+    required this.softColor,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final Color accentColor;
+  final Color softColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(
-        Responsive.sp(context, 16).clamp(14.0, 18.0),
-      ),
+      borderRadius: AppRadius.lgAll,
       child: Container(
         width: double.infinity,
         constraints: BoxConstraints(
@@ -418,15 +422,9 @@ class _ShiftQuickNavigationButton extends StatelessWidget {
           vertical: Responsive.vp(context, 1.05).clamp(9.0, 11.0),
         ),
         decoration: BoxDecoration(
-          color: isDark
-              ? colorScheme.surfaceContainerHigh
-              : colorScheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(
-            Responsive.sp(context, 16).clamp(14.0, 18.0),
-          ),
-          border: Border.all(
-            color: accentColor.withValues(alpha: isDark ? 0.35 : 0.24),
-          ),
+          color: colors.surface,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: Row(
           children: [
@@ -434,18 +432,18 @@ class _ShiftQuickNavigationButton extends StatelessWidget {
               width: Responsive.sp(context, 34).clamp(30.0, 36.0),
               height: Responsive.sp(context, 34).clamp(30.0, 36.0),
               decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+                color: softColor,
+                borderRadius: AppRadius.mdAll,
               ),
-              child: Icon(icon, color: accentColor, size: 18),
+              child: AppIcon(icon, color: accentColor, size: 18),
             ),
             SizedBox(width: Responsive.hp(context, 2.2).clamp(8.0, 10.0)),
             Expanded(
               child: Text(
                 title,
                 maxLines: 2,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
+                style: context.appTextTheme.labelMedium?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: Responsive.sp(context, 11.8).clamp(11.0, 12.5),
                   fontWeight: FontWeight.w700,
                   height: 1.15,
@@ -511,8 +509,7 @@ class ShiftQuickToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final colorScheme = context.theme.colorScheme;
-      final isDark = context.theme.brightness == Brightness.dark;
+      final colors = context.colors;
       final isActive = _isTrafficLight
           ? controller.isAccessibilityServiceEnabled &&
                 controller.isTrafficLightActive.value
@@ -520,37 +517,29 @@ class ShiftQuickToggleButton extends StatelessWidget {
           ? controller.isRecordingActive
           : controller.isAssistantActive.value;
       final activeColor = _isTrafficLight
-          ? AppColors.emerald
+          ? colors.positive
           : _isRecording
-          ? const Color(0xFFFF8A4C)
-          : AppColors.electricCyan;
-      final inactiveColor = colorScheme.onSurfaceVariant.withValues(
-        alpha: isDark ? 0.76 : 0.82,
-      );
+          ? colors.negative
+          : colors.teal;
+      final activeSoftColor = _isTrafficLight
+          ? colors.positiveSoft
+          : _isRecording
+          ? colors.negativeSoft
+          : colors.tealSoft;
+      final inactiveColor = colors.textSecondary;
       final icon = _isTrafficLight
-          ? Icons.traffic_rounded
+          ? AppIcons.traffic
           : _isRecording
-          ? (isActive ? Icons.videocam_rounded : Icons.videocam_off_rounded)
-          : Icons.auto_awesome_rounded;
+          ? (isActive ? AppIcons.videocam : AppIcons.videocamOff)
+          : AppIcons.spark;
       final title = _isTrafficLight
           ? 'Semáforo'
           : _isRecording
           ? 'Gravação'
           : 'Assistente';
-      final status = _isRecording
-          ? (isActive ? 'Ativo' : 'Inativo')
-          : (isActive ? 'Ativo' : 'Inativo');
-      final backgroundColor = _resolveToggleBackground(
-        colorScheme: colorScheme,
-        isDark: isDark,
-        isActive: isActive,
-      );
-      final borderColor = _resolveToggleBorder(
-        colorScheme: colorScheme,
-        isDark: isDark,
-        isActive: isActive,
-        activeColor: activeColor,
-      );
+      final status = isActive ? 'Ativo' : 'Inativo';
+      final backgroundColor = isActive ? activeSoftColor : colors.surface;
+      final borderColor = isActive ? activeColor : colors.borderSubtle;
       final foregroundColor = isActive ? activeColor : inactiveColor;
 
       return InkWell(
@@ -559,9 +548,7 @@ class ShiftQuickToggleButton extends StatelessWidget {
             : _isRecording
             ? () => _onRecordingTap(context)
             : () => PremiumAccessGuard().run(controller.toggleAssistant),
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 16).clamp(14.0, 18.0),
-        ),
+        borderRadius: AppRadius.lgAll,
         child: Container(
           width: double.infinity,
           constraints: BoxConstraints(
@@ -577,9 +564,7 @@ class ShiftQuickToggleButton extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: backgroundColor,
-            borderRadius: BorderRadius.circular(
-              Responsive.sp(context, 16).clamp(14.0, 18.0),
-            ),
+            borderRadius: AppRadius.lgAll,
             border: Border.all(color: borderColor),
           ),
           child: _isRecording
@@ -594,7 +579,6 @@ class ShiftQuickToggleButton extends StatelessWidget {
                   isActive: isActive,
                   activeColor: activeColor,
                   inactiveColor: inactiveColor,
-                  isDark: isDark,
                 )
               : _CompactToggleContent(
                   icon: icon,
@@ -604,69 +588,10 @@ class ShiftQuickToggleButton extends StatelessWidget {
                   isActive: isActive,
                   activeColor: activeColor,
                   inactiveColor: inactiveColor,
-                  isDark: isDark,
                 ),
         ),
       );
     });
-  }
-
-  Color _resolveToggleBackground({
-    required ColorScheme colorScheme,
-    required bool isDark,
-    required bool isActive,
-  }) {
-    if (_isRecording) {
-      if (!isDark) {
-        return isActive ? const Color(0xFFFFF0E8) : colorScheme.surface;
-      }
-      return isActive ? const Color(0xFF1D1512) : const Color(0xFF15161B);
-    }
-
-    if (!isActive) {
-      if (!isDark) {
-        return colorScheme.surface;
-      }
-      return const Color(0xFF17181D);
-    }
-
-    if (_isTrafficLight) {
-      if (!isDark) {
-        return const Color(0xFFEAF8F0);
-      }
-      return const Color(0xFF10231A);
-    }
-
-    if (!isDark) {
-      return const Color(0xFFEAF8FC);
-    }
-
-    return const Color(0xFF0D2230);
-  }
-
-  Color _resolveToggleBorder({
-    required ColorScheme colorScheme,
-    required bool isDark,
-    required bool isActive,
-    required Color activeColor,
-  }) {
-    if (_isRecording) {
-      if (!isDark) {
-        return isActive
-            ? const Color(0xFFFF8A4C).withValues(alpha: 0.46)
-            : colorScheme.outlineVariant;
-      }
-      return isActive ? const Color(0xFFB8552A) : const Color(0xFF292B33);
-    }
-
-    if (!isActive) {
-      if (!isDark) {
-        return colorScheme.outlineVariant;
-      }
-      return const Color(0xFF31333C);
-    }
-
-    return activeColor.withValues(alpha: isDark ? 0.72 : 0.45);
   }
 }
 
@@ -679,7 +604,6 @@ class _CompactToggleContent extends StatelessWidget {
     required this.isActive,
     required this.activeColor,
     required this.inactiveColor,
-    required this.isDark,
   });
 
   final IconData icon;
@@ -689,10 +613,12 @@ class _CompactToggleContent extends StatelessWidget {
   final bool isActive;
   final Color activeColor;
   final Color inactiveColor;
-  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -703,7 +629,7 @@ class _CompactToggleContent extends StatelessWidget {
             if (isActive)
               PulseIcon(icon: icon, color: activeColor)
             else
-              Icon(
+              AppIcon(
                 icon,
                 color: foregroundColor,
                 size: Responsive.sp(context, 17).clamp(15.0, 19.0),
@@ -714,12 +640,8 @@ class _CompactToggleContent extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: isActive && isDark
-                      ? Colors.white
-                      : isActive
-                      ? Theme.of(context).colorScheme.onSurface
-                      : inactiveColor,
+                style: textTheme.labelMedium?.copyWith(
+                  color: isActive ? colors.textPrimary : inactiveColor,
                   fontSize: Responsive.sp(context, 12).clamp(11.0, 13.0),
                   fontWeight: FontWeight.w800,
                 ),
@@ -734,9 +656,7 @@ class _CompactToggleContent extends StatelessWidget {
               width: Responsive.sp(context, 7).clamp(6.0, 7.0),
               height: Responsive.sp(context, 7).clamp(6.0, 7.0),
               decoration: BoxDecoration(
-                color: isActive
-                    ? activeColor
-                    : inactiveColor.withValues(alpha: 0.55),
+                color: isActive ? activeColor : colors.textTertiary,
                 shape: BoxShape.circle,
               ),
             ),
@@ -746,7 +666,7 @@ class _CompactToggleContent extends StatelessWidget {
                 status,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: textTheme.labelSmall?.copyWith(
                   color: foregroundColor,
                   fontSize: Responsive.sp(context, 11).clamp(10.0, 12.0),
                   fontWeight: FontWeight.w800,
@@ -771,7 +691,6 @@ class _RecordingToggleContent extends StatelessWidget {
     required this.isActive,
     required this.activeColor,
     required this.inactiveColor,
-    required this.isDark,
   });
 
   final IconData icon;
@@ -782,10 +701,11 @@ class _RecordingToggleContent extends StatelessWidget {
   final bool isActive;
   final Color activeColor;
   final Color inactiveColor;
-  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final statusColor = isActive ? activeColor : inactiveColor;
 
     return Row(
@@ -794,19 +714,13 @@ class _RecordingToggleContent extends StatelessWidget {
           width: Responsive.sp(context, 34).clamp(30.0, 36.0),
           height: Responsive.sp(context, 34).clamp(30.0, 36.0),
           decoration: BoxDecoration(
-            color: isDark
-                ? (isActive ? const Color(0xFF3A2119) : const Color(0xFF202128))
-                : (isActive
-                      ? const Color(0xFFFFE0CF)
-                      : Theme.of(context).colorScheme.surfaceContainerHighest),
-            borderRadius: BorderRadius.circular(
-              Responsive.sp(context, 12).clamp(10.0, 14.0),
-            ),
+            color: isActive ? colors.surface : colors.surfaceMuted,
+            borderRadius: AppRadius.mdAll,
           ),
           child: Center(
             child: isActive
                 ? PulseIcon(icon: icon, color: activeColor)
-                : Icon(
+                : AppIcon(
                     icon,
                     color: foregroundColor,
                     size: Responsive.sp(context, 18).clamp(16.0, 20.0),
@@ -823,12 +737,8 @@ class _RecordingToggleContent extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: isActive && isDark
-                      ? Colors.white
-                      : isActive
-                      ? Theme.of(context).colorScheme.onSurface
-                      : inactiveColor,
+                style: textTheme.labelLarge?.copyWith(
+                  color: isActive ? colors.textPrimary : inactiveColor,
                   fontSize: Responsive.sp(context, 13).clamp(12.0, 14.0),
                   fontWeight: FontWeight.w800,
                 ),
@@ -838,10 +748,8 @@ class _RecordingToggleContent extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: isActive
-                      ? activeColor.withValues(alpha: 0.78)
-                      : inactiveColor.withValues(alpha: 0.78),
+                style: textTheme.bodySmall?.copyWith(
+                  color: isActive ? activeColor : inactiveColor,
                   fontSize: Responsive.sp(context, 11).clamp(10.0, 12.0),
                   fontWeight: FontWeight.w500,
                 ),
@@ -856,14 +764,14 @@ class _RecordingToggleContent extends StatelessWidget {
             vertical: Responsive.vp(context, 0.55).clamp(5.0, 6.0),
           ),
           decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: isActive ? 0.20 : 0.12),
-            borderRadius: BorderRadius.circular(999),
+            color: isActive ? colors.surface : colors.surfaceMuted,
+            borderRadius: AppRadius.pillAll,
           ),
           child: Text(
             status,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: textTheme.labelSmall?.copyWith(
               color: statusColor,
               fontSize: Responsive.sp(context, 10).clamp(9.0, 11.0),
               fontWeight: FontWeight.w800,
@@ -883,28 +791,30 @@ class _ShiftMetricChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: Responsive.hp(context, 2.5).clamp(8.0, 12.0),
         vertical: Responsive.vp(context, 0.5).clamp(4.0, 6.0),
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        color: colors.onPositive.withValues(alpha: 0.14),
+        borderRadius: AppRadius.pillAll,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          AppIcon(
             icon,
-            color: Colors.white70,
+            color: colors.onPositive.withValues(alpha: 0.78),
             size: Responsive.sp(context, 14).clamp(12.0, 16.0),
           ),
           SizedBox(width: Responsive.hp(context, 1.0).clamp(4.0, 8.0)),
           Text(
             label,
-            style: TextStyle(
-              color: Colors.white,
+            style: context.appTextTheme.labelMedium?.copyWith(
+              color: colors.onPositive,
               fontWeight: FontWeight.bold,
               fontSize: Responsive.sp(context, 12).clamp(10.0, 14.0),
             ),
@@ -934,7 +844,7 @@ class _PulseIconState extends State<PulseIcon>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: AppMotion.pulse,
     )..repeat(reverse: true);
   }
 
@@ -951,7 +861,7 @@ class _PulseIconState extends State<PulseIcon>
         begin: 0.92,
         end: 1.08,
       ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
-      child: Icon(
+      child: AppIcon(
         widget.icon,
         color: widget.color,
         size: Responsive.sp(context, 18).clamp(16.0, 20.0),

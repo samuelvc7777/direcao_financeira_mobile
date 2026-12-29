@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import 'custom_filled_button.dart';
 
 class PortfolioPageLayout extends StatelessWidget {
@@ -39,7 +41,7 @@ class PortfolioPageLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final horizontalPadding = width < 360 ? 14.0 : width < 430 ? 18.0 : 22.0;
+    final horizontalPadding = width < 360 ? AppSpacing.md : AppSpacing.lg;
 
     if (activeItems.isEmpty && inactiveItems.isEmpty) {
       return _PortfolioBackground(
@@ -47,10 +49,15 @@ class PortfolioPageLayout extends StatelessWidget {
           physics: const ClampingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
-          padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 120),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            AppSpacing.md,
+            horizontalPadding,
+            120,
+          ),
           children: [
             summary,
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.lg),
             PortfolioEmptyState(
               icon: emptyIcon,
               title: emptyTitle,
@@ -69,34 +76,41 @@ class PortfolioPageLayout extends StatelessWidget {
         physics: const ClampingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
-        padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 120),
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          AppSpacing.md,
+          horizontalPadding,
+          120,
+        ),
         children: [
           summary,
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           _MetricsGrid(metrics: metrics),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.xxl),
           _SectionCountPills(
             accentColor: accentColor,
             activeCount: activeCount,
             inactiveCount: inactiveCount,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.lg),
           PortfolioSectionHeader(
             title: activeSectionTitle,
-            subtitle: '$activeCount itens disponiveis para movimentar e acompanhar.',
+            subtitle:
+                '$activeCount itens disponíveis para movimentar e acompanhar.',
             accentColor: accentColor,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
           ...activeItems,
           if (inactiveItems.isNotEmpty && inactiveSectionTitle != null) ...[
-            const SizedBox(height: 26),
+            const SizedBox(height: AppSpacing.xxl),
             PortfolioSectionHeader(
               title: inactiveSectionTitle!,
-              subtitle: '$inactiveCount itens pausados, mas preservados no seu historico.',
+              subtitle:
+                  '$inactiveCount itens pausados, mas preservados no seu histórico.',
               accentColor: accentColor,
               subtle: true,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.md),
             ...inactiveItems,
           ],
         ],
@@ -141,102 +155,73 @@ class PortfolioHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(32),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accentColor.withValues(alpha: isDark ? 0.24 : 0.14),
-            context.theme.colorScheme.surface,
-          ],
-        ),
-        border: Border.all(color: accentColor.withValues(alpha: 0.16)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 16),
-          ),
-        ],
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  width: 50,
-                  height: 50,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(18),
+                    color: colors.inverseSurface,
+                    borderRadius: AppRadius.smAll,
                   ),
-                  child: Icon(icon, color: accentColor, size: 24),
+                  child: AppIcon(
+                    icon,
+                    color: colors.onInverseSurface,
+                    size: AppIconSize.lg,
+                  ),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs + 2,
+                  ),
                   decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: accentColor.withValues(alpha: 0.12)),
+                    color: colors.surfaceMuted,
+                    borderRadius: AppRadius.pillAll,
                   ),
                   child: Text(
                     badge,
-                    style: TextStyle(
-                      color: onSurface.withValues(alpha: 0.74),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xl),
             Text(
               title,
-              style: TextStyle(
-                color: onSurface.withValues(alpha: 0.62),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+              style: textTheme.labelMedium?.copyWith(
+                color: colors.textSecondary,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: TextStyle(
-                color: onSurface,
-                fontSize: 30,
-                fontWeight: FontWeight.w900,
-                height: 1,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xs),
+            Text(value, style: textTheme.displayLarge),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               caption,
-              style: TextStyle(
-                color: onSurface.withValues(alpha: 0.56),
-                fontSize: 13,
-                height: 1.45,
-              ),
+              style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.lg),
             Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: stats.map((stat) {
-                return _HeroStatChip(
-                  accentColor: accentColor,
-                  data: stat,
-                );
-              }).toList(),
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              children: [for (final stat in stats) _HeroStatChip(data: stat)],
             ),
           ],
         ),
@@ -273,39 +258,27 @@ class PortfolioSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Row(
       children: [
         Container(
           width: 4,
-          height: 38,
+          height: 36,
           decoration: BoxDecoration(
-            color: subtle ? onSurface.withValues(alpha: 0.12) : accentColor,
-            borderRadius: BorderRadius.circular(999),
+            color: subtle ? colors.borderSubtle : colors.primary,
+            borderRadius: AppRadius.pillAll,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: onSurface,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: onSurface.withValues(alpha: 0.54),
-                  fontSize: 12,
-                  height: 1.35,
-                ),
-              ),
+              Text(title, style: textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(subtitle, style: textTheme.bodySmall),
             ],
           ),
         ),
@@ -344,94 +317,52 @@ class PortfolioItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final isColored = !isInactive;
-    final coloredForeground =
-        ThemeData.estimateBrightnessForColor(accentColor) == Brightness.dark
-        ? Colors.white
-        : const Color(0xFF0F172A);
-    final titleColor = isColored ? coloredForeground : onSurface;
-    final subtitleColor = isColored
-        ? coloredForeground.withValues(alpha: 0.82)
-        : onSurface.withValues(alpha: 0.54);
-    final badgeColor = isColored ? coloredForeground : accentColor;
-    final badgeBackground = isColored
-        ? coloredForeground.withValues(alpha: 0.18)
-        : accentColor.withValues(alpha: 0.12);
-    final chipBackground = isColored
-        ? coloredForeground.withValues(alpha: 0.14)
-        : accentColor.withValues(alpha: 0.10);
+    final cardColor = isColored ? accentColor : colors.surfaceSubtle;
+    final fg = isColored ? colors.contrastOn(accentColor) : colors.textPrimary;
+    final fgMuted = isColored
+        ? fg.withValues(alpha: 0.8)
+        : colors.textSecondary;
+    final chipBg = isColored ? fg.withValues(alpha: 0.14) : colors.surfaceMuted;
 
     return Opacity(
       opacity: isInactive ? 0.72 : 1,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(28),
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: isColored
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.lerp(accentColor, Colors.white, 0.08) ?? accentColor,
-                        accentColor,
-                      ],
-                    )
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        accentColor.withValues(alpha: 0.10),
-                        context.theme.colorScheme.surface,
-                      ],
-                    ),
-              border: Border.all(
-                color: isColored
-                    ? accentColor.withValues(alpha: 0.92)
-                    : accentColor.withValues(alpha: 0.16),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: isColored
-                      ? accentColor.withValues(alpha: 0.26)
-                      : Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 12),
-                ),
-              ],
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Material(
+          color: cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.mdAll,
+            side: BorderSide(
+              color: isColored ? colors.transparent : colors.borderSubtle,
             ),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppRadius.mdAll,
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: AppSpacing.cardInsets,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        width: 52,
-                        height: 52,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
-                          color: isColored
-                              ? coloredForeground.withValues(alpha: 0.16)
-                              : accentColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: isColored
-                                ? coloredForeground.withValues(alpha: 0.12)
-                                : accentColor.withValues(alpha: 0.14),
-                          ),
+                          color: chipBg,
+                          borderRadius: AppRadius.smAll,
                         ),
-                        child: Icon(
+                        child: AppIcon(
                           leadingIcon,
-                          color: isColored ? coloredForeground : accentColor,
-                          size: 24,
+                          color: fg,
+                          size: AppIconSize.lg,
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,20 +371,15 @@ class PortfolioItemCard extends StatelessWidget {
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: titleColor,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: textTheme.titleMedium?.copyWith(color: fg),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpacing.xxs),
                             Text(
                               subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: subtitleColor,
-                                fontSize: 12,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: fgMuted,
                               ),
                             ),
                           ],
@@ -461,96 +387,85 @@ class PortfolioItemCard extends StatelessWidget {
                       ),
                       if (trailingBadge != null)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm + 2,
+                            vertical: AppSpacing.xs + 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: badgeBackground,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: isColored
-                                  ? coloredForeground.withValues(alpha: 0.14)
-                                  : accentColor.withValues(alpha: 0.14),
-                            ),
+                            color: chipBg,
+                            borderRadius: AppRadius.pillAll,
                           ),
                           child: Text(
                             trailingBadge!,
-                            style: TextStyle(
-                              color: badgeColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: textTheme.labelSmall?.copyWith(color: fg),
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpacing.lg),
                   Row(
                     children: [
                       Expanded(
                         child: _ValueBlock(
                           label: 'Principal',
                           value: primaryValue,
-                          labelColor: subtitleColor,
-                          valueColor: titleColor,
+                          labelColor: fgMuted,
+                          valueColor: fg,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: _ValueBlock(
                           label: 'Complemento',
                           value: secondaryValue,
-                          labelColor: subtitleColor,
-                          valueColor: titleColor,
+                          labelColor: fgMuted,
+                          valueColor: fg,
                           alignEnd: true,
                         ),
                       ),
                     ],
                   ),
                   if (progress != null) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.md),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AppRadius.pillAll,
                       child: LinearProgressIndicator(
-                        minHeight: 7,
+                        minHeight: 6,
                         value: progress!.clamp(0.0, 1.0),
                         backgroundColor: isColored
-                            ? coloredForeground.withValues(alpha: 0.18)
-                            : onSurface.withValues(alpha: 0.06),
+                            ? fg.withValues(alpha: 0.2)
+                            : colors.surfaceMuted,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           isColored
-                              ? coloredForeground
-                              : (progress! >= 0.9 ? AppColors.rose : accentColor),
+                              ? fg
+                              : (progress! >= 0.9
+                                    ? colors.negative
+                                    : colors.primary),
                         ),
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.md),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: metaItems.map((item) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: chipBackground,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: isColored
-                                ? coloredForeground.withValues(alpha: 0.12)
-                                : accentColor.withValues(alpha: 0.12),
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final item in metaItems)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm + 2,
+                            vertical: AppSpacing.xs + 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: chipBg,
+                            borderRadius: AppRadius.pillAll,
+                          ),
+                          child: Text(
+                            item,
+                            style: textTheme.labelSmall?.copyWith(color: fg),
                           ),
                         ),
-                        child: Text(
-                          item,
-                          style: TextStyle(
-                            color: isColored
-                                ? coloredForeground.withValues(alpha: 0.92)
-                                : onSurface.withValues(alpha: 0.72),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                    ],
                   ),
                 ],
               ),
@@ -582,49 +497,45 @@ class PortfolioEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(AppSpacing.xxl),
       decoration: BoxDecoration(
-        color: context.theme.colorScheme.surface.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: accentColor.withValues(alpha: 0.14)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
           Container(
-            width: 92,
-            height: 92,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: accentColor.withValues(alpha: 0.10),
+              color: colors.surfaceMuted,
             ),
-            child: Icon(icon, size: 42, color: accentColor),
+            child: AppIcon(
+              icon,
+              size: AppIconSize.xxl,
+              color: colors.textPrimary,
+            ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: context.theme.colorScheme.onSurface,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-            ),
+            style: textTheme.headlineMedium,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.58),
-              height: 1.55,
-            ),
+            style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
           ),
-          const SizedBox(height: 28),
-          CustomFilledButton(
-            text: actionLabel,
-            backgroundColor: accentColor,
-            onPressed: onPressed,
-          ),
+          const SizedBox(height: AppSpacing.xxl),
+          CustomFilledButton(text: actionLabel, onPressed: onPressed),
         ],
       ),
     );
@@ -647,58 +558,55 @@ class PortfolioErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return _PortfolioBackground(
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xxl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Container(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.all(AppSpacing.xxl),
               decoration: BoxDecoration(
-                color: context.theme.colorScheme.surface.withValues(alpha: 0.98),
-                borderRadius: BorderRadius.circular(32),
-                border: Border.all(color: AppColors.amber.withValues(alpha: 0.18)),
+                color: colors.surfaceSubtle,
+                borderRadius: AppRadius.mdAll,
+                border: Border.all(color: colors.borderSubtle),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.amber.withValues(alpha: 0.12),
+                      color: colors.warningSoft,
                     ),
-                    child: const Icon(
-                      Icons.error_outline_rounded,
-                      color: AppColors.amber,
-                      size: 36,
+                    child: AppIcon(
+                      AppIcons.error,
+                      color: colors.onWarningSoft,
+                      size: AppIconSize.xl,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.lg),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: textTheme.headlineMedium,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                      height: 1.55,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.xxl),
                   CustomFilledButton(
                     text: 'Tentar novamente',
-                    backgroundColor: accentColor,
                     onPressed: onRetry,
                   ),
                 ],
@@ -718,10 +626,8 @@ class _PortfolioBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.theme.scaffoldBackgroundColor,
-      ),
+    return ColoredBox(
+      color: context.colors.background,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
@@ -742,18 +648,17 @@ class _MetricsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth < 520 ? 2 : 4;
-        final spacing = 12.0;
-        final itemWidth = (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+        const spacing = AppSpacing.md;
+        final itemWidth =
+            (constraints.maxWidth - (spacing * (columns - 1))) / columns;
 
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
-          children: metrics.map((metric) {
-            return SizedBox(
-              width: itemWidth,
-              child: _MetricCard(data: metric),
-            );
-          }).toList(),
+          children: [
+            for (final metric in metrics)
+              SizedBox(width: itemWidth, child: _MetricCard(data: metric)),
+          ],
         );
       },
     );
@@ -767,47 +672,38 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
-    final tint = data.tint ?? context.theme.colorScheme.primary;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final tint = data.tint ?? colors.textPrimary;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpacing.cardInsets,
       decoration: BoxDecoration(
-        color: context.theme.colorScheme.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: onSurface.withValues(alpha: 0.06)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: tint.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(14),
+              color: colors.surfaceMuted,
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(data.icon, color: tint, size: 19),
+            child: AppIcon(data.icon, color: tint, size: AppIconSize.md),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.md),
           Text(
             data.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: onSurface,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
+            style: textTheme.titleMedium,
           ),
-          const SizedBox(height: 4),
-          Text(
-            data.label,
-            style: TextStyle(
-              color: onSurface.withValues(alpha: 0.54),
-              fontSize: 12,
-            ),
-          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(data.label, style: textTheme.bodySmall),
         ],
       ),
     );
@@ -827,19 +723,20 @@ class _SectionCountPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+      spacing: AppSpacing.sm + 2,
+      runSpacing: AppSpacing.sm + 2,
       children: [
         _CountPill(
           label: '$activeCount ativos',
-          color: accentColor,
-          highlighted: true,
+          background: colors.primary,
+          foreground: colors.onPrimary,
         ),
         _CountPill(
           label: '$inactiveCount inativos',
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.18),
-          foreground: context.theme.colorScheme.onSurface.withValues(alpha: 0.68),
+          background: colors.surfaceMuted,
+          foreground: colors.textSecondary,
         ),
       ],
     );
@@ -849,75 +746,65 @@ class _SectionCountPills extends StatelessWidget {
 class _CountPill extends StatelessWidget {
   const _CountPill({
     required this.label,
-    required this.color,
-    this.foreground,
-    this.highlighted = false,
+    required this.background,
+    required this.foreground,
   });
 
   final String label;
-  final Color color;
-  final Color? foreground;
-  final bool highlighted;
+  final Color background;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md + 2,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: highlighted ? color.withValues(alpha: 0.12) : color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.16)),
+        color: background,
+        borderRadius: AppRadius.pillAll,
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: foreground ?? color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+        style: context.appTextTheme.labelMedium?.copyWith(color: foreground),
       ),
     );
   }
 }
 
 class _HeroStatChip extends StatelessWidget {
-  const _HeroStatChip({
-    required this.accentColor,
-    required this.data,
-  });
+  const _HeroStatChip({required this.data});
 
-  final Color accentColor;
   final PortfolioHeroStatData data;
 
   @override
   Widget build(BuildContext context) {
-    final onSurface = context.theme.colorScheme.onSurface;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     return Container(
       constraints: const BoxConstraints(minWidth: 116),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md + 2,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
-        color: context.theme.colorScheme.surface.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accentColor.withValues(alpha: 0.14)),
+        color: colors.surface,
+        borderRadius: AppRadius.smAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             data.label,
-            style: TextStyle(
-              color: onSurface.withValues(alpha: 0.5),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
+            style: textTheme.labelSmall?.copyWith(color: colors.textSecondary),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             data.value,
-            style: TextStyle(
-              color: data.highlight ?? onSurface,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
+            style: textTheme.titleSmall?.copyWith(
+              color: data.highlight ?? colors.textPrimary,
             ),
           ),
         ],
@@ -943,28 +830,19 @@ class _ValueBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = context.appTextTheme;
     return Column(
-      crossAxisAlignment:
-          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: alignEnd
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: labelColor,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
+        Text(label, style: textTheme.labelSmall?.copyWith(color: labelColor)),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: valueColor,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
+          style: textTheme.titleMedium?.copyWith(color: valueColor),
         ),
       ],
     );

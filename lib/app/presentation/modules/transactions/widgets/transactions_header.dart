@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import 'transactions_design.dart';
 
 class TransactionsHeader extends StatelessWidget {
@@ -22,7 +25,7 @@ class TransactionsHeader extends StatelessWidget {
       padding: EdgeInsets.zero,
       minimumSize: const Size(44, 40),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
     );
 
     return Column(
@@ -30,12 +33,12 @@ class TransactionsHeader extends StatelessWidget {
         Row(
           children: [
             design.icon(
-              Icons.receipt_long_outlined,
-              design.primary.withValues(alpha: 0.12),
+              AppIcons.receipt,
+              design.neutral,
               design.primary,
               iconSize: 22,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,18 +50,21 @@ class TransactionsHeader extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         DecoratedBox(
-          decoration: design.panel(radius: 12),
+          decoration: design.panel(radius: AppRadius.md),
           child: Padding(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(AppSpacing.xs),
             child: Row(
               children: [
                 IconButton(
                   tooltip: 'Mês anterior',
                   onPressed: onPrevious,
                   style: monthButtonStyle,
-                  icon: const Icon(Icons.chevron_left, size: 20),
+                  icon: const AppIcon(
+                    AppIcons.chevronLeft,
+                    size: AppIconSize.md,
+                  ),
                 ),
                 Expanded(
                   child: Text(
@@ -71,7 +77,10 @@ class TransactionsHeader extends StatelessWidget {
                   tooltip: 'Próximo mês',
                   onPressed: onNext,
                   style: monthButtonStyle,
-                  icon: const Icon(Icons.chevron_right, size: 20),
+                  icon: const AppIcon(
+                    AppIcons.chevronRight,
+                    size: AppIconSize.md,
+                  ),
                 ),
               ],
             ),

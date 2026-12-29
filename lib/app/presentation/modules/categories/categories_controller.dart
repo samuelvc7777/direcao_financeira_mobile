@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/dashboard/dashboard_refresh_notifier.dart';
 import '../../../domain/entities/category_entity.dart';
 import '../../../domain/usecases/category_use_cases.dart';
@@ -155,8 +157,8 @@ class CategoriesController extends GetxController {
                 onPressed: () => Get.back(result: true),
                 style: FilledButton.styleFrom(
                   backgroundColor: isDeactivating
-                      ? const Color(0xFFBF4124)
-                      : const Color(0xFF03A696),
+                      ? Get.theme.colorScheme.error
+                      : Get.theme.colorScheme.primary,
                 ),
                 child: Text(actionNameCap),
               ),
@@ -191,31 +193,29 @@ class CategoriesController extends GetxController {
 
   IconData iconForCode(String iconCode) {
     const iconMap = <String, IconData>{
-      'briefcase': Icons.work_rounded,
-      'fuel': Icons.local_gas_station_rounded,
-      'shopping-cart': Icons.shopping_cart_rounded,
-      'restaurant': Icons.restaurant_rounded,
-      'car': Icons.directions_car_rounded,
-      'wrench': Icons.build_rounded,
-      'wallet': Icons.account_balance_wallet_rounded,
-      'credit-card': Icons.credit_card_rounded,
-      'chart-line': Icons.show_chart_rounded,
-      'home': Icons.home_rounded,
-      'heart': Icons.favorite_rounded,
-      'tag': Icons.sell_rounded,
-      'category': Icons.category_rounded,
+      'briefcase': AppIcons.work,
+      'fuel': AppIcons.fuel,
+      'shopping-cart': AppIcons.shoppingCart,
+      'restaurant': AppIcons.restaurant,
+      'car': AppIcons.car,
+      'wrench': AppIcons.build,
+      'wallet': AppIcons.wallet,
+      'credit-card': AppIcons.creditCard,
+      'chart-line': AppIcons.showChart,
+      'home': AppIcons.home,
+      'heart': AppIcons.favorite,
+      'tag': AppIcons.sell,
+      'category': AppIcons.category,
     };
 
-    return iconMap[iconCode] ?? Icons.category_rounded;
+    return iconMap[iconCode] ?? AppIcons.category;
   }
 
   Color colorFromHex(String colorHex) {
-    final normalized = colorHex.replaceFirst('#', '');
-    if (normalized.length != 6) {
-      return const Color(0xFF038C8C);
-    }
-
-    return Color(int.parse('FF$normalized', radix: 16));
+    return AppColorTokens.parseEntityHex(
+      colorHex,
+      Get.theme.colorScheme.primary,
+    );
   }
 
   Future<void> _runSubmission({
@@ -248,15 +248,10 @@ class CategoriesController extends GetxController {
       return;
     }
 
-    AppSnackbar.show(
-      title,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: isError
-          ? const Color(0xFFBF4124).withValues(alpha: 0.12)
-          : const Color(0xFF03A696).withValues(alpha: 0.12),
-      colorText: Colors.white,
-    );
+    if (isError) {
+      AppSnackbar.error(title, message);
+    } else {
+      AppSnackbar.success(title, message);
+    }
   }
 }

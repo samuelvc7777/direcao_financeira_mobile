@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+
 class CustomTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -41,14 +46,19 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final labelFontSize = compact ? 13.0 : 14.0;
-    final labelSpacing = compact ? 6.0 : 8.0;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final labelSpacing = compact ? AppSpacing.xs + 2 : AppSpacing.sm;
     final contentPadding = compact
-        ? const EdgeInsets.symmetric(horizontal: 12, vertical: 12)
-        : const EdgeInsets.symmetric(horizontal: 14, vertical: 15);
-    final iconSize = compact ? 20.0 : 22.0;
+        ? const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          )
+        : const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md + 2,
+            vertical: AppSpacing.md + 2,
+          );
+    final iconSize = compact ? AppIconSize.md : AppIconSize.lg - 2;
     final iconConstraints = compact
         ? const BoxConstraints(minWidth: 42, minHeight: 42)
         : const BoxConstraints(minWidth: 48, minHeight: 48);
@@ -58,11 +68,8 @@ class CustomTextField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.7),
-            fontSize: labelFontSize,
-            fontWeight: FontWeight.w500,
-          ),
+          style: (compact ? textTheme.labelMedium : textTheme.labelLarge)
+              ?.copyWith(color: colors.textPrimary),
         ),
         SizedBox(height: labelSpacing),
         TextFormField(
@@ -75,48 +82,47 @@ class CustomTextField extends StatelessWidget {
           textCapitalization: textCapitalization,
           textInputAction: textInputAction,
           onChanged: onChanged,
-          style: TextStyle(color: colorScheme.onSurface),
+          style: textTheme.bodyLarge?.copyWith(color: colors.textPrimary),
           decoration: InputDecoration(
             isDense: compact,
             contentPadding: contentPadding,
             hintText: hint,
-            hintStyle: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.3),
+            hintStyle: textTheme.bodyLarge?.copyWith(
+              color: colors.textTertiary,
             ),
-            prefixIcon: Icon(
+            prefixIcon: AppIcon(
               icon,
-              color: colorScheme.primary.withValues(alpha: 0.7),
+              color: colors.textSecondary,
               size: iconSize,
             ),
             prefixIconConstraints: iconConstraints,
             suffixIcon: isPassword
                 ? IconButton(
-                    icon: Icon(
-                      obscureText ? Icons.visibility_off : Icons.visibility,
-                      color: colorScheme.onSurface.withValues(alpha: 0.38),
+                    icon: AppIcon(
+                      obscureText ? AppIcons.visibilityOff : AppIcons.visibility,
+                      color: colors.textSecondary,
+                      size: AppIconSize.md,
                     ),
                     onPressed: onTogglePassword,
                   )
                 : suffixIcon,
             filled: true,
-            fillColor: colorScheme.onSurface.withValues(alpha: 0.05),
+            fillColor: colors.surfaceSubtle,
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: colorScheme.onSurface.withValues(alpha: 0.1),
-              ),
+              borderRadius: AppRadius.smAll,
+              borderSide: BorderSide(color: colors.transparent, width: 1.5),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colorScheme.primary, width: 2),
+              borderRadius: AppRadius.smAll,
+              borderSide: BorderSide(color: colors.borderStrong, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colorScheme.error, width: 1),
+              borderRadius: AppRadius.smAll,
+              borderSide: BorderSide(color: colors.negative, width: 1.5),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colorScheme.error, width: 2),
+              borderRadius: AppRadius.smAll,
+              borderSide: BorderSide(color: colors.negative, width: 1.5),
             ),
           ),
         ),

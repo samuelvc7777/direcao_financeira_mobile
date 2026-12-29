@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../settings_controller.dart';
 import 'settings_profile_avatar.dart';
 
@@ -12,32 +14,17 @@ class SettingsProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(
       () => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.royalBlue.withValues(alpha: 0.22),
-              context.theme.colorScheme.surface,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(
-            color: AppColors.royalBlue.withValues(alpha: 0.18),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.royalBlue.withValues(alpha: 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
+          color: colors.surfaceSubtle,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,17 +45,16 @@ class SettingsProfileCard extends StatelessWidget {
                     children: [
                       Text(
                         controller.userName.value,
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 16,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         controller.userEmail.value,
-                        style: TextStyle(
-                          color: colorScheme.onSurface.withValues(alpha: 0.72),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
                           fontSize: 13,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -80,18 +66,15 @@ class SettingsProfileCard extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: colorScheme.primary.withValues(alpha: 0.15),
-                          ),
+                          color: colors.surfaceMuted,
+                          borderRadius: AppRadius.pillAll,
+                          border: Border.all(color: colors.borderSubtle),
                         ),
                         child: Text(
                           controller.planStatus.value,
-                          style: TextStyle(
-                            color: colorScheme.primary,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -119,8 +102,8 @@ class SettingsProfileCard extends StatelessWidget {
                             controller.planName.value,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colorScheme.onSurface,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: colors.textPrimary,
                               fontSize: compactActions ? 16 : 18,
                               fontWeight: FontWeight.w800,
                             ),
@@ -130,10 +113,8 @@ class SettingsProfileCard extends StatelessWidget {
                             '${controller.remainingDays.value} dias restantes',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.7,
-                              ),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.textSecondary,
                               fontSize: compactActions ? 12 : 13,
                             ),
                           ),
@@ -152,8 +133,8 @@ class SettingsProfileCard extends StatelessWidget {
                             _ProfileActionButton(
                               label: compactActions ? 'Plano' : 'Ver plano',
                               tooltip: 'Ver plano',
-                              icon: Icons.open_in_new_rounded,
-                              color: colorScheme.primary,
+                              icon: AppIcons.openInNew,
+                              color: colors.textPrimary,
                               compact: compactActions,
                               onPressed: controller.openSubscription,
                             ),
@@ -162,8 +143,8 @@ class SettingsProfileCard extends StatelessWidget {
                               _ProfileActionButton(
                                 label: iconOnlyReferral ? null : 'Indicar',
                                 tooltip: 'Indicar',
-                                icon: Icons.card_giftcard_rounded,
-                                color: AppColors.emerald,
+                                icon: AppIcons.cardGiftcard,
+                                color: colors.positive,
                                 compact: compactActions,
                                 onPressed: controller.openReferrals,
                               ),
@@ -178,12 +159,12 @@ class SettingsProfileCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             ClipRRect(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: AppRadius.pillAll,
               child: LinearProgressIndicator(
                 value: controller.planProgress.value,
                 minHeight: 6,
-                backgroundColor: colorScheme.onSurface.withValues(alpha: 0.08),
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.sand),
+                backgroundColor: colors.surfaceMuted,
+                valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
               ),
             ),
           ],
@@ -222,19 +203,19 @@ class _ProfileActionButton extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       minimumSize: Size(label == null ? 40 : 0, compact ? 40 : 44),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
     );
 
     final button = label == null
         ? OutlinedButton(
             onPressed: onPressed,
             style: style,
-            child: Icon(icon, size: 16),
+            child: AppIcon(icon, size: AppIconSize.sm, color: color),
           )
         : OutlinedButton.icon(
             onPressed: onPressed,
             style: style,
-            icon: Icon(icon, size: 16),
+            icon: AppIcon(icon, size: AppIconSize.sm, color: color),
             label: Text(
               label!,
               maxLines: 1,

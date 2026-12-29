@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+
 class CustomFilledButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -18,38 +23,37 @@ class CustomFilledButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final effectiveBackground = backgroundColor ?? colorScheme.primary;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final effectiveBackground = backgroundColor ?? colors.primary;
     final effectiveForeground = backgroundColor == null
-        ? colorScheme.onPrimary
-        : ThemeData.estimateBrightnessForColor(effectiveBackground) ==
-                Brightness.dark
-            ? Colors.white
-            : colorScheme.onSurface;
+        ? colors.onPrimary
+        : colors.contrastOn(effectiveBackground);
 
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton(
+      child: FilledButton(
         onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
+        style: FilledButton.styleFrom(
           backgroundColor: effectiveBackground,
           foregroundColor: effectiveForeground,
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          minimumSize: const Size.fromHeight(52),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md + 2,
+            horizontal: AppSpacing.lg,
           ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
           elevation: 0,
-          disabledBackgroundColor: effectiveBackground.withValues(alpha: 0.4),
-          disabledForegroundColor: effectiveForeground.withValues(alpha: 0.8),
+          disabledBackgroundColor: colors.surfaceMuted,
+          disabledForegroundColor: colors.textTertiary,
         ),
         child: isLoading
-            ? SizedBox(
-                height: 20,
-                width: 20,
+            ? SizedBox.square(
+                dimension: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    effectiveForeground,
+                    colors.textTertiary,
                   ),
                 ),
               )
@@ -57,15 +61,19 @@ class CustomFilledButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 20),
-                    const SizedBox(width: 10),
+                    AppIcon(
+                      icon!,
+                      size: AppIconSize.md,
+                      color: effectiveForeground,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
                   ],
                   Text(
                     text,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: onPressed == null
+                          ? colors.textTertiary
+                          : effectiveForeground,
                     ),
                   ),
                 ],

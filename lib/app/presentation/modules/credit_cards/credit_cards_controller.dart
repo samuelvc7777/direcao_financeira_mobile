@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import '../../../core/dashboard/dashboard_refresh_notifier.dart';
 import '../../../core/errors/failures.dart';
 import '../../../core/feedback/app_snackbar.dart';
+import '../../../core/theme/app_color_tokens.dart';
 import '../../../domain/entities/bank_account_entity.dart';
 import '../../../domain/entities/category_entity.dart';
 import '../../../domain/entities/credit_card_entity.dart';
@@ -266,8 +267,8 @@ class CreditCardsController extends GetxController {
                 onPressed: () => Get.back(result: true),
                 style: FilledButton.styleFrom(
                   backgroundColor: isDeactivating
-                      ? const Color(0xFFBF4124)
-                      : const Color(0xFF03A696),
+                      ? Get.theme.colorScheme.error
+                      : Get.theme.colorScheme.primary,
                 ),
                 child: Text(actionNameCap),
               ),
@@ -351,16 +352,11 @@ class CreditCardsController extends GetxController {
         return;
       }
 
-      AppSnackbar.show(
-        title,
-        message,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        backgroundColor: isError
-            ? const Color(0xFFBF4124).withValues(alpha: 0.12)
-            : const Color(0xFF03A696).withValues(alpha: 0.12),
-        colorText: Get.theme.colorScheme.onSurface,
-      );
+      if (isError) {
+        AppSnackbar.error(title, message);
+      } else {
+        AppSnackbar.success(title, message);
+      }
     } catch (_) {
       debugPrint(
         '[CreditCardsController] Feedback suprimido: $title - $message',
@@ -369,12 +365,10 @@ class CreditCardsController extends GetxController {
   }
 
   Color colorFromHex(String colorHex) {
-    final normalized = colorHex.replaceFirst('#', '');
-    if (normalized.length != 6) {
-      return const Color(0xFF8B5CF6);
-    }
-
-    return Color(int.parse('FF$normalized', radix: 16));
+    return AppColorTokens.parseEntityHex(
+      colorHex,
+      Get.theme.colorScheme.primary,
+    );
   }
 }
 

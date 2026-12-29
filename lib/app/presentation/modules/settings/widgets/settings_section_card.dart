@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../settings_controller.dart';
 
 class SettingsSectionCard extends StatelessWidget {
@@ -18,28 +19,27 @@ class SettingsSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title.toUpperCase(),
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          style: textTheme.labelSmall?.copyWith(
+            color: colors.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
+            letterSpacing: 1.2,
           ),
         ),
         const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
-            color: context.theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: context.theme.colorScheme.onSurface.withValues(
-                alpha: 0.08,
-              ),
-            ),
+            color: colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             children: List.generate(
@@ -73,10 +73,13 @@ class _SettingsItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return InkWell(
       borderRadius: BorderRadius.vertical(
-        top: isFirst ? const Radius.circular(24) : Radius.zero,
-        bottom: isLast ? const Radius.circular(24) : Radius.zero,
+        top: isFirst ? const Radius.circular(AppRadius.lg) : Radius.zero,
+        bottom: isLast ? const Radius.circular(AppRadius.lg) : Radius.zero,
       ),
       onTap: onTap,
       child: Padding(
@@ -85,7 +88,7 @@ class _SettingsItemTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                _IconBadge(icon: item.icon, accentColor: item.accentColor),
+                _IconBadge(icon: item.icon),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -93,8 +96,8 @@ class _SettingsItemTile extends StatelessWidget {
                     children: [
                       Text(
                         item.title,
-                        style: TextStyle(
-                          color: context.theme.colorScheme.onSurface,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: colors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -102,10 +105,8 @@ class _SettingsItemTile extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         item.subtitle,
-                        style: TextStyle(
-                          color: context.theme.colorScheme.onSurface.withValues(
-                            alpha: 0.62,
-                          ),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
                           fontSize: 13,
                           height: 1.35,
                         ),
@@ -114,10 +115,9 @@ class _SettingsItemTile extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           item.footnote!,
-                          style: const TextStyle(
-                            color: AppColors.amber,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colors.warning,
                             fontWeight: FontWeight.w700,
-                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -125,22 +125,16 @@ class _SettingsItemTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: context.theme.colorScheme.onSurface.withValues(
-                    alpha: 0.56,
-                  ),
+                AppIcon(
+                  AppIcons.chevronRight,
+                  color: colors.textSecondary,
+                  size: AppIconSize.md,
                 ),
               ],
             ),
             if (!isLast) ...[
               const SizedBox(height: 16),
-              Divider(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.08,
-                ),
-                height: 1,
-              ),
+              Divider(color: colors.borderSubtle, height: 1),
             ],
           ],
         ),
@@ -150,41 +144,24 @@ class _SettingsItemTile extends StatelessWidget {
 }
 
 class _IconBadge extends StatelessWidget {
-  const _IconBadge({required this.icon, required this.accentColor});
+  const _IconBadge({required this.icon});
 
   final IconData icon;
-  final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accentColor.withValues(alpha: 0.98),
-            accentColor,
-            Color.lerp(accentColor, colorScheme.surface, 0.16) ?? accentColor,
-          ],
-        ),
-        border: Border.all(
-          color: colorScheme.onPrimary.withValues(alpha: 0.24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.26),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: colors.surfaceMuted,
+        borderRadius: AppRadius.lgAll,
       ),
-      child: Center(child: Icon(icon, color: colorScheme.onPrimary, size: 24)),
+      child: Center(
+        child: AppIcon(icon, color: colors.textPrimary, size: AppIconSize.lg),
+      ),
     );
   }
 }

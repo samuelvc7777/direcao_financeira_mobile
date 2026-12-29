@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../routes/app_pages.dart';
 import '../../widgets/auth_primary_button.dart';
 import '../../widgets/auth_text_field.dart';
@@ -13,24 +16,25 @@ class LoginView extends GetView<LoginController> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark
-        ? const Color(0xFF0B1120)
-        : const Color(0xFFF8FAFC);
-    final secondary = isDark
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF64748B);
-    final primary = isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E40AF);
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: colors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: background,
+        backgroundColor: colors.background,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) => SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.md,
+                AppSpacing.xxl,
+                AppSpacing.xxl,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 390),
@@ -38,29 +42,29 @@ class LoginView extends GetView<LoginController> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 257, child: LoginHeader()),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: AppSpacing.xxl + AppSpacing.xs),
                       AuthTextField(
                         controller: controller.emailController,
                         label: 'E-mail',
                         hint: 'seu@email.com',
-                        icon: Icons.mail_outline_rounded,
+                        icon: AppIcons.mail,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: AppSpacing.md + 2),
                       Obx(
                         () => AuthTextField(
                           controller: controller.passwordController,
                           label: 'Senha',
                           hint: '••••••••',
-                          icon: Icons.lock_outline_rounded,
+                          icon: AppIcons.lock,
                           obscureText: !controller.isPasswordVisible.value,
                           onTogglePassword: controller.togglePasswordVisibility,
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) => _submit(context),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xs),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton(
@@ -72,15 +76,13 @@ class LoginView extends GetView<LoginController> {
                           ),
                           child: Text(
                             'Esqueceu a senha?',
-                            style: TextStyle(
-                              color: primary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: colors.accentInfo,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.xxl),
                       Obx(
                         () => AuthPrimaryButton(
                           label: 'ENTRAR',
@@ -88,15 +90,13 @@ class LoginView extends GetView<LoginController> {
                           onPressed: () => _submit(context),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.xs + 2),
                       TextButton(
                         onPressed: () => Get.toNamed(AppRoutes.register),
                         child: Text(
                           'Ainda não tem conta? Cadastre-se',
-                          style: TextStyle(
-                            color: secondary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                          style: textTheme.labelLarge?.copyWith(
+                            color: colors.textSecondary,
                           ),
                         ),
                       ),

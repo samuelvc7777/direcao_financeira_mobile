@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../formatters/br_text_input_formatters.dart';
 import '../../widgets/custom_app_bar.dart';
 import 'referrals_controller.dart';
@@ -13,12 +15,13 @@ class ReferralsView extends GetView<ReferralsController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Indicacoes',
         subtitle: 'Ganhe indicando assinantes',
-        leadingIcon: Icons.card_giftcard_rounded,
+        leadingIcon: AppIcons.cardGiftcard,
       ),
       body: RefreshIndicator(
         onRefresh: controller.load,
@@ -74,9 +77,9 @@ class ReferralsView extends GetView<ReferralsController> {
     Get.bottomSheet(
       _PixWithdrawalSheet(controller: controller),
       isScrollControlled: true,
-      backgroundColor: context.theme.colorScheme.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: AppRadius.sheetTop,
       ),
     );
   }
@@ -89,8 +92,8 @@ class _PixWithdrawalSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
-    final colorScheme = context.theme.colorScheme;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, bottom + 20),
@@ -100,9 +103,8 @@ class _PixWithdrawalSheet extends StatelessWidget {
         children: [
           Text(
             'Solicitar saque Pix',
-            style: TextStyle(
-              color: colorScheme.onSurface,
-              fontSize: 20,
+            style: context.appTextTheme.titleLarge?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -142,11 +144,11 @@ class _PixWithdrawalSheet extends StatelessWidget {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.pix_rounded),
+                  : const AppIcon(AppIcons.pix),
               label: const Text('Enviar pedido'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.emerald,
-                foregroundColor: Colors.white,
+                backgroundColor: colors.positive,
+                foregroundColor: colors.onPositive,
               ),
             ),
           ),

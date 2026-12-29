@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../widgets/finance_management_design.dart';
 import '../../home/widgets/home_design.dart';
@@ -122,7 +124,7 @@ class _CardsSummary extends StatelessWidget {
                 ),
               ),
               homeIcon(
-                Icons.account_balance_wallet_outlined,
+                AppIcons.wallet,
                 ink.withValues(alpha: .15),
                 ink,
               ),
@@ -172,7 +174,7 @@ class _CreditCardRow extends StatelessWidget {
               homeIcon(
                 section.icon,
                 active ? section.container(design) : design.high,
-                active ? section.dot : design.muted,
+                active ? section.dot(design.colors) : design.muted,
                 radius: 12,
               ),
               Expanded(
@@ -228,9 +230,9 @@ class _CreditCardRow extends StatelessWidget {
                 value: card.usedPercentage.clamp(0, 1),
                 semanticsLabel: 'Uso do limite de ${card.name}',
                 minHeight: 8,
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: AppRadius.pillAll,
                 backgroundColor: design.dark ? design.high : design.container,
-                color: active ? section.dot : design.muted,
+                color: active ? section.dot(design.colors) : design.muted,
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

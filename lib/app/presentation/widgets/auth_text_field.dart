@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+
 class AuthTextField extends StatefulWidget {
   const AuthTextField({
     super.key,
@@ -56,36 +62,37 @@ class _AuthTextFieldState extends State<AuthTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark
-        ? const Color(0xFFF8FAFC)
-        : const Color(0xFF0F172A);
-    final accent = isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E40AF);
-    final borderColor = _focusNode.hasFocus
-        ? accent
-        : isDark
-        ? const Color(0xFF334155)
-        : const Color(0xFFE2E8F0);
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final hasFocus = _focusNode.hasFocus;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focusNode.requestFocus,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: AppMotion.fast,
+        curve: AppMotion.standard,
         height: widget.height,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm + 2,
+        ),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF111827) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          color: colors.surfaceSubtle,
+          borderRadius: AppRadius.smAll,
           border: Border.all(
-            color: borderColor,
-            width: _focusNode.hasFocus ? 1.5 : 1,
+            color: hasFocus ? colors.borderStrong : colors.transparent,
+            width: 1.5,
           ),
         ),
         child: Row(
           children: [
-            Icon(widget.icon, color: accent, size: 22),
-            const SizedBox(width: 12),
+            AppIcon(
+              widget.icon,
+              color: hasFocus ? colors.accentInfo : colors.textSecondary,
+              size: AppIconSize.md,
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -94,10 +101,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
                   Text(
                     widget.label,
                     maxLines: 1,
-                    style: TextStyle(
-                      color: foreground,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colors.textPrimary,
                     ),
                   ),
                   Expanded(
@@ -110,17 +115,15 @@ class _AuthTextFieldState extends State<AuthTextField> {
                       textInputAction: widget.textInputAction,
                       inputFormatters: widget.inputFormatters,
                       onSubmitted: widget.onSubmitted,
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: 14,
-                        height: 1.1,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.textPrimary,
+                        height: 1.15,
                       ),
                       decoration: InputDecoration.collapsed(
                         hintText: widget.hint,
-                        hintStyle: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 14,
-                          height: 1.1,
+                        hintStyle: textTheme.bodyMedium?.copyWith(
+                          color: colors.textTertiary,
+                          height: 1.15,
                         ),
                       ),
                     ),
@@ -129,7 +132,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
               ),
             ),
             if (widget.onTogglePassword != null) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.xs),
               IconButton(
                 onPressed: widget.onTogglePassword,
                 padding: EdgeInsets.zero,
@@ -137,14 +140,12 @@ class _AuthTextFieldState extends State<AuthTextField> {
                   width: 32,
                   height: 40,
                 ),
-                icon: Icon(
+                icon: AppIcon(
                   widget.obscureText
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: isDark
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF64748B),
-                  size: 21,
+                      ? AppIcons.visibility
+                      : AppIcons.visibilityOff,
+                  color: colors.textSecondary,
+                  size: AppIconSize.md,
                 ),
               ),
             ],

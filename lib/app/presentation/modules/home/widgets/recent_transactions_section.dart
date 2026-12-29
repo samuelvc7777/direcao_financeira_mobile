@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
@@ -17,12 +21,13 @@ class RecentTransactionsSection extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     return Obx(() {
       final transactions = controller.ultimasTransacoes.take(5).toList();
       final visible = controller.isBalanceVisible.value;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: AppSpacing.md,
         children: [
           HomeSectionHeading(
             'Últimas transações',
@@ -33,21 +38,28 @@ class RecentTransactionsSection extends GetView<HomeController> {
             homeEmpty(
               design,
               'Nenhuma transação registrada',
-              Icons.swap_horiz,
-              design.container,
-              design.muted,
+              AppIcons.swapHoriz,
+              colors.surfaceMuted,
+              colors.textSecondary,
               title: 'Últimas transações',
             )
           else
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 17),
-              decoration: design.panel(radius: 20),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              decoration: design.panel(
+                radius: AppRadius.md,
+                color: colors.surfaceSubtle,
+              ),
               child: Column(
                 children: [
                   for (final (index, transaction) in transactions.indexed) ...[
                     if (index != 0)
-                      Divider(height: 1, thickness: 1, color: design.outline),
-                    _row(design, transaction, visible),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colors.borderSubtle,
+                      ),
+                    _row(design, colors, transaction, visible),
                   ],
                 ],
               ),
@@ -57,32 +69,30 @@ class RecentTransactionsSection extends GetView<HomeController> {
     });
   }
 
-  Widget _row(HomeDesign design, TransactionEntity transaction, bool visible) {
+  Widget _row(
+    HomeDesign design,
+    AppColorTokens colors,
+    TransactionEntity transaction,
+    bool visible,
+  ) {
     final income = transaction.type == TransactionType.income;
     final date = DateFormat('dd/MM/yyyy').format(transaction.transactionDate);
     final category = transaction.categoryName ?? 'Sem categoria';
-    final icon = switch (transaction.categoryIcon) {
-      'directions_car' => Icons.directions_car_outlined,
-      'local_gas_station' => Icons.local_gas_station_outlined,
-      'restaurant' => Icons.restaurant,
-      'build' => Icons.build_outlined,
-      _ => switch (category.toLowerCase()) {
-        'combustível' => Icons.local_gas_station_outlined,
-        'alimentação' => Icons.restaurant,
-        'manutenção' => Icons.build_outlined,
-        'ganhos app' => Icons.directions_car_outlined,
-        _ => income ? Icons.payments_outlined : Icons.arrow_upward,
-      },
-    };
+    final icon = AppIcons.fromCategoryKey(
+      transaction.categoryIcon,
+      label: category,
+      isIncome: income,
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
-        spacing: 12,
+        spacing: AppSpacing.md,
         children: [
           homeIcon(
             icon,
-            income ? design.income : design.error,
-            income ? design.onIncome : design.onError,
+            income ? colors.positiveSoft : colors.negativeSoft,
+            income ? colors.onPositiveSoft : colors.onNegativeSoft,
+            radius: AppRadius.sm,
           ),
           Expanded(
             child: Column(
@@ -106,9 +116,7 @@ class RecentTransactionsSection extends GetView<HomeController> {
                   : design.money(0, false),
               textAlign: TextAlign.end,
               style: design.labelLarge.copyWith(
-                color: income
-                    ? design.tone(0xff006c49, 0xff4edea3)
-                    : design.tone(0xffbc0b3b, 0xffffb2b7),
+                color: income ? colors.positive : colors.negative,
               ),
             ),
           ),

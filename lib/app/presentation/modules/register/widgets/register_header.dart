@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_spacing.dart';
+
 class RegisterHeader extends StatelessWidget {
   const RegisterHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -18,23 +22,12 @@ class RegisterHeader extends StatelessWidget {
             fit: BoxFit.contain,
           ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          'Criar conta',
-          style: TextStyle(
-            fontSize: 29,
-            fontWeight: FontWeight.w800,
-            color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A),
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
+        Text('Criar conta', style: textTheme.displayMedium),
+        const SizedBox(height: AppSpacing.md),
         Text(
           'Junte-se à elite dos motoristas e acompanhe ganhos, custos e metas com precisão.',
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.35,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-          ),
+          style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
       ],
     );

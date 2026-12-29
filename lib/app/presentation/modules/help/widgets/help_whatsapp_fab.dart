@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
 
 class HelpWhatsAppFab extends StatelessWidget {
   const HelpWhatsAppFab({super.key, required this.onPressed});
@@ -9,15 +10,19 @@ class HelpWhatsAppFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return FloatingActionButton.extended(
       heroTag: 'help-whatsapp-fab',
       onPressed: onPressed,
-      backgroundColor: AppColors.emerald,
-      foregroundColor: Colors.white,
-      icon: const Icon(Icons.chat_bubble_rounded),
-      label: const Text(
+      backgroundColor: colors.positive,
+      foregroundColor: colors.onPositive,
+      icon: const AppIcon(AppIcons.chatBubble),
+      label: Text(
         'WhatsApp',
-        style: TextStyle(fontWeight: FontWeight.w900),
+        style: context.appTextTheme.labelLarge?.copyWith(
+          color: colors.onPositive,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     );
   }

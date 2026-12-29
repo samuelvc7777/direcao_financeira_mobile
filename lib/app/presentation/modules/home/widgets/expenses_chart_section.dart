@@ -4,18 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../home_controller.dart';
 import '../home_expense_chart_item.dart';
 import 'home_design.dart';
 
-const _chartColors = [
-  HomeDesign.rose,
-  HomeDesign.amber,
-  HomeDesign.cyan,
-  HomeDesign.violet,
+List<Color> _chartPalette(AppColorTokens colors) => [
+  colors.negative,
+  colors.warning,
+  colors.teal,
+  colors.purple,
 ];
-
-Color _chartColor(int index) => _chartColors[index % _chartColors.length];
 
 class ExpensesChartSection extends GetView<HomeController> {
   const ExpensesChartSection({super.key});
@@ -23,6 +25,8 @@ class ExpensesChartSection extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
+    final palette = _chartPalette(colors);
     return Obx(() {
       final expenses = controller.gastosPorCategoria.toList();
       final month = DateFormat.MMMM(
@@ -34,13 +38,13 @@ class ExpensesChartSection extends GetView<HomeController> {
           ? '1 categoria'
           : '${expenses.length} categorias';
       return Container(
-        padding: const EdgeInsets.all(17),
-        decoration: design.panel(radius: 20),
+        padding: AppSpacing.cardInsets,
+        decoration: design.panel(radius: AppRadius.md, color: colors.surfaceSubtle),
         child: Column(
-          spacing: 16,
+          spacing: AppSpacing.lg,
           children: [
             Row(
-              spacing: 8,
+              spacing: AppSpacing.sm,
               children: [
                 Expanded(
                   child: Column(
@@ -56,19 +60,17 @@ class ExpensesChartSection extends GetView<HomeController> {
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                    horizontal: AppSpacing.sm + 2,
+                    vertical: AppSpacing.xs,
                   ),
                   decoration: design.panel(
-                    radius: 99,
-                    color: design.error.withValues(
-                      alpha: design.dark ? .5 : .6,
-                    ),
+                    radius: AppRadius.pill,
+                    color: colors.negativeSoft,
                     outlined: false,
                   ),
                   child: Text(
                     categoryCount,
-                    style: design.badge.copyWith(color: design.onError),
+                    style: design.badge.copyWith(color: colors.onNegativeSoft),
                   ),
                 ),
               ],
@@ -84,10 +86,9 @@ class ExpensesChartSection extends GetView<HomeController> {
                   child: CustomPaint(
                     painter: _DonutPainter(
                       expenses,
-                      (design.dark ? design.high : design.container).withValues(
-                        alpha: .6,
-                      ),
-                      design.outline.withValues(alpha: .5),
+                      palette,
+                      colors.surfaceMuted,
+                      colors.borderSubtle,
                     ),
                     child: Center(
                       child: SizedBox(
@@ -115,13 +116,13 @@ class ExpensesChartSection extends GetView<HomeController> {
                 ),
               ),
               Column(
-                spacing: 8,
+                spacing: AppSpacing.sm,
                 children: [
                   for (final (index, expense) in expenses.indexed)
                     _ExpenseLegendRow(
                       expense: expense,
                       money: design.money(expense.amount, visible),
-                      index: index,
+                      color: palette[index % palette.length],
                     ),
                 ],
               ),
@@ -137,49 +138,46 @@ class _ExpenseLegendRow extends StatelessWidget {
   const _ExpenseLegendRow({
     required this.expense,
     required this.money,
-    required this.index,
+    required this.color,
   });
 
   final HomeExpenseChartItem expense;
   final String money;
-  final int index;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
-    final color = _chartColor(index);
-    final percentInk = switch (color) {
-      HomeDesign.rose => design.tone(0xffbc0b3b, 0xffffb2b7),
-      HomeDesign.amber => design.tone(0xff855300, 0xffffb95f),
-      HomeDesign.cyan => design.tone(0xff00687a, 0xff4cd7f6),
-      _ => design.tone(0xff5516be, 0xffd0bcff),
-    };
+    final colors = context.colors;
     final icon = switch (expense.categoryLabel.trim().toLowerCase()) {
-      'combustível' || 'combustivel' => Icons.local_gas_station_outlined,
-      'manutenção' || 'manutencao' => Icons.build_outlined,
-      'alimentação' || 'alimentacao' => Icons.restaurant,
-      _ => Icons.category_outlined,
+      'combustível' || 'combustivel' => AppIcons.fuel,
+      'manutenção' || 'manutencao' => AppIcons.build,
+      'alimentação' || 'alimentacao' => AppIcons.restaurant,
+      _ => AppIcons.category,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: design.panel(
-        color: (design.dark ? design.high : design.low).withValues(
-          alpha: design.dark ? .5 : .7,
-        ),
+        radius: AppRadius.sm,
+        color: colors.surface,
         outlined: false,
       ),
       child: Column(
-        spacing: 6,
+        spacing: AppSpacing.xs + 2,
         children: [
           Row(
-            spacing: 8,
+            spacing: AppSpacing.sm,
             children: [
               homeIcon(
                 icon,
-                color.withValues(alpha: .15),
+                color.withValues(alpha: 0.14),
                 color,
                 size: 28,
-                iconSize: 16,
+                iconSize: AppIconSize.sm,
+                radius: AppRadius.xs,
               ),
               Expanded(
                 child: Text(
@@ -197,15 +195,18 @@ class _ExpenseLegendRow extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xxs,
+                ),
                 decoration: design.panel(
-                  radius: 99,
-                  color: color.withValues(alpha: .15),
+                  radius: AppRadius.pill,
+                  color: color.withValues(alpha: 0.14),
                   outlined: false,
                 ),
                 child: Text(
                   '${expense.percentage.toStringAsFixed(0)}%',
-                  style: design.badge.copyWith(color: percentInk),
+                  style: design.badge.copyWith(color: color),
                 ),
               ),
             ],
@@ -214,8 +215,8 @@ class _ExpenseLegendRow extends StatelessWidget {
             value: (expense.percentage / 100).clamp(0.0, 1.0),
             minHeight: 6,
             color: color,
-            backgroundColor: design.container,
-            borderRadius: BorderRadius.circular(99),
+            backgroundColor: colors.surfaceMuted,
+            borderRadius: AppRadius.pillAll,
             stopIndicatorRadius: 0,
             trackGap: 0,
           ),
@@ -226,9 +227,10 @@ class _ExpenseLegendRow extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  const _DonutPainter(this.expenses, this.track, this.outline);
+  const _DonutPainter(this.expenses, this.palette, this.track, this.outline);
 
   final List<HomeExpenseChartItem> expenses;
+  final List<Color> palette;
   final Color track;
   final Color outline;
 
@@ -246,7 +248,7 @@ class _DonutPainter extends CustomPainter {
 
     final bounds = Rect.fromCircle(center: center, radius: radius);
     final gap = expenses.length == 1 ? 0.0 : .4 * math.pi / expenses.length;
-    paint.strokeCap = StrokeCap.round;
+    paint.strokeCap = StrokeCap.butt;
     var start = -math.pi / 2;
     for (final (index, expense) in expenses.indexed) {
       final sweep = 2 * math.pi * expense.percentage / 100;
@@ -257,7 +259,7 @@ class _DonutPainter extends CustomPainter {
         start,
         sweep - segmentGap,
         false,
-        paint..color = _chartColor(index),
+        paint..color = palette[index % palette.length],
       );
       start += sweep;
     }
@@ -267,5 +269,6 @@ class _DonutPainter extends CustomPainter {
   bool shouldRepaint(_DonutPainter oldDelegate) =>
       oldDelegate.track != track ||
       oldDelegate.outline != outline ||
+      oldDelegate.palette != palette ||
       oldDelegate.expenses != expenses;
 }

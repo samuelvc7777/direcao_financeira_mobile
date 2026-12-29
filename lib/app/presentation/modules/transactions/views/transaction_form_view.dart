@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/bank_account_entity.dart';
 import '../../../../domain/entities/category_entity.dart';
 import '../../../../domain/entities/transaction_entity.dart';
@@ -77,6 +80,7 @@ class _TransactionFormViewState extends State<TransactionFormView> {
   Widget build(BuildContext context) {
     final theme = transactionFormTheme(context);
     final colors = theme.colorScheme;
+    final tokens = context.colors;
     final editing = editingTransaction != null;
     return Theme(
       data: theme,
@@ -98,7 +102,7 @@ class _TransactionFormViewState extends State<TransactionFormView> {
         return TransactionFormLayout(
           kind: kind,
           title: editing ? 'Editar transação' : kind.title,
-          typeSelector: editing ? null : _typeSelector(colors, expense),
+          typeSelector: editing ? null : _typeSelector(colors, tokens, expense),
           formKey: _formKey,
           isSaving: controller.isSubmitting.value,
           saveLabel: editing ? 'Salvar alterações' : 'Salvar transação',
@@ -113,12 +117,12 @@ class _TransactionFormViewState extends State<TransactionFormView> {
             TransactionFieldLabel(
               label: 'Status',
               child: Row(
-                spacing: 8,
+                spacing: AppSpacing.sm,
                 children: [
                   Expanded(
                     child: TransactionChoiceButton(
                       label: expense ? 'Pago' : 'Recebido',
-                      icon: Icons.check_circle_outline,
+                      icon: AppIcons.checkCircle,
                       selected: isPaid.value,
                       accent: accent,
                       containerColor: tint,
@@ -128,7 +132,7 @@ class _TransactionFormViewState extends State<TransactionFormView> {
                   Expanded(
                     child: TransactionChoiceButton(
                       label: 'Pendente',
-                      icon: Icons.schedule,
+                      icon: AppIcons.schedule,
                       selected: !isPaid.value,
                       accent: accent,
                       containerColor: tint,
@@ -138,12 +142,12 @@ class _TransactionFormViewState extends State<TransactionFormView> {
                 ],
               ),
             ),
-            if (!editing) _recurrence(colors, accent),
+            if (!editing) _recurrence(colors, tokens, accent),
             TransactionDateField(
               value: selectedDate.value,
               onChanged: (date) => selectedDate.value = date,
-              accent: colors.primary,
-              containerColor: colors.primaryContainer.withValues(alpha: .5),
+              accent: tokens.primary,
+              containerColor: tokens.surfaceSelected,
             ),
             TransactionSelectionField<BankAccountEntity>(
               label: 'Conta',
@@ -154,8 +158,8 @@ class _TransactionFormViewState extends State<TransactionFormView> {
               onChanged: (account) => selectedAccount.value = account,
               itemLabel: (account) =>
                   '${account.name} — ${transactionCurrency(account.currentBalance)}',
-              icon: Icons.account_balance_outlined,
-              accent: colors.secondary,
+              icon: AppIcons.bank,
+              accent: tokens.accentInfo,
             ),
             TransactionSelectionField<CategoryEntity>(
               key: ValueKey(kind),
@@ -169,7 +173,7 @@ class _TransactionFormViewState extends State<TransactionFormView> {
               onChanged: (category) => selectedCategory.value = category,
               itemLabel: (category) => category.name,
               itemIcon: transactionCategoryIcon,
-              icon: Icons.category_outlined,
+              icon: AppIcons.category,
               accent: accent,
             ),
             TransactionDescriptionField(
@@ -184,23 +188,27 @@ class _TransactionFormViewState extends State<TransactionFormView> {
     );
   }
 
-  Widget _typeSelector(ColorScheme colors, bool expense) {
+  Widget _typeSelector(
+    ColorScheme colors,
+    AppColorTokens tokens,
+    bool expense,
+  ) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.outlineVariant),
+        color: tokens.surfaceMuted,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
-        spacing: 4,
+        spacing: AppSpacing.xs,
         children: [
           Expanded(
             child: TransactionChoiceButton(
               label: 'Saída',
               selected: expense,
-              accent: colors.error,
-              containerColor: colors.formSheetSurface,
+              accent: tokens.negative,
+              containerColor: tokens.surface,
               segment: true,
               height: 36,
               onPressed: () => _toggleType(TransactionType.expense),
@@ -211,7 +219,7 @@ class _TransactionFormViewState extends State<TransactionFormView> {
               label: 'Entrada',
               selected: !expense,
               accent: TransactionFormKind.income.accent(colors),
-              containerColor: colors.formSheetSurface,
+              containerColor: tokens.surface,
               segment: true,
               height: 36,
               onPressed: () => _toggleType(TransactionType.income),
@@ -222,25 +230,31 @@ class _TransactionFormViewState extends State<TransactionFormView> {
     );
   }
 
-  Widget _recurrence(ColorScheme colors, Color accent) => TransactionFormCard(
+  Widget _recurrence(
+    ColorScheme colors,
+    AppColorTokens tokens,
+    Color accent,
+  ) => TransactionFormCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          spacing: 12,
+          spacing: AppSpacing.md,
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Recorrência mensal',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    style: context.appTextTheme.titleSmall?.copyWith(
+                      color: tokens.textPrimary,
+                    ),
                   ),
                   Text(
                     'Repetir automaticamente todo mês',
                     style: transactionFormCaption.copyWith(
-                      color: colors.onSurfaceVariant,
+                      color: tokens.textSecondary,
                     ),
                   ),
                 ],
@@ -260,7 +274,7 @@ class _TransactionFormViewState extends State<TransactionFormView> {
           ],
         ),
         if (isRecurring.value) ...[
-          Divider(color: colors.outlineVariant),
+          Divider(color: tokens.borderSubtle),
           TransactionFieldLabel(
             label: 'Meses de recorrência',
             child: DropdownButtonFormField<int>(
@@ -329,25 +343,31 @@ class _TransactionFormViewState extends State<TransactionFormView> {
   }
 
   void _showScopeDialog(int amountCents) {
-    final cs = Get.theme.colorScheme;
+    final tokens = context.colors;
+    final textTheme = context.appTextTheme;
     Get.dialog(
       AlertDialog(
-        backgroundColor: cs.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: tokens.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lgAll,
+          side: BorderSide(color: tokens.borderSubtle),
+        ),
         title: Text(
           'Editar recorrência',
-          style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.bold),
+          style: textTheme.headlineSmall?.copyWith(color: tokens.textPrimary),
         ),
         content: Text(
           'Deseja aplicar as mudanças apenas nesta ocorrência ou em todas?',
-          style: TextStyle(color: cs.onSurface.withValues(alpha: 0.72)),
+          style: textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
             child: Text(
               'Cancelar',
-              style: TextStyle(color: cs.onSurface.withValues(alpha: 0.62)),
+              style: textTheme.labelLarge?.copyWith(
+                color: tokens.textSecondary,
+              ),
             ),
           ),
           ElevatedButton(
@@ -356,8 +376,8 @@ class _TransactionFormViewState extends State<TransactionFormView> {
               _performUpdate(amountCents, TransactionMutationScope.all);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: cs.errorContainer,
-              foregroundColor: cs.onErrorContainer,
+              backgroundColor: tokens.negativeSoft,
+              foregroundColor: tokens.onNegativeSoft,
               elevation: 0,
             ),
             child: const Text('Todas'),
@@ -368,8 +388,9 @@ class _TransactionFormViewState extends State<TransactionFormView> {
               _performUpdate(amountCents, TransactionMutationScope.current);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.violet,
-              foregroundColor: cs.onPrimary,
+              backgroundColor: tokens.purple,
+              foregroundColor: tokens.contrastOn(tokens.purple),
+              elevation: 0,
             ),
             child: const Text('Apenas esta'),
           ),

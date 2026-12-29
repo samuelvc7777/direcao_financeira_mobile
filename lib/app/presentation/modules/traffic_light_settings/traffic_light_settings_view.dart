@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/accessibility/accessibility_controller.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_shadows.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../domain/entities/traffic_light_settings_entity.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -81,7 +86,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
                 ),
                 const SizedBox(height: 8),
                 TextButton.icon(
-                  icon: const Icon(Icons.restart_alt_rounded),
+                  icon: const AppIcon(AppIcons.restart),
                   label: const Text('Limpar indicadores'),
                   onPressed: () async {
                     await reader.clearDiagnostics();
@@ -110,7 +115,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
           ),
           actions: [
             TextButton.icon(
-              icon: const Icon(Icons.photo_outlined),
+              icon: const AppIcon(AppIcons.photo),
               label: const Text('Testar print'),
               onPressed: () async {
                 final message = await reader.testOfferImage();
@@ -121,7 +126,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
               },
             ),
             TextButton.icon(
-              icon: const Icon(Icons.burst_mode_outlined),
+              icon: const AppIcon(AppIcons.burstMode),
               label: const Text('Sequência'),
               onPressed: () async {
                 final message = await reader.testOfferImageSequence(
@@ -145,8 +150,10 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Configurar Semáforo',
         showBackButton: true,
@@ -165,7 +172,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             if (GetPlatform.isAndroid &&
                 Get.isRegistered<AccessibilityController>())
               TextButton.icon(
-                icon: const Icon(Icons.monitor_heart_outlined),
+                icon: const AppIcon(AppIcons.monitorHeart),
                 label: const Text('Diagnóstico do leitor'),
                 onPressed: () => _showReaderStatus(context),
               ),
@@ -173,7 +180,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             _buildSectionHeader(
               context,
               'Limites do Semáforo',
-              icon: Icons.traffic_rounded,
+              icon: AppIcons.traffic,
             ),
             SizedBox(height: Responsive.vp(context, 1.2)),
             const _ThresholdsSection(),
@@ -182,7 +189,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
               () => _buildSectionHeader(
                 context,
                 'Apps Monitorados',
-                icon: Icons.grid_view_rounded,
+                icon: AppIcons.gridView,
                 trailing:
                     '${controller.selectedMonitoredAppsCount} selecionados',
               ),
@@ -193,7 +200,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             _buildSectionHeader(
               context,
               'Posição na Tela',
-              icon: Icons.grid_view_rounded,
+              icon: AppIcons.gridView,
             ),
             SizedBox(height: Responsive.vp(context, 2)),
             _PositionSelector(),
@@ -201,7 +208,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             _buildSectionHeader(
               context,
               'Tema do Card',
-              icon: Icons.palette_rounded,
+              icon: AppIcons.palette,
             ),
             SizedBox(height: Responsive.vp(context, 2)),
             _ThemeSelector(),
@@ -210,7 +217,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
               () => _buildSectionHeader(
                 context,
                 'Indicadores',
-                icon: Icons.dashboard_customize_rounded,
+                icon: AppIcons.dashboardCustomize,
                 trailing:
                     '${controller.selectedIndicatorsCount}/4 selecionados',
               ),
@@ -221,7 +228,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             _buildSectionHeader(
               context,
               'Ajustes Visuais',
-              icon: Icons.tune_rounded,
+              icon: AppIcons.tune,
             ),
             SizedBox(height: Responsive.vp(context, 2)),
             _VisualAdjustments(),
@@ -243,7 +250,8 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
     IconData? icon,
     String? trailing,
   }) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
@@ -252,25 +260,25 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
             width: Responsive.sp(context, 8),
             height: Responsive.sp(context, 8),
             margin: EdgeInsets.only(right: Responsive.sp(context, 8)),
-            decoration: const BoxDecoration(
-              color: Colors.green,
+            decoration: BoxDecoration(
+              color: colors.positive,
               shape: BoxShape.circle,
             ),
           ),
         if (icon != null) ...[
-          Icon(
+          AppIcon(
             icon,
             size: Responsive.sp(context, 20),
-            color: colorScheme.onSurfaceVariant,
+            color: colors.textSecondary,
           ),
           SizedBox(width: Responsive.sp(context, 8)),
         ],
         Text(
           title.toUpperCase(),
-          style: TextStyle(
-            color: colorScheme.onSurfaceVariant,
+          style: textTheme.labelMedium?.copyWith(
+            color: colors.textSecondary,
             fontSize: Responsive.sp(context, 13),
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
             letterSpacing: 1.2,
           ),
         ),
@@ -278,16 +286,16 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
         if (trailing != null)
           Text(
             trailing,
-            style: TextStyle(
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textTertiary,
               fontSize: Responsive.sp(context, 12),
             ),
           ),
         if (isLive)
           Text(
             'Mude as opções abaixo',
-            style: TextStyle(
-              color: AppColors.primary.withValues(alpha: 0.7),
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: Responsive.sp(context, 12),
             ),
           ),
@@ -308,7 +316,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Obx(() {
       final previewTheme = _TrafficLightPreviewTheme.fromSettings(
@@ -321,36 +329,59 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
       final signalColor = _resolveSignalColor(
         signalStatus,
         controller.colorBlindMode.value,
+        colors,
       );
 
       return Container(
         height: Responsive.vp(context, 40),
         width: double.infinity,
         decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(Responsive.sp(context, 32)),
-          border: Border.all(color: colorScheme.outlineVariant),
+          color: colors.surfaceMuted,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: Stack(
           alignment: Alignment.center,
           children: [
             Positioned.fill(
               child: Opacity(
-                opacity: 0.1,
-                child: CustomPaint(painter: _GridPainter()),
+                opacity: 0.08,
+                child: CustomPaint(
+                  painter: _GridPainter(color: colors.borderStrong),
+                ),
               ),
             ),
             Container(
               width: Responsive.hp(context, 55),
               height: Responsive.vp(context, 36),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Responsive.sp(context, 30)),
-                border: Border.all(color: colorScheme.outlineVariant, width: 2),
+                color: colors.background,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(
+                  color: colors.textSecondary.withValues(alpha: 0.5),
+                  width: 2,
+                ),
+                boxShadow: AppShadows.overlay(colors),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(Responsive.sp(context, 28)),
+                borderRadius: AppRadius.lgAll,
                 child: Stack(
                   children: [
+                    Positioned(
+                      top: Responsive.vp(context, 1),
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Container(
+                          width: Responsive.hp(context, 12),
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: colors.borderSubtle,
+                            borderRadius: AppRadius.pillAll,
+                          ),
+                        ),
+                      ),
+                    ),
                     Positioned(
                       bottom: Responsive.vp(context, 1),
                       left: Responsive.hp(context, 2),
@@ -385,13 +416,15 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
   }
 
   Widget _buildRideMockup(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: EdgeInsets.all(Responsive.sp(context, 10)),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -400,15 +433,15 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
             children: [
               CircleAvatar(
                 radius: Responsive.sp(context, 12),
-                backgroundColor: Colors.deepPurpleAccent,
+                backgroundColor: colors.purple,
               ),
               SizedBox(width: Responsive.sp(context, 8)),
               Text(
                 'Ricardo Silva',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: Responsive.sp(context, 10),
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const Spacer(),
@@ -418,17 +451,15 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                   vertical: Responsive.sp(context, 2),
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(
-                    Responsive.sp(context, 4),
-                  ),
+                  color: colors.warningSoft,
+                  borderRadius: AppRadius.xsAll,
                 ),
                 child: Text(
                   '4.98',
-                  style: TextStyle(
-                    color: Colors.orange,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colors.warning,
                     fontSize: Responsive.sp(context, 8),
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -437,14 +468,14 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
           Divider(height: Responsive.vp(context, 1.5)),
           _buildMockAddress(
             context,
-            Colors.blue,
+            colors.accentInfo,
             'Shopping Cidade São Paulo',
             '1.2 km',
           ),
           SizedBox(height: Responsive.vp(context, 0.5)),
           _buildMockAddress(
             context,
-            Colors.red,
+            colors.negative,
             'Aeroporto de Congonhas',
             '8.5 km',
           ),
@@ -455,16 +486,16 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
               vertical: Responsive.vp(context, 0.8),
             ),
             decoration: BoxDecoration(
-              color: Colors.green,
-              borderRadius: BorderRadius.circular(Responsive.sp(context, 8)),
+              color: colors.positive,
+              borderRadius: AppRadius.smAll,
             ),
             alignment: Alignment.center,
             child: Text(
               'Aceitar • R\$ 35,40',
-              style: TextStyle(
-                color: Colors.white,
+              style: textTheme.labelSmall?.copyWith(
+                color: colors.onPositive,
                 fontSize: Responsive.sp(context, 10),
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -482,6 +513,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     _PreviewSignalStatus signalStatus,
     Color signalColor,
   ) {
+    final colors = context.colors;
     final position = controller.selectedPosition.value;
     final isSide =
         position == TrafficLightPosition.esquerda ||
@@ -510,7 +542,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
               height: 22,
               decoration: BoxDecoration(
                 color: signalColor,
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: AppRadius.xsAll,
               ),
             ),
             const SizedBox(width: 4),
@@ -535,7 +567,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
         ),
     ];
 
-    const sideRadius = Radius.circular(18);
+    const sideRadius = Radius.circular(AppRadius.lg);
     final radius = switch (position) {
       TrafficLightPosition.esquerda => const BorderRadius.horizontal(
         right: sideRadius,
@@ -543,7 +575,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
       TrafficLightPosition.direita => const BorderRadius.horizontal(
         left: sideRadius,
       ),
-      _ => BorderRadius.circular(20),
+      _ => AppRadius.lgAll,
     };
 
     return SizedBox(
@@ -555,6 +587,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
             decoration: BoxDecoration(
               color: theme.backgroundColor,
               borderRadius: radius,
+              boxShadow: AppShadows.overlay(colors),
             ),
             child: DecoratedBox(
               position: DecorationPosition.foreground,
@@ -590,7 +623,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                             ),
                             decoration: BoxDecoration(
                               color: theme.badgeBackgroundColor,
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: AppRadius.xsAll,
                             ),
                             child: _overlayText(
                               controller
@@ -619,7 +652,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                             ),
                             decoration: BoxDecoration(
                               color: signalColor,
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: AppRadius.xsAll,
                             ),
                             child: _overlayText(
                               switch (signalStatus) {
@@ -628,7 +661,7 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
                                 _PreviewSignalStatus.bad => 'ruim',
                               },
                               10,
-                              Colors.white,
+                              colors.contrastOn(signalColor),
                             ),
                           ),
                         ],
@@ -655,9 +688,9 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontFamily: 'Roboto',
+        fontFamily: AppTypography.fontFamily,
         fontSize: size,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w700,
         color: color,
         height: 1.1,
       ),
@@ -692,25 +725,26 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     String text,
     String dist,
   ) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
-        Icon(Icons.circle, color: color, size: Responsive.sp(context, 6)),
+        AppIcon(AppIcons.dot, color: color, size: Responsive.sp(context, 6)),
         SizedBox(width: Responsive.sp(context, 6)),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              color: colorScheme.onSurface,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textPrimary,
               fontSize: Responsive.sp(context, 8),
             ),
           ),
         ),
         Text(
           dist,
-          style: TextStyle(
-            color: Colors.blue,
+          style: textTheme.bodySmall?.copyWith(
+            color: colors.accentInfo,
             fontSize: Responsive.sp(context, 8),
           ),
         ),
@@ -779,25 +813,29 @@ class _PreviewCard extends GetView<TrafficLightSettingsController> {
     return _PreviewSignalStatus.medium;
   }
 
-  Color _resolveSignalColor(_PreviewSignalStatus status, bool colorBlindMode) {
+  Color _resolveSignalColor(
+    _PreviewSignalStatus status,
+    bool colorBlindMode,
+    AppColorTokens colors,
+  ) {
     if (colorBlindMode) {
       switch (status) {
         case _PreviewSignalStatus.good:
-          return const Color(0xFF1F78FF);
+          return colors.accentInfo;
         case _PreviewSignalStatus.medium:
-          return const Color(0xFFF39C12);
+          return AppPalette.amberBright;
         case _PreviewSignalStatus.bad:
-          return const Color(0xFF7E57C2);
+          return colors.purple;
       }
     }
 
     switch (status) {
       case _PreviewSignalStatus.good:
-        return const Color(0xFF18B663);
+        return colors.positive;
       case _PreviewSignalStatus.medium:
-        return const Color(0xFFF39C12);
+        return AppPalette.amberBright;
       case _PreviewSignalStatus.bad:
-        return const Color(0xFFE74C3C);
+        return colors.negative;
     }
   }
 
@@ -835,28 +873,32 @@ class _TrafficLightPreviewTheme {
   factory _TrafficLightPreviewTheme.fromSettings(TrafficLightTheme theme) {
     switch (theme) {
       case TrafficLightTheme.claro:
-        return _TrafficLightPreviewTheme(
-          backgroundColor: Colors.white,
-          primaryTextColor: const Color(0xFF161616),
-          labelColor: const Color(0xFF7A7A7A),
-          badgeBackgroundColor: const Color(0xFF111111),
-          badgeTextColor: Colors.white,
+        return const _TrafficLightPreviewTheme(
+          backgroundColor: AppPalette.white,
+          primaryTextColor: AppPalette.dark950,
+          labelColor: AppPalette.gray500,
+          badgeBackgroundColor: AppPalette.black,
+          badgeTextColor: AppPalette.white,
         );
       case TrafficLightTheme.escuro:
-        return _TrafficLightPreviewTheme(
-          backgroundColor: const Color(0xFF131313),
-          primaryTextColor: const Color(0xFFF7F7F7),
-          labelColor: const Color(0xFFA6A6A6),
-          badgeBackgroundColor: const Color(0xFFF2F2F2),
-          badgeTextColor: const Color(0xFF111111),
+        return const _TrafficLightPreviewTheme(
+          backgroundColor: AppPalette.dark950,
+          primaryTextColor: AppPalette.gray50,
+          labelColor: AppPalette.darkTextSecondary,
+          badgeBackgroundColor: AppPalette.gray100,
+          badgeTextColor: AppPalette.dark950,
         );
       case TrafficLightTheme.verde:
         return _TrafficLightPreviewTheme(
-          backgroundColor: const Color(0xFFA7EFC0),
-          primaryTextColor: Colors.black,
-          labelColor: Colors.black,
-          badgeBackgroundColor: Colors.black,
-          badgeTextColor: Colors.white,
+          backgroundColor: Color.lerp(
+            AppPalette.greenDark,
+            AppPalette.white,
+            0.55,
+          )!,
+          primaryTextColor: AppPalette.black,
+          labelColor: AppPalette.black,
+          badgeBackgroundColor: AppPalette.black,
+          badgeTextColor: AppPalette.white,
         );
     }
   }
@@ -869,13 +911,15 @@ class _ThresholdsSection extends GetView<TrafficLightSettingsController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
       children: [
         _ThresholdEditorCard(
           title: 'Ganho por KM',
           subtitle: 'Valores por km rodado',
-          icon: Icons.alt_route_rounded,
-          accent: const Color(0xFF10B981),
+          icon: AppIcons.altRoute,
+          accent: colors.positive,
           badLabel: 'Ruim',
           goodLabel: 'Bom',
           badController: controller.gainPerKmBadController,
@@ -891,8 +935,8 @@ class _ThresholdsSection extends GetView<TrafficLightSettingsController> {
         _ThresholdEditorCard(
           title: 'Ganho por Hora',
           subtitle: 'Valores por hora trabalhada',
-          icon: Icons.schedule_rounded,
-          accent: Colors.deepPurpleAccent,
+          icon: AppIcons.schedule,
+          accent: colors.purple,
           badLabel: 'Ruim',
           goodLabel: 'Bom',
           badController: controller.gainPerHourBadController,
@@ -908,8 +952,8 @@ class _ThresholdsSection extends GetView<TrafficLightSettingsController> {
         _ThresholdEditorCard(
           title: 'Avaliação do Passageiro',
           subtitle: 'Nota mínima ideal',
-          icon: Icons.person_rounded,
-          accent: Colors.amber,
+          icon: AppIcons.person,
+          accent: colors.warning,
           badLabel: 'Ruim',
           goodLabel: 'Bom',
           badController: controller.passengerRatingBadController,
@@ -961,15 +1005,15 @@ class _ThresholdEditorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: EdgeInsets.all(Responsive.sp(context, 14)),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : colorScheme.surface,
-        borderRadius: BorderRadius.circular(Responsive.sp(context, 18)),
-        border: Border.all(color: accent.withValues(alpha: 0.18)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -980,12 +1024,10 @@ class _ThresholdEditorCard extends StatelessWidget {
                 width: Responsive.sp(context, 34),
                 height: Responsive.sp(context, 34),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(
-                    Responsive.sp(context, 12),
-                  ),
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: AppRadius.mdAll,
                 ),
-                child: Icon(
+                child: AppIcon(
                   icon,
                   color: accent,
                   size: Responsive.sp(context, 18),
@@ -998,18 +1040,16 @@ class _ThresholdEditorCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : colorScheme.onSurface,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: Responsive.sp(context, 16),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        color: isDark
-                            ? Colors.white38
-                            : colorScheme.onSurface.withValues(alpha: 0.54),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textTertiary,
                         fontSize: Responsive.sp(context, 11),
                       ),
                     ),
@@ -1025,7 +1065,7 @@ class _ThresholdEditorCard extends StatelessWidget {
                 child: _ThresholdValueBox(
                   label: badLabel,
                   controller: badController,
-                  borderColor: Colors.redAccent,
+                  borderColor: colors.negative,
                   onDecrement: onBadDecrement,
                   onIncrement: onBadIncrement,
                   onSubmitted: onBadSubmitted,
@@ -1036,7 +1076,7 @@ class _ThresholdEditorCard extends StatelessWidget {
                 child: _ThresholdValueBox(
                   label: goodLabel,
                   controller: goodController,
-                  borderColor: Colors.greenAccent,
+                  borderColor: colors.positive,
                   onDecrement: onGoodDecrement,
                   onIncrement: onGoodIncrement,
                   onSubmitted: onGoodSubmitted,
@@ -1069,18 +1109,16 @@ class _ThresholdValueBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: isDark
-                ? Colors.white70
-                : colorScheme.onSurface.withValues(alpha: 0.72),
+          style: textTheme.labelMedium?.copyWith(
+            color: colors.textSecondary,
             fontSize: Responsive.sp(context, 12),
             fontWeight: FontWeight.w700,
           ),
@@ -1092,16 +1130,14 @@ class _ThresholdValueBox extends StatelessWidget {
             vertical: Responsive.sp(context, 8),
           ),
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.black
-                : colorScheme.onSurface.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(Responsive.sp(context, 14)),
-            border: Border.all(color: borderColor.withValues(alpha: 0.45)),
+            color: colors.surface,
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(color: borderColor.withValues(alpha: 0.5)),
           ),
           child: Row(
             children: [
               _ThresholdIconButton(
-                icon: Icons.remove_rounded,
+                icon: AppIcons.remove,
                 color: borderColor,
                 onTap: onDecrement,
               ),
@@ -1115,8 +1151,8 @@ class _ThresholdValueBox extends StatelessWidget {
                     decimal: true,
                   ),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : colorScheme.onSurface,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.textPrimary,
                     fontSize: Responsive.sp(context, 15),
                     fontWeight: FontWeight.w800,
                   ),
@@ -1129,7 +1165,7 @@ class _ThresholdValueBox extends StatelessWidget {
               ),
               SizedBox(width: Responsive.sp(context, 8)),
               _ThresholdIconButton(
-                icon: Icons.add_rounded,
+                icon: AppIcons.add,
                 color: borderColor,
                 onTap: onIncrement,
               ),
@@ -1156,20 +1192,24 @@ class _ThresholdIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillAll,
       child: Padding(
         padding: EdgeInsets.all(Responsive.sp(context, 2)),
-        child: Icon(icon, color: color, size: Responsive.sp(context, 20)),
+        child: AppIcon(icon, color: color, size: Responsive.sp(context, 20)),
       ),
     );
   }
 }
 
 class _GridPainter extends CustomPainter {
+  const _GridPainter({required this.color});
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white24
+      ..color = color
       ..strokeWidth = 0.5;
 
     for (double i = 0; i < size.width; i += 20) {
@@ -1181,7 +1221,8 @@ class _GridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GridPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _PositionSelector extends GetView<TrafficLightSettingsController> {
@@ -1190,28 +1231,23 @@ class _PositionSelector extends GetView<TrafficLightSettingsController> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildItem(
-          context,
-          TrafficLightPosition.topo,
-          Icons.vertical_align_top_rounded,
-          'Topo',
-        ),
+        _buildItem(context, TrafficLightPosition.topo, AppIcons.alignTop, 'Topo'),
         _buildItem(
           context,
           TrafficLightPosition.esquerda,
-          Icons.align_horizontal_left_rounded,
+          AppIcons.alignLeft,
           'Esquerda',
         ),
         _buildItem(
           context,
           TrafficLightPosition.direita,
-          Icons.align_horizontal_right_rounded,
+          AppIcons.alignRight,
           'Direita',
         ),
         _buildItem(
           context,
           TrafficLightPosition.rodape,
-          Icons.vertical_align_bottom_rounded,
+          AppIcons.alignBottom,
           'Rodapé',
         ),
       ],
@@ -1224,7 +1260,8 @@ class _PositionSelector extends GetView<TrafficLightSettingsController> {
     IconData icon,
     String label,
   ) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final isSelected = controller.selectedPosition.value == pos;
@@ -1234,33 +1271,25 @@ class _PositionSelector extends GetView<TrafficLightSettingsController> {
           width: (Responsive.width(context) - 70) / 4,
           padding: EdgeInsets.symmetric(vertical: Responsive.vp(context, 1.5)),
           decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.primary.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
+            color: isSelected ? colors.primary : colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
-              color: isSelected
-                  ? AppColors.primary
-                  : colorScheme.outlineVariant,
-              width: 2,
+              color: isSelected ? colors.primary : colors.borderSubtle,
+              width: isSelected ? 2 : 1,
             ),
           ),
           child: Column(
             children: [
-              Icon(
+              AppIcon(
                 icon,
-                color: isSelected
-                    ? AppColors.primary
-                    : colorScheme.onSurfaceVariant,
+                color: isSelected ? colors.onPrimary : colors.textSecondary,
                 size: Responsive.sp(context, 24),
               ),
               SizedBox(height: Responsive.vp(context, 1)),
               Text(
                 label,
-                style: TextStyle(
-                  color: isSelected
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurfaceVariant,
+                style: textTheme.labelSmall?.copyWith(
+                  color: isSelected ? colors.onPrimary : colors.textSecondary,
                   fontSize: Responsive.sp(context, 11),
                   fontWeight: FontWeight.w600,
                 ),
@@ -1283,22 +1312,22 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
           context,
           TrafficLightTheme.claro,
           'Claro',
-          Colors.white,
-          Colors.black,
+          AppPalette.white,
+          AppPalette.black,
         ),
         _buildItem(
           context,
           TrafficLightTheme.escuro,
           'Escuro',
-          const Color(0xFF1A1A1A),
-          Colors.white,
+          AppPalette.dark950,
+          AppPalette.white,
         ),
         _buildItem(
           context,
           TrafficLightTheme.verde,
           'Verde',
-          const Color(0xFF034D35),
-          Colors.white,
+          Color.lerp(AppPalette.greenLight, AppPalette.black, 0.45)!,
+          AppPalette.white,
         ),
       ],
     );
@@ -1311,7 +1340,8 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
     Color bg,
     Color text,
   ) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final isSelected = controller.selectedTheme.value == theme;
@@ -1324,11 +1354,9 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
               height: Responsive.vp(context, 8),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
+                borderRadius: AppRadius.lgAll,
                 border: Border.all(
-                  color: isSelected
-                      ? AppColors.primary
-                      : colorScheme.outlineVariant,
+                  color: isSelected ? colors.borderStrong : colors.borderSubtle,
                   width: 2,
                 ),
               ),
@@ -1336,18 +1364,28 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(width: 2, height: 20, color: Colors.green),
+                  Container(width: 2, height: 20, color: colors.positive),
                   const SizedBox(width: 4),
                   Text(
                     '2.35',
-                    style: TextStyle(color: text, fontWeight: FontWeight.bold),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: text,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(width: 8),
-                  Container(width: 2, height: 20, color: Colors.orange),
+                  Container(
+                    width: 2,
+                    height: 20,
+                    color: AppPalette.amberBright,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     '52',
-                    style: TextStyle(color: text, fontWeight: FontWeight.bold),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: text,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -1355,12 +1393,10 @@ class _ThemeSelector extends GetView<TrafficLightSettingsController> {
             SizedBox(height: Responsive.vp(context, 1)),
             Text(
               label,
-              style: TextStyle(
-                color: isSelected
-                    ? AppColors.primary
-                    : colorScheme.onSurfaceVariant,
+              style: textTheme.labelMedium?.copyWith(
+                color: isSelected ? colors.textPrimary : colors.textSecondary,
                 fontSize: Responsive.sp(context, 12),
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -1381,10 +1417,10 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
       crossAxisSpacing: 12,
       childAspectRatio: 1.8,
       children: [
-        _buildIndicator(context, 'R\$/Km', Icons.speed_rounded, '1'),
-        _buildIndicator(context, 'R\$/Hora', Icons.timer_outlined, '2'),
-        _buildIndicator(context, 'Lucro/H', Icons.trending_up_rounded, '4'),
-        _buildIndicator(context, 'Nota', Icons.person_rounded, '3'),
+        _buildIndicator(context, 'R\$/Km', AppIcons.speed, '1'),
+        _buildIndicator(context, 'R\$/Hora', AppIcons.timer, '2'),
+        _buildIndicator(context, 'Lucro/H', AppIcons.trendingUp, '4'),
+        _buildIndicator(context, 'Nota', AppIcons.person, '3'),
       ],
     );
   }
@@ -1395,7 +1431,8 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
     IconData icon,
     String number,
   ) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final isActive = controller.indicators[name] ?? false;
@@ -1407,11 +1444,11 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
             vertical: Responsive.vp(context, 1),
           ),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
+            color: colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
-              color: isActive ? AppColors.primary : colorScheme.outlineVariant,
-              width: 2,
+              color: isActive ? colors.borderStrong : colors.borderSubtle,
+              width: isActive ? 2 : 1,
             ),
           ),
           child: Column(
@@ -1423,37 +1460,31 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
                   vertical: Responsive.sp(context, 2),
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(
-                    Responsive.sp(context, 8),
-                  ),
+                  color: isActive ? colors.primary : colors.surfaceMuted,
+                  borderRadius: AppRadius.smAll,
                 ),
                 child: Text(
                   number,
-                  style: TextStyle(
-                    color: AppColors.primary,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: isActive ? colors.onPrimary : colors.textSecondary,
                     fontSize: Responsive.sp(context, 9),
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               const Spacer(),
-              Icon(
+              AppIcon(
                 icon,
                 size: Responsive.sp(context, 20),
-                color: isActive
-                    ? AppColors.primary
-                    : colorScheme.onSurfaceVariant,
+                color: isActive ? colors.textPrimary : colors.textSecondary,
               ),
               SizedBox(height: Responsive.vp(context, 0.5)),
               Text(
                 name,
-                style: TextStyle(
-                  color: isActive
-                      ? AppColors.primary
-                      : colorScheme.onSurfaceVariant,
+                style: textTheme.labelSmall?.copyWith(
+                  color: isActive ? colors.textPrimary : colors.textSecondary,
                   fontSize: Responsive.sp(context, 11),
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const Spacer(),
@@ -1468,14 +1499,14 @@ class _IndicatorsGrid extends GetView<TrafficLightSettingsController> {
 class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       padding: EdgeInsets.all(Responsive.sp(context, 20)),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(Responsive.sp(context, 24)),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
@@ -1508,7 +1539,8 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
     double min,
     double max,
   ) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       children: [
@@ -1517,16 +1549,16 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
           children: [
             Row(
               children: [
-                Icon(
+                AppIcon(
                   _getIcon(label),
                   size: Responsive.sp(context, 18),
-                  color: AppColors.primary,
+                  color: colors.textPrimary,
                 ),
                 SizedBox(width: Responsive.sp(context, 8)),
                 Text(
                   label,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.textPrimary,
                     fontSize: Responsive.sp(context, 14),
                     fontWeight: FontWeight.w600,
                   ),
@@ -1539,8 +1571,8 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
                 vertical: Responsive.sp(context, 4),
               ),
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(Responsive.sp(context, 8)),
+                color: colors.surfaceMuted,
+                borderRadius: AppRadius.smAll,
               ),
               child: Obx(
                 () => Text(
@@ -1549,10 +1581,10 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
                       : (label == 'Duração do Card'
                             ? '${value.value.toInt()}s'
                             : '${value.value.toInt()}'),
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textPrimary,
                     fontSize: Responsive.sp(context, 12),
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -1564,9 +1596,9 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
             value: value.value,
             min: min,
             max: max,
-            activeColor: AppColors.primary,
-            inactiveColor: colorScheme.outlineVariant,
-            thumbColor: AppColors.primary,
+            activeColor: colors.primary,
+            inactiveColor: colors.borderSubtle,
+            thumbColor: colors.primary,
             onChanged: (v) => value.value = v,
           ),
         ),
@@ -1575,29 +1607,30 @@ class _VisualAdjustments extends GetView<TrafficLightSettingsController> {
   }
 
   IconData _getIcon(String label) {
-    if (label.contains('Fonte')) return Icons.text_fields_rounded;
-    if (label.contains('Opacidade')) return Icons.opacity_rounded;
-    return Icons.timer_outlined;
+    if (label.contains('Fonte')) return AppIcons.textFields;
+    if (label.contains('Opacidade')) return AppIcons.opacity;
+    return AppIcons.timer;
   }
 }
 
 class _ColorBlindToggle extends GetView<TrafficLightSettingsController> {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: EdgeInsets.all(Responsive.sp(context, 20)),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(Responsive.sp(context, 24)),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.accessibility_new_rounded,
-            color: AppColors.primary,
+          AppIcon(
+            AppIcons.accessibility,
+            color: colors.textPrimary,
             size: Responsive.sp(context, 24),
           ),
           SizedBox(width: Responsive.sp(context, 12)),
@@ -1607,16 +1640,16 @@ class _ColorBlindToggle extends GetView<TrafficLightSettingsController> {
               children: [
                 Text(
                   'Modo daltônico',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.textPrimary,
                     fontSize: Responsive.sp(context, 14),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   'Usar paleta adaptada no preview',
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     fontSize: Responsive.sp(context, 12),
                   ),
                 ),
@@ -1628,8 +1661,10 @@ class _ColorBlindToggle extends GetView<TrafficLightSettingsController> {
             () => Switch(
               value: controller.colorBlindMode.value,
               onChanged: (v) => controller.colorBlindMode.value = v,
-              activeThumbColor: AppColors.primary,
-              activeTrackColor: AppColors.primary.withValues(alpha: 0.45),
+              activeThumbColor: colors.onPrimary,
+              activeTrackColor: colors.primary,
+              inactiveThumbColor: colors.textSecondary,
+              inactiveTrackColor: colors.surfaceMuted,
             ),
           ),
         ],
@@ -1641,29 +1676,31 @@ class _ColorBlindToggle extends GetView<TrafficLightSettingsController> {
 class _SaveButton extends GetView<TrafficLightSettingsController> {
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return SizedBox(
       width: double.infinity,
       height: Responsive.vp(context, 7),
       child: ElevatedButton.icon(
         onPressed: controller.saveSettings,
-        icon: Icon(
-          Icons.save_rounded,
-          color: Colors.white,
+        icon: AppIcon(
+          AppIcons.save,
+          color: colors.onPrimary,
           size: Responsive.sp(context, 20),
         ),
         label: Text(
           'Salvar Configurações',
-          style: TextStyle(
-            color: Colors.white,
+          style: textTheme.titleMedium?.copyWith(
+            color: colors.onPrimary,
             fontSize: Responsive.sp(context, 16),
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
           ),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Responsive.sp(context, 16)),
-          ),
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
           elevation: 0,
         ),
       ),

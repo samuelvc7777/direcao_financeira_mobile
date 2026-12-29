@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/responsive.dart';
 import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -15,14 +18,15 @@ class AddRideView extends GetView<AddRideController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Adicionar corrida',
         subtitle: 'Cadastro manual no historico',
-        leadingIcon: Icons.add_road_rounded,
+        leadingIcon: AppIcons.addRoad,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -44,7 +48,7 @@ class AddRideView extends GetView<AddRideController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _SectionHeader(
-                          icon: Icons.apps_rounded,
+                          icon: AppIcons.apps,
                           title: 'Plataforma',
                           subtitle: 'Selecione onde a corrida aconteceu',
                         ),
@@ -82,7 +86,7 @@ class AddRideView extends GetView<AddRideController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _SectionHeader(
-                          icon: Icons.edit_note_rounded,
+                          icon: AppIcons.editNote,
                           title: 'Dados da corrida',
                           subtitle: 'Preencha as informacoes principais',
                         ),
@@ -91,7 +95,7 @@ class AddRideView extends GetView<AddRideController> {
                           controller: controller.passengerController,
                           label: 'Nome do passageiro',
                           hint: 'Opcional',
-                          icon: Icons.person_outline_rounded,
+                          icon: AppIcons.person,
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
                         ),
@@ -100,7 +104,7 @@ class AddRideView extends GetView<AddRideController> {
                           controller: controller.ratingController,
                           label: 'Nota do passageiro',
                           hint: 'Ex: 4,8',
-                          icon: Icons.star_outline_rounded,
+                          icon: AppIcons.star,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
@@ -111,7 +115,7 @@ class AddRideView extends GetView<AddRideController> {
                           controller: controller.amountController,
                           label: 'Valor da corrida',
                           hint: 'R\$ 0,00',
-                          icon: Icons.attach_money_rounded,
+                          icon: AppIcons.money,
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.next,
                           inputFormatters: [
@@ -124,8 +128,8 @@ class AddRideView extends GetView<AddRideController> {
                         const SizedBox(height: 18),
                         Text(
                           'Forma de pagamento',
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: colors.textPrimary,
                             fontSize: Responsive.sp(
                               context,
                               14,
@@ -161,7 +165,7 @@ class AddRideView extends GetView<AddRideController> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _SectionHeader(
-                          icon: Icons.route_rounded,
+                          icon: AppIcons.route,
                           title: 'Rota',
                           subtitle: 'Origem, paradas e destino',
                         ),
@@ -170,7 +174,7 @@ class AddRideView extends GetView<AddRideController> {
                           controller: controller.originController,
                           label: 'Endereco de origem',
                           hint: 'Digite o ponto de partida',
-                          icon: Icons.my_location_rounded,
+                          icon: AppIcons.myLocation,
                           searchSuggestions:
                               controller.searchAddressSuggestions,
                           textInputAction: TextInputAction.next,
@@ -193,7 +197,7 @@ class AddRideView extends GetView<AddRideController> {
                                             controller.stopControllers[i],
                                         label: 'Parada ${i + 1}',
                                         hint: 'Digite uma parada intermediaria',
-                                        icon: Icons.flag_outlined,
+                                        icon: AppIcons.flag,
                                         searchSuggestions:
                                             controller.searchAddressSuggestions,
                                         textInputAction: TextInputAction.next,
@@ -205,9 +209,9 @@ class AddRideView extends GetView<AddRideController> {
                                       child: IconButton(
                                         onPressed: () =>
                                             controller.removeStop(i),
-                                        icon: const Icon(
-                                          Icons.remove_circle_outline_rounded,
-                                          color: AppColors.rose,
+                                        icon: AppIcon(
+                                          AppIcons.removeCircle,
+                                          color: colors.negative,
                                         ),
                                         tooltip: 'Remover parada',
                                       ),
@@ -223,7 +227,7 @@ class AddRideView extends GetView<AddRideController> {
                           alignment: Alignment.centerRight,
                           child: TextButton.icon(
                             onPressed: controller.addStop,
-                            icon: const Icon(Icons.add_location_alt_outlined),
+                            icon: const AppIcon(AppIcons.addLocation),
                             label: const Text('Adicionar parada'),
                           ),
                         ),
@@ -232,7 +236,7 @@ class AddRideView extends GetView<AddRideController> {
                           controller: controller.destinationController,
                           label: 'Endereco de destino',
                           hint: 'Digite o ponto final',
-                          icon: Icons.location_on_outlined,
+                          icon: AppIcons.location,
                           searchSuggestions:
                               controller.searchAddressSuggestions,
                           textInputAction: TextInputAction.next,
@@ -251,27 +255,29 @@ class AddRideView extends GetView<AddRideController> {
                             ? null
                             : controller.saveRide,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: colorScheme.primary,
-                          foregroundColor: colorScheme.onPrimary,
-                          disabledBackgroundColor: colorScheme.primary
-                              .withValues(alpha: 0.5),
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          disabledBackgroundColor: colors.primary.withValues(
+                            alpha: 0.5,
+                          ),
                           elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: AppRadius.lgAll,
                           ),
                         ),
                         icon: controller.isSubmitting.value
-                            ? const AppLoadingIndicator(
+                            ? AppLoadingIndicator(
                                 size: AppLoadingSize.compact,
-                                accentColor: Colors.white,
-                                onDark: true,
+                                accentColor: colors.onPrimary,
+                                onDark: !colors.isDark,
                               )
-                            : const Icon(Icons.save_outlined),
+                            : const AppIcon(AppIcons.save),
                         label: Text(
                           controller.isSubmitting.value
                               ? 'SALVANDO...'
                               : 'SALVAR CORRIDA',
-                          style: const TextStyle(
+                          style: textTheme.labelLarge?.copyWith(
+                            color: colors.onPrimary,
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
@@ -297,21 +303,15 @@ class _EstimateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            colorScheme.primary.withValues(alpha: 0.18),
-            colorScheme.secondary.withValues(alpha: 0.10),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,13 +321,10 @@ class _EstimateCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: colorScheme.surface.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(14),
+                  color: colors.tealSoft,
+                  borderRadius: AppRadius.mdAll,
                 ),
-                child: const Icon(
-                  Icons.directions_car_rounded,
-                  color: AppColors.electricCyan,
-                ),
+                child: AppIcon(AppIcons.car, color: colors.teal),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -336,8 +333,8 @@ class _EstimateCard extends StatelessWidget {
                   children: [
                     Text(
                       'Estimativa da viagem',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: Responsive.sp(context, 16).clamp(15.0, 18.0),
                         fontWeight: FontWeight.w800,
                       ),
@@ -345,8 +342,8 @@ class _EstimateCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Calcule pela rota ou ajuste manualmente',
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: Responsive.sp(context, 12).clamp(11.0, 13.0),
                       ),
                     ),
@@ -365,12 +362,12 @@ class _EstimateCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: isEstimating ? null : controller.estimateRoute,
                   icon: isEstimating
-                      ? const AppLoadingIndicator(
+                      ? AppLoadingIndicator(
                           size: AppLoadingSize.compact,
-                          accentColor: AppColors.royalBlue,
+                          accentColor: colors.primary,
                           onDark: false,
                         )
-                      : const Icon(Icons.route_rounded),
+                      : const AppIcon(AppIcons.route),
                   label: Text(
                     isEstimating ? 'Calculando rota...' : 'Calcular km e tempo',
                   ),
@@ -381,8 +378,8 @@ class _EstimateCard extends StatelessWidget {
                     child: Text(
                       providerLabel,
                       textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -399,7 +396,7 @@ class _EstimateCard extends StatelessWidget {
                   controller: controller.distanceKmController,
                   label: 'Distancia (km)',
                   hint: 'Ex: 12,4',
-                  icon: Icons.straighten_rounded,
+                  icon: AppIcons.straighten,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -412,7 +409,7 @@ class _EstimateCard extends StatelessWidget {
                   controller: controller.durationMinutesController,
                   label: 'Duracao (min)',
                   hint: 'Ex: 32',
-                  icon: Icons.schedule_rounded,
+                  icon: AppIcons.schedule,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
                 ),
@@ -429,13 +426,13 @@ class _EstimateCard extends StatelessWidget {
                   return Column(
                     children: [
                       _EstimateLine(
-                        icon: Icons.straighten_rounded,
+                        icon: AppIcons.straighten,
                         label: 'Distancia',
                         value: controller.estimatedDistanceLabel,
                       ),
                       const SizedBox(height: 10),
                       _EstimateLine(
-                        icon: Icons.schedule_rounded,
+                        icon: AppIcons.schedule,
                         label: 'Tempo estimado',
                         value: controller.estimatedDurationLabel,
                       ),
@@ -464,25 +461,26 @@ class _EstimateLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
-        Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
+        AppIcon(icon, size: 18, color: colors.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              color: colorScheme.onSurfaceVariant,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: Responsive.sp(context, 13).clamp(12.0, 14.0),
             ),
           ),
         ),
         Text(
           value,
-          style: TextStyle(
-            color: colorScheme.onSurface,
+          style: textTheme.titleSmall?.copyWith(
+            color: colors.textPrimary,
             fontSize: Responsive.sp(context, 14).clamp(13.0, 16.0),
             fontWeight: FontWeight.w800,
           ),
@@ -515,7 +513,8 @@ class _RideInputField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return TextField(
       controller: controller,
@@ -523,28 +522,26 @@ class _RideInputField extends StatelessWidget {
       textInputAction: textInputAction,
       textCapitalization: textCapitalization,
       inputFormatters: inputFormatters,
-      style: TextStyle(color: colorScheme.onSurface),
+      style: textTheme.bodyMedium?.copyWith(color: colors.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
-        hintStyle: TextStyle(
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-        ),
-        prefixIcon: Icon(icon, color: colorScheme.onSurfaceVariant),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: colors.textTertiary),
+        prefixIcon: AppIcon(icon, color: colors.textSecondary),
         filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
+        fillColor: colors.surfaceMuted,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.outlineVariant),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderSubtle),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.outlineVariant),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderSubtle),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.4),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderStrong, width: 1.4),
         ),
       ),
     );
@@ -558,21 +555,14 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: child,
     );
@@ -592,17 +582,18 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: colorScheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14),
+            color: colors.surfaceMuted,
+            borderRadius: AppRadius.mdAll,
           ),
-          child: Icon(icon, color: colorScheme.primary),
+          child: AppIcon(icon, color: colors.primary),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -611,8 +602,8 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
+                style: textTheme.titleMedium?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: Responsive.sp(context, 17).clamp(16.0, 19.0),
                   fontWeight: FontWeight.w800,
                 ),
@@ -620,8 +611,8 @@ class _SectionHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: Responsive.sp(context, 12).clamp(11.0, 13.0),
                 ),
               ),
@@ -646,37 +637,39 @@ class _PlatformCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final accent = option.color(colors);
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppRadius.lgAll,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: AppMotion.fast,
         width: 92,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? option.color.withValues(alpha: 0.14)
-              : colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(18),
+              ? accent.withValues(alpha: 0.14)
+              : colors.surfaceMuted,
+          borderRadius: AppRadius.lgAll,
           border: Border.all(
-            color: isSelected ? option.color : colorScheme.outlineVariant,
+            color: isSelected ? accent : colors.borderSubtle,
             width: isSelected ? 1.6 : 1,
           ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(option.icon, color: option.color, size: 24),
+            AppIcon(option.icon, color: accent, size: 24),
             const SizedBox(height: 8),
             Text(
               option.label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colorScheme.onSurface,
+              style: textTheme.labelSmall?.copyWith(
+                color: colors.textPrimary,
                 fontSize: Responsive.sp(context, 11).clamp(10.0, 12.0),
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
               ),
@@ -701,33 +694,35 @@ class _SelectableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final accent = option.color(colors);
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillAll,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: AppMotion.fast,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? option.color.withValues(alpha: 0.14)
-              : colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
+              ? accent.withValues(alpha: 0.14)
+              : colors.surfaceMuted,
+          borderRadius: AppRadius.pillAll,
           border: Border.all(
-            color: isSelected ? option.color : colorScheme.outlineVariant,
+            color: isSelected ? accent : colors.borderSubtle,
             width: isSelected ? 1.5 : 1,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(option.icon, size: 18, color: option.color),
+            AppIcon(option.icon, size: 18, color: accent),
             const SizedBox(width: 8),
             Text(
               option.label,
-              style: TextStyle(
-                color: colorScheme.onSurface,
+              style: textTheme.labelLarge?.copyWith(
+                color: colors.textPrimary,
                 fontSize: Responsive.sp(context, 13).clamp(12.0, 14.0),
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -739,65 +734,76 @@ class _SelectableChip extends StatelessWidget {
   }
 }
 
+enum _ChoiceColorRole { primary, positive, warning, teal, purple, accentInfo }
+
 class _ChoiceOption {
   const _ChoiceOption({
     required this.label,
     required this.icon,
-    required this.color,
+    required this.colorRole,
   });
 
   final String label;
   final IconData icon;
-  final Color color;
+  final _ChoiceColorRole colorRole;
+
+  Color color(AppColorTokens colors) => switch (colorRole) {
+    _ChoiceColorRole.primary => colors.primary,
+    _ChoiceColorRole.positive => colors.positive,
+    _ChoiceColorRole.warning => colors.warning,
+    _ChoiceColorRole.teal => colors.teal,
+    _ChoiceColorRole.purple => colors.purple,
+    _ChoiceColorRole.accentInfo => colors.accentInfo,
+  };
 }
 
 const List<_ChoiceOption> _platformOptions = [
   _ChoiceOption(
     label: 'Uber',
-    icon: Icons.local_taxi_outlined,
-    color: AppColors.primary,
+    icon: AppIcons.taxi,
+    colorRole: _ChoiceColorRole.primary,
   ),
   _ChoiceOption(
     label: '99',
-    icon: Icons.directions_car_filled_outlined,
-    color: AppColors.amber,
+    icon: AppIcons.carFilled,
+    colorRole: _ChoiceColorRole.warning,
   ),
   _ChoiceOption(
     label: 'Indrive',
-    icon: Icons.alt_route_rounded,
-    color: AppColors.emerald,
+    icon: AppIcons.altRoute,
+    colorRole: _ChoiceColorRole.positive,
   ),
   _ChoiceOption(
     label: 'Particular',
-    icon: Icons.person_pin_circle_outlined,
-    color: AppColors.electricCyan,
+    icon: AppIcons.personPinCircle,
+    colorRole: _ChoiceColorRole.teal,
   ),
 ];
 
 const List<_ChoiceOption> _paymentMethodOptions = [
   _ChoiceOption(
     label: 'Dinheiro',
-    icon: Icons.payments_outlined,
-    color: AppColors.emerald,
+    icon: AppIcons.payments,
+    colorRole: _ChoiceColorRole.positive,
   ),
   _ChoiceOption(
     label: 'Credito',
-    icon: Icons.credit_card_rounded,
-    color: AppColors.electricCyan,
+    icon: AppIcons.creditCard,
+    colorRole: _ChoiceColorRole.teal,
   ),
   _ChoiceOption(
     label: 'Debito',
-    icon: Icons.credit_card_off_rounded,
-    color: AppColors.amber,
+    icon: AppIcons.creditCardOff,
+    colorRole: _ChoiceColorRole.warning,
   ),
   _ChoiceOption(
     label: 'Pix',
-    icon: Icons.qr_code_rounded,
-    color: AppColors.violet,
+    icon: AppIcons.qrCode,
+    colorRole: _ChoiceColorRole.purple,
   ),
   _ChoiceOption(
     label: 'Voucher',
-    icon: Icons.card_giftcard_rounded,
-    color: AppColors.sky,
+    icon: AppIcons.cardGiftcard,
+    colorRole: _ChoiceColorRole.accentInfo,
   ),
 ];

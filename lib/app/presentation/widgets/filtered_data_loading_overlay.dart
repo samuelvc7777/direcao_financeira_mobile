@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
 
 class FilteredDataLoadingLine extends StatefulWidget {
   const FilteredDataLoadingLine({
     super.key,
     this.width,
     this.height = 14,
-    this.borderRadius = 999,
+    this.borderRadius = AppRadius.xs,
     this.alignment = Alignment.centerLeft,
   });
 
@@ -30,11 +35,11 @@ class _FilteredDataLoadingLineState extends State<FilteredDataLoadingLine>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 920),
+      duration: AppMotion.pulse,
     )..repeat(reverse: true);
     _opacity = Tween<double>(
-      begin: 0.34,
-      end: 0.74,
+      begin: 0.45,
+      end: 0.9,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
@@ -46,7 +51,7 @@ class _FilteredDataLoadingLineState extends State<FilteredDataLoadingLine>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Align(
       alignment: widget.alignment,
@@ -56,8 +61,8 @@ class _FilteredDataLoadingLineState extends State<FilteredDataLoadingLine>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: colorScheme.onSurface.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(widget.borderRadius),
+            color: colors.surfaceMuted,
+            borderRadius: AppRadius.custom(widget.borderRadius),
           ),
         ),
       ),
@@ -69,7 +74,7 @@ class FilteredDataSkeletonCard extends StatelessWidget {
   const FilteredDataSkeletonCard({
     super.key,
     this.lineCount = 5,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = AppSpacing.cardInsets,
   });
 
   final int lineCount;
@@ -77,14 +82,14 @@ class FilteredDataSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,7 +99,7 @@ class FilteredDataSkeletonCard extends StatelessWidget {
               width: index.isEven ? 220 : 150,
               height: index == 0 ? 18 : 13,
             ),
-            if (index != lineCount - 1) const SizedBox(height: 14),
+            if (index != lineCount - 1) const SizedBox(height: AppSpacing.md),
           ],
         ],
       ),
@@ -108,7 +113,7 @@ class FilteredDataLoadingOverlay extends StatelessWidget {
     required this.isLoading,
     required this.child,
     this.label = 'Atualizando...',
-    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
+    this.borderRadius = AppRadius.mdAll,
   });
 
   final bool isLoading;
@@ -122,7 +127,7 @@ class FilteredDataLoadingOverlay extends StatelessWidget {
       return child;
     }
 
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -130,50 +135,34 @@ class FilteredDataLoadingOverlay extends StatelessWidget {
         children: [
           IgnorePointer(child: child),
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colorScheme.surface.withValues(alpha: 0.72),
-              ),
+            child: ColoredBox(
+              color: colors.background.withValues(alpha: 0.72),
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                    horizontal: AppSpacing.md + 2,
+                    vertical: AppSpacing.sm + 2,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: colorScheme.outlineVariant),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.shadow.withValues(alpha: 0.10),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    color: colors.surface,
+                    borderRadius: AppRadius.pillAll,
+                    border: Border.all(color: colors.borderSubtle),
+                    boxShadow: AppShadows.overlay(colors),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
+                      SizedBox.square(
+                        dimension: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            colorScheme.primary,
+                            colors.primary,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      const SizedBox(width: AppSpacing.sm + 2),
+                      Text(label, style: context.appTextTheme.labelMedium),
                     ],
                   ),
                 ),

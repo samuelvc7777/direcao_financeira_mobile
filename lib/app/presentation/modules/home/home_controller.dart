@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/dashboard/dashboard_refresh_notifier.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../core/network/realtime_client.dart';
 import '../../../domain/entities/bank_account_entity.dart';
@@ -517,12 +518,12 @@ class HomeController extends GetxController {
     }
 
     const palette = [
-      Color(0xFF3B82F6),
-      Color(0xFF10B981),
-      Color(0xFFF59E0B),
-      Color(0xFFEF4444),
-      Color(0xFF8B5CF6),
-      Color(0xFF06B6D4),
+      AppPalette.blueLight,
+      AppPalette.greenLight,
+      AppPalette.amberBright,
+      AppPalette.redLight,
+      AppPalette.purpleLight,
+      AppPalette.tealLight,
     ];
     return palette[transaction.categoryId.abs() % palette.length];
   }

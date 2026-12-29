@@ -2,12 +2,16 @@ import 'package:direcao_financeira_mobile/app/presentation/widgets/scale_button.
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../domain/entities/category_entity.dart';
+import '../../widgets/app_loading_indicator.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_filled_button.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../widgets/app_loading_indicator.dart';
 import 'categories_controller.dart';
 
 class CategoriesView extends GetView<CategoriesController> {
@@ -15,36 +19,37 @@ class CategoriesView extends GetView<CategoriesController> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: CustomAppBar(
         title: 'Categorias',
         subtitle: 'Entradas e saidas personalizadas',
-        leadingIcon: Icons.category_rounded,
+        leadingIcon: AppIcons.category,
         actions: [
           IconButton(
             onPressed: () => _showCategoryForm(context),
-            icon: Icon(Icons.add_rounded, color: context.theme.colorScheme.onSurface),
+            icon: AppIcon(AppIcons.add, color: colors.textPrimary),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCategoryForm(context),
-        backgroundColor: AppColors.royalBlue,
-        foregroundColor: context.theme.colorScheme.onSurface,
-        icon: const Icon(Icons.add_rounded),
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        elevation: 0,
+        icon: AppIcon(AppIcons.add, color: colors.onPrimary),
         label: const Text('Categoria'),
       ),
       body: Container(
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: context.theme.scaffoldBackgroundColor,
-        ),
+        color: colors.background,
         child: Obx(() {
           if (controller.isLoading.value) {
-            return const AppLoadingScreen(
+            return AppLoadingScreen(
               label: 'Carregando categorias...',
-              accentColor: AppColors.royalBlue,
+              accentColor: colors.primary,
             );
           }
 
@@ -61,16 +66,21 @@ class CategoriesView extends GetView<CategoriesController> {
           }
 
           return RefreshIndicator(
-            color: AppColors.royalBlue,
+            color: colors.primary,
             onRefresh: controller.loadCategories,
             child: ListView(
               physics: const ClampingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                120,
+              ),
               children: [
                 _SummaryCard(controller: controller),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
                 _CategorySection(
                   title: 'Entradas',
                   subtitle: 'Categorias de ganhos e recebimentos',
@@ -80,7 +90,7 @@ class CategoriesView extends GetView<CategoriesController> {
                   onTap: (category) =>
                       _showCategoryForm(context, category: category),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
                 _CategorySection(
                   title: 'Saidas',
                   subtitle: 'Categorias de custos e despesas',
@@ -102,7 +112,8 @@ class CategoriesView extends GetView<CategoriesController> {
     Get.bottomSheet(
       _CategoryFormSheet(category: category, controller: controller),
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: context.colors.transparent,
+      barrierColor: context.colors.scrim,
     );
   }
 }
@@ -144,19 +155,28 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: context.theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          color: colors.surface,
+          borderRadius: AppRadius.sheetTop,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.lg,
+              AppSpacing.xl,
+              28,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -167,38 +187,33 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                       width: 48,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(99),
+                        color: colors.borderSubtle,
+                        borderRadius: AppRadius.pillAll,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.xxl),
                   Text(
                     widget.category == null
                         ? 'Nova categoria'
                         : 'Editar categoria',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
+                    style: textTheme.headlineLarge?.copyWith(
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Configure os detalhes para organizar seus lancamentos.',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface.withValues(alpha: 0.54),
-                      fontSize: 15,
-                      height: 1.4,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.xxl),
                   CustomTextField(
                     controller: _nameController,
                     label: 'Nome da Categoria',
                     hint: 'Ex.: Supermercado, Salario...',
-                    icon: Icons.label_important_rounded,
+                    icon: AppIcons.labelImportant,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'Informe o nome da categoria.';
@@ -206,52 +221,56 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                   Text(
                     'Tipo de Movimentacao',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface,
-                      fontSize: 15,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
                   Row(
                     children: [
                       _TypeChip(
                         title: 'Entrada',
-                        icon: Icons.arrow_upward_rounded,
+                        icon: AppIcons.arrowUp,
                         isSelected: _selectedType == CategoryType.income,
-                        accentColor: AppColors.emerald,
+                        accentColor: colors.positive,
+                        softColor: colors.positiveSoft,
+                        onSoftColor: colors.onPositiveSoft,
                         onTap: () => setState(() {
                           _selectedType = CategoryType.income;
                         }),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       _TypeChip(
                         title: 'Saida',
-                        icon: Icons.arrow_downward_rounded,
+                        icon: AppIcons.arrowDown,
                         isSelected: _selectedType == CategoryType.expense,
-                        accentColor: AppColors.rose,
+                        accentColor: colors.negative,
+                        softColor: colors.negativeSoft,
+                        onSoftColor: colors.onNegativeSoft,
                         onTap: () => setState(() {
                           _selectedType = CategoryType.expense;
                         }),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                   Text(
                     'Identificacao Visual',
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface,
-                      fontSize: 15,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     'Cor',
-                    style: TextStyle(color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 13),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -260,7 +279,7 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                       scrollDirection: Axis.horizontal,
                       itemCount: widget.controller.colorOptions.length,
                       separatorBuilder: (context, index) =>
-                          const SizedBox(width: 12),
+                          const SizedBox(width: AppSpacing.md),
                       itemBuilder: (context, index) {
                         final colorHex = widget.controller.colorOptions[index];
                         final isSelected = _selectedColor == colorHex;
@@ -270,7 +289,8 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                           onTap: () =>
                               setState(() => _selectedColor = colorHex),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: AppMotion.normal,
+                            curve: AppMotion.standard,
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
@@ -278,24 +298,15 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: isSelected
-                                    ? context.theme.colorScheme.onSurface
-                                    : Colors.transparent,
+                                    ? colors.borderStrong
+                                    : colors.transparent,
                                 width: isSelected ? 3 : 0,
                               ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: color.withValues(alpha: 0.4),
-                                        blurRadius: 10,
-                                        spreadRadius: 2,
-                                      ),
-                                    ]
-                                  : [],
                             ),
                             child: isSelected
-                                ? Icon(
-                                    Icons.check_rounded,
-                                    color: context.theme.colorScheme.surface,
+                                ? AppIcon(
+                                    AppIcons.check,
+                                    color: colors.contrastOn(color),
                                   )
                                 : null,
                           ),
@@ -303,15 +314,17 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                   Text(
                     'Icone',
-                    style: TextStyle(color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7), fontSize: 13),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
                     children: widget.controller.iconOptions.map((iconCode) {
                       final isSelected = _selectedIcon == iconCode;
                       final accentColor = widget.controller.colorFromHex(
@@ -321,42 +334,56 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                       return GestureDetector(
                         onTap: () => setState(() => _selectedIcon = iconCode),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
+                          duration: AppMotion.normal,
+                          curve: AppMotion.standard,
                           width: 54,
                           height: 54,
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? accentColor.withValues(alpha: 0.15)
-                                : context.theme.colorScheme.onSurface.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(16),
+                                ? accentColor.withValues(alpha: 0.14)
+                                : colors.surfaceSubtle,
+                            borderRadius: AppRadius.lgAll,
                             border: Border.all(
                               color: isSelected
                                   ? accentColor
-                                  : context.theme.colorScheme.onSurface.withValues(alpha: 0.1),
+                                  : colors.borderSubtle,
                               width: isSelected ? 2 : 1,
                             ),
                           ),
-                          child: Icon(
+                          child: AppIcon(
                             widget.controller.iconForCode(iconCode),
-                            color: isSelected ? context.theme.colorScheme.onSurface : context.theme.colorScheme.onSurface.withValues(alpha: 0.54),
-                            size: 24,
+                            color: isSelected
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                            size: AppIconSize.lg,
                           ),
                         ),
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppSpacing.xxxl),
                   Obx(() {
                     final isLoading = widget.controller.isSubmitting.value;
 
                     if (widget.category == null) {
                       return CustomFilledButton(
                         text: 'SALVAR CATEGORIA',
-                        icon: Icons.add_rounded,
+                        icon: AppIcons.add,
                         isLoading: isLoading,
                         onPressed: _handleSave,
                       );
                     }
+
+                    final isActive = widget.category!.isActive;
+                    final statusColor = isActive
+                        ? colors.negative
+                        : colors.positive;
+                    final statusFill = isActive
+                        ? colors.negativeSoft
+                        : colors.positiveSoft;
+                    final statusInk = isActive
+                        ? colors.onNegativeSoft
+                        : colors.onPositiveSoft;
 
                     return Row(
                       children: [
@@ -371,38 +398,30 @@ class _CategoryFormSheetState extends State<_CategoryFormSheet> {
                             child: Container(
                               height: 58,
                               decoration: BoxDecoration(
-                                color: (widget.category!.isActive
-                                        ? AppColors.rose
-                                        : AppColors.emerald)
-                                    .withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(16),
+                                color: statusFill,
+                                borderRadius: AppRadius.lgAll,
                                 border: Border.all(
-                                  color: (widget.category!.isActive
-                                          ? AppColors.rose
-                                          : AppColors.emerald)
-                                      .withValues(alpha: 0.25),
+                                  color: statusColor.withValues(alpha: 0.25),
                                 ),
                               ),
                               child: Center(
-                                child: Icon(
-                                  widget.category!.isActive
-                                      ? Icons.visibility_off_rounded
-                                      : Icons.visibility_rounded,
-                                  color: widget.category!.isActive
-                                      ? AppColors.rose
-                                      : AppColors.emerald,
+                                child: AppIcon(
+                                  isActive
+                                      ? AppIcons.visibilityOff
+                                      : AppIcons.visibility,
+                                  color: statusInk,
                                   size: 26,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(
                           flex: 3,
                           child: CustomFilledButton(
                             text: 'ATUALIZAR',
-                            icon: Icons.check_rounded,
+                            icon: AppIcons.check,
                             isLoading: isLoading,
                             onPressed: _handleSave,
                           ),
@@ -449,6 +468,8 @@ class _TypeChip extends StatelessWidget {
     required this.icon,
     required this.isSelected,
     required this.accentColor,
+    required this.softColor,
+    required this.onSoftColor,
     required this.onTap,
   });
 
@@ -456,39 +477,38 @@ class _TypeChip extends StatelessWidget {
   final IconData icon;
   final bool isSelected;
   final Color accentColor;
+  final Color softColor;
+  final Color onSoftColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: isSelected
-                ? accentColor.withValues(alpha: 0.18)
-                : context.theme.colorScheme.onSurface.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(16),
+            color: isSelected ? softColor : colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
-              color: isSelected
-                  ? accentColor
-                  : context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
+              color: isSelected ? accentColor : colors.borderSubtle,
             ),
           ),
           child: Column(
             children: [
-              Icon(
+              AppIcon(
                 icon,
-                color: isSelected
-                    ? context.theme.colorScheme.onSurface
-                    : context.theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                color: isSelected ? onSoftColor : colors.textSecondary,
               ),
               const SizedBox(height: 6),
               Text(
                 title,
-                style: TextStyle(
-                  color: context.theme.colorScheme.onSurface.withValues(alpha: isSelected ? 1 : 0.72),
+                style: textTheme.titleSmall?.copyWith(
+                  color: isSelected ? onSoftColor : colors.textSecondary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -507,33 +527,29 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.royalBlue.withValues(alpha: 0.22),
-            context.theme.colorScheme.surface.withValues(alpha: 0.96),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(18),
+              color: colors.warningSoft,
+              borderRadius: AppRadius.lgAll,
             ),
-            child: const Icon(
-              Icons.category_rounded,
-              color: AppColors.amber,
-              size: 28,
+            child: AppIcon(
+              AppIcons.category,
+              color: colors.onWarningSoft,
+              size: AppIconSize.xl,
             ),
           ),
           const SizedBox(width: 14),
@@ -543,17 +559,15 @@ class _SummaryCard extends StatelessWidget {
               children: [
                 Text(
                   'Categorias ativas',
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                  style: textTheme.titleLarge?.copyWith(
+                    color: colors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   '${controller.incomeCategories.length} entradas • ${controller.expenseCategories.length} saidas',
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -585,14 +599,16 @@ class _CategorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title.toUpperCase(),
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            fontSize: 12,
+          style: textTheme.labelMedium?.copyWith(
+            color: colors.textSecondary,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.5,
           ),
@@ -600,25 +616,24 @@ class _CategorySection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           subtitle,
-          style: TextStyle(
-            color: context.theme.colorScheme.onSurface.withValues(alpha: 0.66),
-            height: 1.4,
+          style: textTheme.bodyMedium?.copyWith(
+            color: colors.textSecondary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.md),
         Container(
           decoration: BoxDecoration(
-            color: context.theme.colorScheme.surface.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08)),
+            color: colors.surface,
+            borderRadius: AppRadius.lgAll,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: categories.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(18),
                   child: Text(
                     emptyMessage,
-                    style: TextStyle(
-                      color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
                 )
@@ -654,19 +669,21 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final accentColor = controller.colorFromHex(category.color);
     final isActive = category.isActive;
 
     return InkWell(
       borderRadius: BorderRadius.vertical(
-        top: const Radius.circular(0),
-        bottom: isLast ? const Radius.circular(24) : Radius.zero,
+        top: Radius.zero,
+        bottom: isLast ? const Radius.circular(AppRadius.lg) : Radius.zero,
       ),
       onTap: onTap,
       child: Opacity(
         opacity: isActive ? 1.0 : 0.4,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             children: [
               Row(
@@ -675,19 +692,13 @@ class _CategoryTile extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          accentColor.withValues(alpha: 0.95),
-                          accentColor.withValues(alpha: 0.7),
-                        ],
-                      ),
+                      color: accentColor,
+                      borderRadius: AppRadius.lgAll,
                     ),
-                    child: Icon(
+                    child: AppIcon(
                       controller.iconForCode(category.icon),
-                      color: context.theme.colorScheme.onSurface,
+                      color: colors.contrastOn(accentColor),
+                      size: AppIconSize.lg,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -700,37 +711,37 @@ class _CategoryTile extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 category.name,
-                                style: TextStyle(
-                                  color: context.theme.colorScheme.onSurface,
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: colors.textPrimary,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                             if (!isActive) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.sm),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
-                                  vertical: 2,
+                                  vertical: AppSpacing.xxs,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: context.theme.colorScheme.onSurface.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: colors.surfaceMuted,
+                                  borderRadius: AppRadius.xsAll,
                                 ),
                                 child: Text(
                                   'INATIVA',
-                                  style: TextStyle(
-                                    color: context.theme.colorScheme.onSurface.withValues(alpha: 0.54),
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w900,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colors.textSecondary,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                             ],
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.xs),
                         Row(
                           children: [
                             Container(
@@ -741,11 +752,11 @@ class _CategoryTile extends StatelessWidget {
                                 shape: BoxShape.circle,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpacing.sm),
                             Text(
                               category.type.label,
-                              style: TextStyle(
-                                color: context.theme.colorScheme.onSurface.withValues(alpha: 0.64),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.textSecondary,
                                 fontSize: 13,
                               ),
                             ),
@@ -754,15 +765,15 @@ class _CategoryTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(
-                    isActive ? Icons.edit_rounded : Icons.visibility_off_rounded,
-                    color: context.theme.colorScheme.onSurface.withValues(alpha: 0.52),
+                  AppIcon(
+                    isActive ? AppIcons.edit : AppIcons.visibilityOff,
+                    color: colors.textSecondary,
                   ),
                 ],
               ),
               if (!isLast) ...[
-                const SizedBox(height: 16),
-                Divider(color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08), height: 1),
+                const SizedBox(height: AppSpacing.lg),
+                Divider(color: colors.borderSubtle, height: 1),
               ],
             ],
           ),
@@ -780,33 +791,29 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: AppColors.amber,
-              size: 44,
-            ),
+            AppIcon(AppIcons.error, color: colors.warning, size: 44),
             const SizedBox(height: 14),
             Text(
               'Nao foi possivel carregar as categorias.',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+              style: textTheme.headlineMedium?.copyWith(
+                color: colors.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               message,
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                height: 1.4,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -832,9 +839,12 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -842,35 +852,32 @@ class _EmptyState extends StatelessWidget {
               width: 82,
               height: 82,
               decoration: BoxDecoration(
-                color: AppColors.aqua.withValues(alpha: 0.12),
+                color: colors.tealSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.category_rounded,
-                color: AppColors.aqua,
-                size: 36,
+              child: AppIcon(
+                AppIcons.category,
+                color: colors.onTealSoft,
+                size: AppIconSize.xxl,
               ),
             ),
             const SizedBox(height: 18),
             Text(
               'Nenhuma categoria ativa ainda.',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
+              style: textTheme.headlineMedium?.copyWith(
+                color: colors.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
             Text(
               'Crie categorias de entrada e saida para organizar melhor suas financas.',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(alpha: 0.72),
-                height: 1.45,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.xl),
             SizedBox(
               width: 240,
               child: CustomFilledButton(

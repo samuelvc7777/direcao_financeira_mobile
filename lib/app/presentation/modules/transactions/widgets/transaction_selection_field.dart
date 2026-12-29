@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/category_entity.dart';
 import 'transaction_form_fields.dart';
 import 'transaction_form_theme.dart';
@@ -38,27 +42,30 @@ class TransactionSelectionField<T> extends StatelessWidget {
 
   Future<T?> _pick(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final tokens = context.colors;
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      barrierColor: colors.formBackdrop,
-      backgroundColor: colors.formSheetSurface,
+      barrierColor: tokens.scrim,
+      backgroundColor: tokens.surface,
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .75,
         maxWidth: 448,
       ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       builder: (context) => Theme(
         data: theme,
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.zero,
+              AppSpacing.lg,
+              AppSpacing.xl,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,28 +75,34 @@ class TransactionSelectionField<T> extends StatelessWidget {
                     Expanded(
                       child: Text(
                         'Selecionar ${label.toLowerCase()}',
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 18,
+                        style: context.appTextTheme.headlineSmall?.copyWith(
+                          color: tokens.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     IconButton(
                       tooltip: 'Fechar',
-                      color: colors.onSurfaceVariant,
+                      color: tokens.textSecondary,
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close, size: 20),
+                      icon: const AppIcon(
+                        AppIcons.close,
+                        size: AppIconSize.md,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 if (items.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
                     child: Text(
                       'Nenhuma opção disponível.',
-                      style: TextStyle(color: colors.onSurfaceVariant),
+                      style: context.appTextTheme.bodyMedium?.copyWith(
+                        color: tokens.textSecondary,
+                      ),
                     ),
                   )
                 else
@@ -97,13 +110,14 @@ class TransactionSelectionField<T> extends StatelessWidget {
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: grid ? (items.length + 1) ~/ 2 : items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.sm),
                       itemBuilder: (context, index) {
                         if (!grid) return _option(context, items[index]);
                         final first = index * 2;
                         return IntrinsicHeight(
                           child: Row(
-                            spacing: 8,
+                            spacing: AppSpacing.sm,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(child: _option(context, items[first])),
@@ -127,19 +141,20 @@ class TransactionSelectionField<T> extends StatelessWidget {
   }
 
   Widget _option(BuildContext context, T item) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     final selected = item == value;
     return _row(
-      colors,
+      context,
+      tokens,
       item,
       fill: selected
           ? Color.alphaBlend(
               accent.withValues(alpha: .12),
-              colors.formFieldSurface,
+              tokens.surfaceSubtle,
             )
-          : colors.formFieldSurface,
-      border: selected ? accent : colors.outlineVariant,
-      trailing: selected && !grid ? Icons.check_circle_outline : null,
+          : tokens.surfaceSubtle,
+      border: selected ? accent : tokens.borderSubtle,
+      trailing: selected && !grid ? AppIcons.checkCircle : null,
       onTap: () => Navigator.pop(context, item),
       selected: selected,
       compact: grid,
@@ -147,7 +162,8 @@ class TransactionSelectionField<T> extends StatelessWidget {
   }
 
   Widget _row(
-    ColorScheme colors,
+    BuildContext context,
+    AppColorTokens tokens,
     T? item, {
     required Color fill,
     required Color border,
@@ -158,10 +174,10 @@ class TransactionSelectionField<T> extends StatelessWidget {
   }) {
     final subtitle = item == null ? null : itemSubtitle?.call(item);
     final rich = badgeColor != null;
-    final iconWidget = Icon(
+    final iconWidget = AppIcon(
       item == null ? icon : itemIcon?.call(item) ?? icon,
       color: accent,
-      size: 20,
+      size: AppIconSize.md,
     );
     return Semantics(
       selected: selected,
@@ -169,7 +185,7 @@ class TransactionSelectionField<T> extends StatelessWidget {
       child: Material(
         color: fill,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(rich ? 20 : 12),
+          borderRadius: rich ? AppRadius.lgAll : AppRadius.mdAll,
           side: BorderSide(color: border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -178,11 +194,11 @@ class TransactionSelectionField<T> extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             padding: EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: rich ? 12 : 9,
+              horizontal: AppSpacing.md,
+              vertical: rich ? AppSpacing.md : 9,
             ),
             child: Row(
-              spacing: compact ? 8 : 12,
+              spacing: compact ? AppSpacing.sm : AppSpacing.md,
               children: [
                 if (rich)
                   CircleAvatar(
@@ -201,10 +217,10 @@ class TransactionSelectionField<T> extends StatelessWidget {
                         item == null ? hint : itemLabel(item),
                         maxLines: compact ? null : 1,
                         overflow: compact ? null : TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: context.appTextTheme.bodyMedium?.copyWith(
                           color: item == null
-                              ? colors.outline
-                              : colors.onSurface,
+                              ? tokens.textTertiary
+                              : tokens.textPrimary,
                           fontSize: rich && !compact ? 16 : 14,
                           fontWeight: rich ? FontWeight.w600 : FontWeight.w400,
                         ),
@@ -213,7 +229,7 @@ class TransactionSelectionField<T> extends StatelessWidget {
                         Text(
                           subtitle,
                           style: transactionFormCaption.copyWith(
-                            color: colors.onSurfaceVariant,
+                            color: tokens.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -222,10 +238,10 @@ class TransactionSelectionField<T> extends StatelessWidget {
                   ),
                 ),
                 if (trailing != null)
-                  Icon(
+                  AppIcon(
                     trailing,
-                    size: 20,
-                    color: selected ? accent : colors.onSurfaceVariant,
+                    size: AppIconSize.md,
+                    color: selected ? accent : tokens.textSecondary,
                   ),
               ],
             ),
@@ -237,7 +253,7 @@ class TransactionSelectionField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = context.colors;
     return TransactionFieldLabel(
       label: label,
       child: FormField<T>(
@@ -245,16 +261,17 @@ class TransactionSelectionField<T> extends StatelessWidget {
         validator: (selection) => selection == null ? error : null,
         builder: (field) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
+          spacing: AppSpacing.xs,
           children: [
             _row(
-              colors,
+              context,
+              tokens,
               value,
-              fill: colors.formFieldSurface,
-              border: field.hasError ? colors.error : colors.outlineVariant,
+              fill: tokens.surfaceSubtle,
+              border: field.hasError ? tokens.negative : tokens.borderSubtle,
               trailing: badgeColor == null
-                  ? Icons.chevron_right
-                  : Icons.unfold_more,
+                  ? AppIcons.chevronRight
+                  : AppIcons.unfoldMore,
               onTap: () async {
                 FocusScope.of(context).unfocus();
                 final choice = await _pick(context);
@@ -267,7 +284,7 @@ class TransactionSelectionField<T> extends StatelessWidget {
             if (field.errorText != null)
               Text(
                 field.errorText!,
-                style: transactionFormCaption.copyWith(color: colors.error),
+                style: transactionFormCaption.copyWith(color: tokens.negative),
               ),
           ],
         ),
@@ -278,17 +295,17 @@ class TransactionSelectionField<T> extends StatelessWidget {
 
 IconData transactionCategoryIcon(CategoryEntity category) =>
     switch (category.icon) {
-      'car' || 'directions_car' => Icons.directions_car_outlined,
-      'local_gas_station' || 'fuel' => Icons.local_gas_station_outlined,
-      'build' || 'maintenance' => Icons.build_outlined,
-      'food' || 'restaurant' => Icons.restaurant,
-      'health' => Icons.health_and_safety_outlined,
-      'home' => Icons.home_outlined,
-      'education' => Icons.school_outlined,
-      'transporte' => Icons.directions_bus_outlined,
-      'salary' || 'work' => Icons.work_outline,
-      'income' => Icons.arrow_downward,
-      'expense' => Icons.arrow_upward,
-      'shopping' => Icons.shopping_bag_outlined,
-      _ => Icons.category_outlined,
+      'car' || 'directions_car' => AppIcons.car,
+      'local_gas_station' || 'fuel' => AppIcons.fuel,
+      'build' || 'maintenance' => AppIcons.build,
+      'food' || 'restaurant' => AppIcons.restaurant,
+      'health' => AppIcons.healthAndSafety,
+      'home' => AppIcons.home,
+      'education' => AppIcons.school,
+      'transporte' => AppIcons.bus,
+      'salary' || 'work' => AppIcons.work,
+      'income' => AppIcons.arrowDown,
+      'expense' => AppIcons.arrowUp,
+      'shopping' => AppIcons.shoppingBag,
+      _ => AppIcons.category,
     };

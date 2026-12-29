@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../transactions_controller.dart';
 import 'transactions_design.dart';
 
@@ -22,18 +23,12 @@ class TransactionsFilterTabs extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: design.dark
-            ? Colors.black.withValues(alpha: 0.58)
-            : design.neutral.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: design.dark
-              ? Colors.white.withValues(alpha: 0.08)
-              : design.outline.withValues(alpha: 0.42),
-        ),
+        color: design.neutral,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: design.outline),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpacing.xs),
         child: Row(
           children: [
             for (final filter in TransactionsFilter.values)
@@ -46,37 +41,48 @@ class TransactionsFilterTabs extends StatelessWidget {
 
   Widget _buildTab(TransactionsDesign design, TransactionsFilter filter) {
     final selected = filter == selectedFilter;
-    final accent = switch (filter) {
-      TransactionsFilter.all => AppColors.royalBlue,
-      TransactionsFilter.income => AppColors.emerald,
-      TransactionsFilter.expense => AppColors.rose,
+    final tokens = design.tokens;
+    final (selectedFill, selectedBorder, selectedInk) = switch (filter) {
+      TransactionsFilter.all => (
+        tokens.surface,
+        tokens.borderSubtle,
+        tokens.textPrimary,
+      ),
+      TransactionsFilter.income => (
+        tokens.positiveSoft,
+        tokens.positive.withValues(alpha: 0.3),
+        tokens.onPositiveSoft,
+      ),
+      TransactionsFilter.expense => (
+        tokens.negativeSoft,
+        tokens.negative.withValues(alpha: 0.3),
+        tokens.onNegativeSoft,
+      ),
     };
-    final radius = BorderRadius.circular(8);
 
     return Semantics(
       selected: selected,
       child: Material(
-        color: selected
-            ? accent.withValues(alpha: design.dark ? 0.18 : 0.12)
-            : Colors.transparent,
+        color: selected ? selectedFill : tokens.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: radius,
+          borderRadius: AppRadius.smAll,
           side: selected
-              ? BorderSide(
-                  color: accent.withValues(alpha: design.dark ? 0.36 : 0.28),
-                )
+              ? BorderSide(color: selectedBorder)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: isLoading ? null : () => onFilterChanged(filter),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.md,
+            ),
             child: Text(
               filter.label,
               textAlign: TextAlign.center,
               style: design.label.copyWith(
-                color: selected ? accent : design.muted,
+                color: selected ? selectedInk : design.muted,
               ),
             ),
           ),

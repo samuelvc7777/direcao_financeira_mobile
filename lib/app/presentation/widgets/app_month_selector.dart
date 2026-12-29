@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 
 class AppMonthSelector extends StatelessWidget {
   const AppMonthSelector({
@@ -15,25 +19,29 @@ class AppMonthSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
-        color: context.theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.08),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
           IconButton(
-            icon: Icon(
-              Icons.chevron_left,
-              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            icon: AppIcon(
+              AppIcons.chevronLeft,
+              color: colors.textPrimary,
+              size: AppIconSize.md,
             ),
             onPressed: onPrevious,
-            splashRadius: 20,
           ),
           Expanded(
             child: FittedBox(
@@ -41,22 +49,17 @@ class AppMonthSelector extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: context.theme.colorScheme.onSurface,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.0,
-                ),
+                style: textTheme.labelLarge,
               ),
             ),
           ),
           IconButton(
-            icon: Icon(
-              Icons.chevron_right,
-              color: context.theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            icon: AppIcon(
+              AppIcons.chevronRight,
+              color: colors.textPrimary,
+              size: AppIconSize.md,
             ),
             onPressed: onNext,
-            splashRadius: 20,
           ),
         ],
       ),

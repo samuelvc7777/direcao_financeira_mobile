@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../referrals_controller.dart';
 
 class ReferralSummarySection extends StatelessWidget {
@@ -18,7 +20,8 @@ class ReferralSummarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Obx(() {
       final summary = controller.summary.value;
@@ -31,19 +34,17 @@ class ReferralSummarySection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: colorScheme.onSurface.withValues(alpha: 0.08),
-              ),
+              color: colors.surface,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Seu codigo',
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.64),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -53,35 +54,33 @@ class ReferralSummarySection extends StatelessWidget {
                     Expanded(
                       child: Text(
                         code.isEmpty ? 'Carregando...' : code,
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 28,
+                        style: textTheme.headlineMedium?.copyWith(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
                     IconButton.filled(
                       onPressed: code.isEmpty ? null : onCopyCode,
-                      icon: const Icon(Icons.copy_rounded),
+                      icon: const AppIcon(AppIcons.copy),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
                   onPressed: canRequestWithdrawal ? onRequestWithdrawal : null,
-                  icon: const Icon(Icons.pix_rounded),
+                  icon: const AppIcon(AppIcons.pix),
                   label: const Text('Solicitar saque'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.emerald,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.positive,
+                    foregroundColor: colors.onPositive,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Saque minimo: ${controller.minimumWithdrawalLabel}',
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.62),
-                    fontSize: 12,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -95,7 +94,7 @@ class ReferralSummarySection extends StatelessWidget {
                 child: _BalanceTile(
                   label: 'Pendente',
                   value: controller.formatMoney(summary?.pendingCents ?? 0),
-                  color: AppColors.amber,
+                  color: colors.warning,
                 ),
               ),
               const SizedBox(width: 10),
@@ -103,7 +102,7 @@ class ReferralSummarySection extends StatelessWidget {
                 child: _BalanceTile(
                   label: 'Aprovado',
                   value: controller.formatMoney(summary?.approvedCents ?? 0),
-                  color: AppColors.emerald,
+                  color: colors.positive,
                 ),
               ),
             ],
@@ -115,7 +114,7 @@ class ReferralSummarySection extends StatelessWidget {
                 child: _BalanceTile(
                   label: 'Pago',
                   value: controller.formatMoney(summary?.paidCents ?? 0),
-                  color: AppColors.royalBlue,
+                  color: colors.accentInfo,
                 ),
               ),
               const SizedBox(width: 10),
@@ -123,7 +122,7 @@ class ReferralSummarySection extends StatelessWidget {
                 child: _BalanceTile(
                   label: 'Indicados',
                   value: '${summary?.totalReferrals ?? 0}',
-                  color: AppColors.violet,
+                  color: colors.purple,
                 ),
               ),
             ],
@@ -147,15 +146,16 @@ class _BalanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       constraints: const BoxConstraints(minHeight: 86),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,9 +163,8 @@ class _BalanceTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.62),
-              fontSize: 12,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -175,9 +174,8 @@ class _BalanceTile extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: TextStyle(
+              style: textTheme.titleLarge?.copyWith(
                 color: color,
-                fontSize: 22,
                 fontWeight: FontWeight.w900,
               ),
             ),

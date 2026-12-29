@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 
 Future<void> showJourneyPeriodFilterSheet({
@@ -16,7 +17,7 @@ Future<void> showJourneyPeriodFilterSheet({
   final choice = await showModalBottomSheet<_JourneyPeriodChoice>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: context.colors.transparent,
     builder: (context) => _JourneyPeriodFilterSheet(
       selectedFilter: selectedFilter,
       periodLabel: periodLabel,
@@ -50,7 +51,7 @@ Future<DateTimeRange?> showJourneyCustomRangeSheet({
   final shouldOpenCalendar = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: context.colors.transparent,
     builder: (context) => _JourneyCustomRangeSheet(periodLabel: periodLabel),
   );
 
@@ -62,7 +63,6 @@ Future<DateTimeRange?> showJourneyCustomRangeSheet({
     return null;
   }
 
-  final colorScheme = Theme.of(context).colorScheme;
   final initialRange = initialStart != null && initialEnd != null
       ? DateTimeRange(start: initialStart, end: initialEnd)
       : null;
@@ -74,54 +74,47 @@ Future<DateTimeRange?> showJourneyCustomRangeSheet({
     initialDateRange: initialRange,
     builder: (context, child) {
       final theme = Theme.of(context);
+      final colors = context.colors;
       return Theme(
         data: theme.copyWith(
           colorScheme: theme.colorScheme.copyWith(
-            primary: AppColors.royalBlue,
-            onPrimary: Colors.white,
-            surface: colorScheme.surface,
-            onSurface: colorScheme.onSurface,
+            primary: colors.primary,
+            onPrimary: colors.onPrimary,
+            surface: colors.surface,
+            onSurface: colors.textPrimary,
           ),
           dialogTheme: DialogThemeData(
-            backgroundColor: colorScheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-            ),
+            backgroundColor: colors.surface,
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
           ),
           datePickerTheme: DatePickerThemeData(
-            backgroundColor: colorScheme.surface,
-            surfaceTintColor: Colors.transparent,
-            headerBackgroundColor: AppColors.royalBlue,
-            headerForegroundColor: Colors.white,
-            rangeSelectionBackgroundColor: AppColors.royalBlue.withValues(
-              alpha: 0.18,
-            ),
-            rangePickerBackgroundColor: colorScheme.surface,
+            backgroundColor: colors.surface,
+            surfaceTintColor: colors.transparent,
+            headerBackgroundColor: colors.primary,
+            headerForegroundColor: colors.onPrimary,
+            rangeSelectionBackgroundColor: colors.surfaceSelected,
+            rangePickerBackgroundColor: colors.surface,
             dayForegroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.selected)) {
-                return Colors.white;
+                return colors.onPrimary;
               }
-              return colorScheme.onSurface;
+              return colors.textPrimary;
             }),
             dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.selected)) {
-                return AppColors.royalBlue;
+                return colors.primary;
               }
               return null;
             }),
-            todayForegroundColor: WidgetStateProperty.all(AppColors.royalBlue),
-            todayBorder: BorderSide(
-              color: AppColors.royalBlue.withValues(alpha: 0.5),
-            ),
+            todayForegroundColor: WidgetStateProperty.all(colors.primary),
+            todayBorder: BorderSide(color: colors.borderStrong),
             cancelButtonStyle: TextButton.styleFrom(
-              foregroundColor: colorScheme.onSurface.withValues(alpha: 0.72),
+              foregroundColor: colors.textSecondary,
             ),
             confirmButtonStyle: TextButton.styleFrom(
-              foregroundColor: AppColors.royalBlue,
+              foregroundColor: colors.primary,
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
           ),
         ),
         child: child!,
@@ -143,8 +136,8 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return SafeArea(
       child: Align(
@@ -158,13 +151,9 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
             18 + MediaQuery.of(context).padding.bottom,
           ),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : colorScheme.outlineVariant,
-            ),
+            color: colors.surface,
+            borderRadius: AppRadius.sheetTop,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -175,8 +164,8 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurface.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
+                    color: colors.borderSubtle,
+                    borderRadius: AppRadius.pillAll,
                   ),
                 ),
               ),
@@ -188,15 +177,10 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
                       Responsive.sp(context, 10).clamp(8.0, 12.0),
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.royalBlue.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(
-                        Responsive.sp(context, 16).clamp(12.0, 18.0),
-                      ),
+                      color: colors.surfaceMuted,
+                      borderRadius: AppRadius.lgAll,
                     ),
-                    child: const Icon(
-                      Icons.tune_rounded,
-                      color: AppColors.royalBlue,
-                    ),
+                    child: AppIcon(AppIcons.tune, color: colors.primary),
                   ),
                   SizedBox(
                     width: Responsive.hp(context, 3.0).clamp(10.0, 14.0),
@@ -207,8 +191,8 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
                       children: [
                         Text(
                           'Filtrar periodo',
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
+                          style: textTheme.headlineMedium?.copyWith(
+                            color: colors.textPrimary,
                             fontSize: Responsive.sp(
                               context,
                               20,
@@ -221,10 +205,8 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
                           periodLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(
-                              alpha: 0.66,
-                            ),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                             fontSize: Responsive.sp(
                               context,
                               13,
@@ -241,8 +223,9 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
               _JourneyPeriodOption(
                 title: 'Hoje',
                 subtitle: 'Atualiza o painel com o dia atual',
-                icon: Icons.today_rounded,
-                color: AppColors.emerald,
+                icon: AppIcons.today,
+                color: colors.positive,
+                softColor: colors.positiveSoft,
                 isSelected: selectedFilter == 'day',
                 onTap: () =>
                     Navigator.of(context).pop(_JourneyPeriodChoice.today),
@@ -251,8 +234,9 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
               _JourneyPeriodOption(
                 title: 'Esta semana',
                 subtitle: 'Agrupa a jornada da semana corrente',
-                icon: Icons.date_range_rounded,
-                color: AppColors.royalBlue,
+                icon: AppIcons.dateRange,
+                color: colors.primary,
+                softColor: colors.surfaceMuted,
                 isSelected: selectedFilter == 'week',
                 onTap: () =>
                     Navigator.of(context).pop(_JourneyPeriodChoice.week),
@@ -261,8 +245,9 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
               _JourneyPeriodOption(
                 title: 'Este mes',
                 subtitle: 'Mostra a visao consolidada do mes atual',
-                icon: Icons.calendar_view_month_rounded,
-                color: AppColors.amber,
+                icon: AppIcons.calendarViewMonth,
+                color: colors.warning,
+                softColor: colors.warningSoft,
                 isSelected: selectedFilter == 'month',
                 onTap: () =>
                     Navigator.of(context).pop(_JourneyPeriodChoice.month),
@@ -271,8 +256,9 @@ class _JourneyPeriodFilterSheet extends StatelessWidget {
               _JourneyPeriodOption(
                 title: 'Personalizado',
                 subtitle: 'Escolha um intervalo especifico no calendario',
-                icon: Icons.edit_calendar_rounded,
-                color: AppColors.violet,
+                icon: AppIcons.editCalendar,
+                color: colors.purple,
+                softColor: colors.purpleSoft,
                 isSelected: selectedFilter == 'custom',
                 onTap: () =>
                     Navigator.of(context).pop(_JourneyPeriodChoice.custom),
@@ -292,7 +278,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return SafeArea(
       child: Align(
@@ -306,9 +293,9 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
             18 + MediaQuery.of(context).padding.bottom,
           ),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(color: colorScheme.outlineVariant),
+            color: colors.surface,
+            borderRadius: AppRadius.sheetTop,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -319,8 +306,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurface.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
+                    color: colors.borderSubtle,
+                    borderRadius: AppRadius.pillAll,
                   ),
                 ),
               ),
@@ -332,14 +319,12 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                       Responsive.sp(context, 10).clamp(8.0, 12.0),
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.violet.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(
-                        Responsive.sp(context, 16).clamp(12.0, 18.0),
-                      ),
+                      color: colors.purpleSoft,
+                      borderRadius: AppRadius.lgAll,
                     ),
-                    child: const Icon(
-                      Icons.edit_calendar_rounded,
-                      color: AppColors.violet,
+                    child: AppIcon(
+                      AppIcons.editCalendar,
+                      color: colors.onPurpleSoft,
                     ),
                   ),
                   SizedBox(
@@ -351,8 +336,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                       children: [
                         Text(
                           'Intervalo personalizado',
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
+                          style: textTheme.headlineMedium?.copyWith(
+                            color: colors.textPrimary,
                             fontSize: Responsive.sp(
                               context,
                               20,
@@ -363,10 +348,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'Escolha um recorte sob medida para analisar sua jornada.',
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(
-                              alpha: 0.66,
-                            ),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                             fontSize: Responsive.sp(
                               context,
                               13,
@@ -387,17 +370,10 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                   Responsive.sp(context, 16).clamp(14.0, 18.0),
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.violet.withValues(alpha: 0.10),
-                      AppColors.royalBlue.withValues(alpha: 0.08),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
+                  color: colors.purpleSoft,
+                  borderRadius: AppRadius.lgAll,
                   border: Border.all(
-                    color: AppColors.violet.withValues(alpha: 0.24),
+                    color: colors.purple.withValues(alpha: 0.24),
                   ),
                 ),
                 child: Row(
@@ -406,12 +382,12 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.violet.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(16),
+                        color: colors.surface,
+                        borderRadius: AppRadius.lgAll,
                       ),
-                      child: const Icon(
-                        Icons.calendar_month_rounded,
-                        color: AppColors.violet,
+                      child: AppIcon(
+                        AppIcons.calendarMonth,
+                        color: colors.onPurpleSoft,
                       ),
                     ),
                     SizedBox(
@@ -423,10 +399,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                         children: [
                           Text(
                             'Periodo atual',
-                            style: TextStyle(
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.62,
-                              ),
+                            style: textTheme.labelMedium?.copyWith(
+                              color: colors.textSecondary,
                               fontSize: Responsive.sp(
                                 context,
                                 12,
@@ -437,8 +411,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             periodLabel,
-                            style: TextStyle(
-                              color: colorScheme.onSurface,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: colors.textPrimary,
                               fontSize: Responsive.sp(
                                 context,
                                 15,
@@ -455,8 +429,8 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
               SizedBox(height: Responsive.vp(context, 1.6).clamp(10.0, 16.0)),
               Text(
                 'Voce vai escolher a data inicial e final no calendario da jornada.',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.64),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: Responsive.sp(context, 12).clamp(11.0, 14.0),
                   fontWeight: FontWeight.w500,
                   height: 1.4,
@@ -468,17 +442,20 @@ class _JourneyCustomRangeSheet extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => Navigator.of(context).pop(true),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.violet,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.lgAll,
                     ),
                   ),
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: const Text(
+                  icon: const AppIcon(AppIcons.spark, size: 18),
+                  label: Text(
                     'ESCOLHER INTERVALO',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: colors.onPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -496,6 +473,7 @@ class _JourneyPeriodOption extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.color,
+    required this.softColor,
     required this.isSelected,
     required this.onTap,
   });
@@ -504,29 +482,27 @@ class _JourneyPeriodOption extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Color color;
+  final Color softColor;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppRadius.lgAll,
         child: Container(
           padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(14.0, 18.0)),
           decoration: BoxDecoration(
-            color: isSelected
-                ? color.withValues(alpha: 0.12)
-                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
-            borderRadius: BorderRadius.circular(20),
+            color: isSelected ? softColor : colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
-              color: isSelected
-                  ? color.withValues(alpha: 0.34)
-                  : colorScheme.outlineVariant,
+              color: isSelected ? color : colors.borderSubtle,
             ),
           ),
           child: Row(
@@ -535,10 +511,10 @@ class _JourneyPeriodOption extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: isSelected ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  color: isSelected ? colors.surface : softColor,
+                  borderRadius: AppRadius.mdAll,
                 ),
-                child: Icon(icon, color: color, size: 20),
+                child: AppIcon(icon, color: color, size: 20),
               ),
               SizedBox(width: Responsive.hp(context, 3.0).clamp(10.0, 14.0)),
               Expanded(
@@ -547,8 +523,8 @@ class _JourneyPeriodOption extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: Responsive.sp(context, 14).clamp(13.0, 16.0),
                         fontWeight: FontWeight.w800,
                       ),
@@ -556,8 +532,8 @@ class _JourneyPeriodOption extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.66),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: Responsive.sp(context, 12).clamp(11.0, 14.0),
                         fontWeight: FontWeight.w500,
                         height: 1.35,
@@ -567,13 +543,9 @@ class _JourneyPeriodOption extends StatelessWidget {
                 ),
               ),
               SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 12.0)),
-              Icon(
-                isSelected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.chevron_right_rounded,
-                color: isSelected
-                    ? color
-                    : colorScheme.onSurface.withValues(alpha: 0.36),
+              AppIcon(
+                isSelected ? AppIcons.radioChecked : AppIcons.chevronRight,
+                color: isSelected ? color : colors.textTertiary,
               ),
             ],
           ),

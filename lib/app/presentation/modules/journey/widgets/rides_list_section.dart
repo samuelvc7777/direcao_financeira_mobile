@@ -2,7 +2,9 @@ import 'ride_details_models.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../domain/entities/ride_entity.dart';
 import '../../../widgets/app_loading_indicator.dart';
@@ -16,8 +18,8 @@ class RidesListSection extends GetView<JourneyController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -38,16 +40,9 @@ class RidesListSection extends GetView<JourneyController> {
                 vertical: Responsive.vp(context, 1.0).clamp(6.0, 10.0),
               ),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.midnight : colorScheme.surface,
-                borderRadius: BorderRadius.circular(
-                  Responsive.sp(context, 24).clamp(20.0, 28.0),
-                ),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : colorScheme.onSurface.withValues(alpha: 0.08),
-                  width: 1,
-                ),
+                color: colors.surface,
+                borderRadius: AppRadius.lgAll,
+                border: Border.all(color: colors.borderSubtle, width: 1),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,17 +62,12 @@ class RidesListSection extends GetView<JourneyController> {
                                   Responsive.sp(context, 10).clamp(8.0, 12.0),
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.royalBlue,
-                                  borderRadius: BorderRadius.circular(
-                                    Responsive.sp(
-                                      context,
-                                      16,
-                                    ).clamp(12.0, 20.0),
-                                  ),
+                                  color: colors.primary,
+                                  borderRadius: AppRadius.lgAll,
                                 ),
-                                child: Icon(
-                                  Icons.directions_car,
-                                  color: Colors.white,
+                                child: AppIcon(
+                                  AppIcons.car,
+                                  color: colors.onPrimary,
                                   size: Responsive.sp(
                                     context,
                                     24,
@@ -96,15 +86,14 @@ class RidesListSection extends GetView<JourneyController> {
                                   children: [
                                     Text(
                                       'Corridas',
-                                      style: context.textTheme.titleLarge
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: colorScheme.onSurface,
-                                            fontSize: Responsive.sp(
-                                              context,
-                                              20,
-                                            ).clamp(18.0, 22.0),
-                                          ),
+                                      style: textTheme.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: colors.textPrimary,
+                                        fontSize: Responsive.sp(
+                                          context,
+                                          20,
+                                        ).clamp(18.0, 22.0),
+                                      ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     SizedBox(
@@ -112,15 +101,13 @@ class RidesListSection extends GetView<JourneyController> {
                                     ),
                                     Text(
                                       'Período atual',
-                                      style: context.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: colorScheme.onSurface
-                                                .withValues(alpha: 0.62),
-                                            fontSize: Responsive.sp(
-                                              context,
-                                              14,
-                                            ).clamp(12.0, 16.0),
-                                          ),
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        color: colors.textSecondary,
+                                        fontSize: Responsive.sp(
+                                          context,
+                                          14,
+                                        ).clamp(12.0, 16.0),
+                                      ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ],
@@ -135,11 +122,9 @@ class RidesListSection extends GetView<JourneyController> {
                         Row(
                           children: [
                             IconButton(
-                              icon: Icon(
-                                Icons.bar_chart,
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.54,
-                                ),
+                              icon: AppIcon(
+                                AppIcons.barChart,
+                                color: colors.textSecondary,
                                 size: Responsive.sp(
                                   context,
                                   24,
@@ -154,9 +139,7 @@ class RidesListSection extends GetView<JourneyController> {
                                 onTap: controller.isCurrentPeriodTodayFilter
                                     ? () => _openPeriodFilter(context)
                                     : controller.resetToTodayFilter,
-                                borderRadius: BorderRadius.circular(
-                                  Responsive.sp(context, 12).clamp(8.0, 16.0),
-                                ),
+                                borderRadius: AppRadius.mdAll,
                                 child: Container(
                                   padding: EdgeInsets.symmetric(
                                     horizontal: Responsive.hp(
@@ -169,31 +152,20 @@ class RidesListSection extends GetView<JourneyController> {
                                     ).clamp(6.0, 10.0),
                                   ),
                                   decoration: BoxDecoration(
-                                    color: isDark
-                                        ? Colors.white.withValues(alpha: 0.1)
-                                        : colorScheme.onSurface.withValues(
-                                            alpha: 0.06,
-                                          ),
-                                    borderRadius: BorderRadius.circular(
-                                      Responsive.sp(
-                                        context,
-                                        12,
-                                      ).clamp(8.0, 16.0),
-                                    ),
+                                    color: colors.surfaceMuted,
+                                    borderRadius: AppRadius.mdAll,
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(
+                                      AppIcon(
                                         controller.isCurrentPeriodTodayFilter
-                                            ? Icons.calendar_today
-                                            : Icons.restart_alt_rounded,
+                                            ? AppIcons.calendarToday
+                                            : AppIcons.restart,
                                         size: Responsive.sp(
                                           context,
                                           16,
                                         ).clamp(14.0, 18.0),
-                                        color: colorScheme.onSurface.withValues(
-                                          alpha: 0.54,
-                                        ),
+                                        color: colors.textSecondary,
                                       ),
                                       SizedBox(
                                         width: Responsive.hp(
@@ -205,8 +177,8 @@ class RidesListSection extends GetView<JourneyController> {
                                         controller.isCurrentPeriodTodayFilter
                                             ? 'Filtrar'
                                             : 'Resetar',
-                                        style: TextStyle(
-                                          color: colorScheme.onSurface,
+                                        style: textTheme.labelLarge?.copyWith(
+                                          color: colors.textPrimary,
                                           fontSize: Responsive.sp(
                                             context,
                                             14,
@@ -232,17 +204,9 @@ class RidesListSection extends GetView<JourneyController> {
                         Responsive.sp(context, 4).clamp(2.0, 6.0),
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black.withValues(alpha: 0.2)
-                            : AppColors.royalBlue.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(
-                          Responsive.sp(context, 16).clamp(12.0, 20.0),
-                        ),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.04)
-                              : AppColors.royalBlue.withValues(alpha: 0.10),
-                        ),
+                        color: colors.surfaceSubtle,
+                        borderRadius: AppRadius.lgAll,
+                        border: Border.all(color: colors.borderSubtle),
                       ),
                       child: Obx(() {
                         final state = controller.ridesSectionState;
@@ -252,30 +216,34 @@ class RidesListSection extends GetView<JourneyController> {
                             _buildTab(
                               context,
                               'Todos',
-                              Icons.layers,
+                              AppIcons.layers,
                               state.selectedStatusFilter == 'Todos',
-                              AppColors.royalBlue,
+                              colors.primary,
+                              colors.onPrimary,
                             ),
                             _buildTab(
                               context,
                               'Pendentes',
-                              Icons.hourglass_empty,
+                              AppIcons.hourglassEmpty,
                               state.selectedStatusFilter == 'Pendentes',
-                              AppColors.amber,
+                              colors.warning,
+                              colors.onWarning,
                             ),
                             _buildTab(
                               context,
                               'Finalizados',
-                              Icons.check_circle_outline,
+                              AppIcons.checkCircle,
                               state.selectedStatusFilter == 'Finalizados',
-                              AppColors.emerald,
+                              colors.positive,
+                              colors.onPositive,
                             ),
                             _buildTab(
                               context,
                               'Cancelados',
-                              Icons.cancel_outlined,
+                              AppIcons.cancel,
                               state.selectedStatusFilter == 'Cancelados',
-                              AppColors.rose,
+                              colors.negative,
+                              colors.onNegative,
                             ),
                           ],
                         );
@@ -301,20 +269,18 @@ class RidesListSection extends GetView<JourneyController> {
                           vertical: Responsive.vp(context, 0.8).clamp(4.0, 8.0),
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.royalBlue.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(
-                            Responsive.sp(context, 12).clamp(8.0, 16.0),
-                          ),
+                          color: colors.surfaceMuted,
+                          borderRadius: AppRadius.mdAll,
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.directions_car,
+                            AppIcon(
+                              AppIcons.car,
                               size: Responsive.sp(
                                 context,
                                 14,
                               ).clamp(12.0, 16.0),
-                              color: AppColors.royalBlue,
+                              color: colors.primary,
                             ),
                             SizedBox(
                               width: Responsive.hp(
@@ -330,8 +296,8 @@ class RidesListSection extends GetView<JourneyController> {
                             else
                               Text(
                                 '${state.totalVisibleCount} corridas',
-                                style: TextStyle(
-                                  color: AppColors.royalBlue,
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: colors.textPrimary,
                                   fontSize: Responsive.sp(
                                     context,
                                     12,
@@ -349,10 +315,8 @@ class RidesListSection extends GetView<JourneyController> {
                             else
                               Text(
                                 state.periodLabel,
-                                style: TextStyle(
-                                  color: AppColors.royalBlue.withValues(
-                                    alpha: 0.85,
-                                  ),
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: colors.textSecondary,
                                   fontSize: Responsive.sp(
                                     context,
                                     12,
@@ -435,9 +399,9 @@ class RidesListSection extends GetView<JourneyController> {
     IconData icon,
     bool isSelected,
     Color selectedColor,
+    Color selectedForeground,
   ) {
-    final isDark = context.theme.brightness == Brightness.dark;
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Expanded(
       child: GestureDetector(
@@ -447,38 +411,21 @@ class RidesListSection extends GetView<JourneyController> {
             vertical: Responsive.vp(context, 1.5).clamp(8.0, 14.0),
           ),
           decoration: BoxDecoration(
-            color: isSelected
-                ? selectedColor.withValues(alpha: isDark ? 0.2 : 0.92)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(
-              Responsive.sp(context, 12).clamp(10.0, 14.0),
-            ),
-            boxShadow: isSelected && !isDark
-                ? [
-                    BoxShadow(
-                      color: selectedColor.withValues(alpha: 0.18),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
+            color: isSelected ? selectedColor : colors.transparent,
+            borderRadius: AppRadius.mdAll,
           ),
           child: Column(
             children: [
-              Icon(
+              AppIcon(
                 icon,
                 size: Responsive.sp(context, 20).clamp(18.0, 22.0),
-                color: isSelected
-                    ? Colors.white
-                    : colorScheme.onSurface.withValues(alpha: 0.58),
+                color: isSelected ? selectedForeground : colors.textSecondary,
               ),
               SizedBox(height: Responsive.vp(context, 0.5).clamp(2.0, 6.0)),
               Text(
                 title,
-                style: TextStyle(
-                  color: isSelected
-                      ? Colors.white
-                      : colorScheme.onSurface.withValues(alpha: 0.58),
+                style: context.appTextTheme.labelSmall?.copyWith(
+                  color: isSelected ? selectedForeground : colors.textSecondary,
                   fontSize: Responsive.sp(context, 10).clamp(8.0, 12.0),
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
@@ -496,7 +443,7 @@ class RidesListSection extends GetView<JourneyController> {
     final action = await showModalBottomSheet<_RideAction>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: context.colors.transparent,
       builder: (context) => _RideActionsSheet(
         ride: ride,
         formatCurrency: controller.formatCurrency,
@@ -546,6 +493,7 @@ class _RidesEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Padding(
       padding: EdgeInsets.all(Responsive.sp(context, 32.0).clamp(24.0, 40.0)),
       child: Center(
@@ -553,10 +501,8 @@ class _RidesEmptyState extends StatelessWidget {
           children: [
             Text(
               message,
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.54,
-                ),
+              style: context.appTextTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -667,7 +613,7 @@ class _RideDateHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -684,25 +630,23 @@ class _RideDateHeader extends StatelessWidget {
               vertical: Responsive.vp(context, 0.7).clamp(5.0, 8.0),
             ),
             decoration: BoxDecoration(
-              color: AppColors.royalBlue.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: AppColors.royalBlue.withValues(alpha: 0.22),
-              ),
+              color: colors.surfaceMuted,
+              borderRadius: AppRadius.pillAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.calendar_today_rounded,
+                AppIcon(
+                  AppIcons.calendarToday,
                   size: Responsive.sp(context, 14).clamp(12.0, 16.0),
-                  color: AppColors.royalBlue,
+                  color: colors.primary,
                 ),
                 SizedBox(width: Responsive.hp(context, 1.4).clamp(5.0, 8.0)),
                 Text(
                   date,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
+                  style: context.appTextTheme.labelMedium?.copyWith(
+                    color: colors.textPrimary,
                     fontSize: Responsive.sp(context, 12).clamp(11.0, 14.0),
                     fontWeight: FontWeight.w800,
                   ),
@@ -711,12 +655,7 @@ class _RideDateHeader extends StatelessWidget {
             ),
           ),
           SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 12.0)),
-          Expanded(
-            child: Divider(
-              color: colorScheme.onSurface.withValues(alpha: 0.10),
-              height: 1,
-            ),
-          ),
+          Expanded(child: Divider(color: colors.borderSubtle, height: 1)),
         ],
       ),
     );
@@ -744,7 +683,8 @@ class _RideActionsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return SafeArea(
       child: Align(
@@ -753,9 +693,9 @@ class _RideActionsSheet extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 720),
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: colorScheme.outlineVariant),
+            color: colors.surface,
+            borderRadius: AppRadius.sheetTop,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -766,8 +706,8 @@ class _RideActionsSheet extends StatelessWidget {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(999),
+                    color: colors.borderSubtle,
+                    borderRadius: AppRadius.pillAll,
                   ),
                 ),
               ),
@@ -777,13 +717,10 @@ class _RideActionsSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.royalBlue.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
+                      color: colors.surfaceMuted,
+                      borderRadius: AppRadius.mdAll,
                     ),
-                    child: const Icon(
-                      Icons.directions_car_filled_outlined,
-                      color: AppColors.royalBlue,
-                    ),
+                    child: AppIcon(AppIcons.carFilled, color: colors.primary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -794,8 +731,8 @@ class _RideActionsSheet extends StatelessWidget {
                           '${_rideDateTimeLabel(ride)} - ${formatCurrency(ride.grossValueCents)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: colors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
                           ),
@@ -805,8 +742,8 @@ class _RideActionsSheet extends StatelessWidget {
                           ride.passenger,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -818,18 +755,20 @@ class _RideActionsSheet extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               _RideActionTile(
-                icon: Icons.receipt_long_outlined,
+                icon: AppIcons.receipt,
                 title: 'Ver detalhes',
                 subtitle: 'Abrir resumo completo da corrida',
-                color: AppColors.royalBlue,
+                color: colors.primary,
+                softColor: colors.surfaceMuted,
                 onTap: () => Navigator.of(context).pop(_RideAction.details),
               ),
               const SizedBox(height: 10),
               _RideActionTile(
-                icon: Icons.delete_outline_rounded,
+                icon: AppIcons.delete,
                 title: 'Excluir corrida',
                 subtitle: 'Remover esta corrida do historico',
-                color: AppColors.rose,
+                color: colors.onNegativeSoft,
+                softColor: colors.negativeSoft,
                 onTap: () => Navigator.of(context).pop(_RideAction.delete),
               ),
             ],
@@ -847,7 +786,7 @@ class _RideSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       margin: EdgeInsets.symmetric(
@@ -856,11 +795,9 @@ class _RideSkeletonCard extends StatelessWidget {
       ),
       padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 20.0)),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 20).clamp(16.0, 24.0),
-        ),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
@@ -898,6 +835,7 @@ class _RideActionTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.color,
+    required this.softColor,
     required this.onTap,
   });
 
@@ -905,27 +843,29 @@ class _RideActionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color color;
+  final Color softColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgAll,
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(16),
+            color: softColor,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(color: color.withValues(alpha: 0.22)),
           ),
           child: Row(
             children: [
-              Icon(icon, color: color),
+              AppIcon(icon, color: color),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -933,7 +873,7 @@ class _RideActionTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
+                      style: textTheme.titleSmall?.copyWith(
                         color: color,
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
@@ -942,8 +882,8 @@ class _RideActionTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -951,7 +891,7 @@ class _RideActionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: color),
+              AppIcon(AppIcons.chevronRight, color: color),
             ],
           ),
         ),
@@ -967,6 +907,8 @@ class _RidePaginationFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Obx(() {
       final state = controller.ridesSectionState;
       final visibleCount = state.visibleCount;
@@ -986,19 +928,17 @@ class _RidePaginationFooter extends StatelessWidget {
           children: [
             Text(
               'Exibindo $visibleCount corridas',
-              style: TextStyle(
-                color: context.theme.colorScheme.onSurface.withValues(
-                  alpha: 0.54,
-                ),
+              style: context.appTextTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
                 fontSize: Responsive.sp(context, 12).clamp(10.0, 14.0),
                 fontWeight: FontWeight.w500,
               ),
             ),
             if (state.isLoadingMore) ...[
               const SizedBox(height: 10),
-              const AppLoadingIndicator(
+              AppLoadingIndicator(
                 size: AppLoadingSize.compact,
-                accentColor: AppColors.royalBlue,
+                accentColor: colors.primary,
                 onDark: false,
               ),
             ],
@@ -1022,22 +962,20 @@ class _RideHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final status = RideStatusData.from(ride.status);
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final status = RideStatusData.from(ride.status, colors);
     final statusColor = status.color;
     final statusIcon = switch (ride.status) {
-      'PENDING' => Icons.hourglass_empty,
-      'FINISHED' => Icons.check_circle_outline,
-      'ACCEPTED' || 'IN_PROGRESS' || 'AWAITING_PAYMENT' => Icons.directions_car,
-      _ => Icons.cancel_outlined,
+      'PENDING' => AppIcons.hourglassEmpty,
+      'FINISHED' => AppIcons.checkCircle,
+      'ACCEPTED' || 'IN_PROGRESS' || 'AWAITING_PAYMENT' => AppIcons.car,
+      _ => AppIcons.cancel,
     };
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(
-        Responsive.sp(context, 20).clamp(16.0, 24.0),
-      ),
+      borderRadius: AppRadius.lgAll,
       child: Container(
         margin: EdgeInsets.symmetric(
           horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
@@ -1045,12 +983,9 @@ class _RideHistoryCard extends StatelessWidget {
         ),
         padding: EdgeInsets.all(Responsive.sp(context, 16).clamp(12.0, 20.0)),
         decoration: BoxDecoration(
-          color: isDark
-              ? Colors.black.withValues(alpha: 0.2)
-              : colorScheme.onSurface.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(
-            Responsive.sp(context, 20).clamp(16.0, 24.0),
-          ),
+          color: colors.surfaceSubtle,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1066,17 +1001,15 @@ class _RideHistoryCard extends StatelessWidget {
                           Responsive.sp(context, 8).clamp(6.0, 10.0),
                         ),
                         decoration: BoxDecoration(
-                          color: isDark ? Colors.black : colorScheme.surface,
-                          borderRadius: BorderRadius.circular(
-                            Responsive.sp(context, 12).clamp(8.0, 16.0),
-                          ),
+                          color: colors.surface,
+                          borderRadius: AppRadius.mdAll,
                         ),
-                        child: Icon(
-                          Icons.directions_car,
+                        child: AppIcon(
+                          AppIcons.car,
                           size: Responsive.sp(context, 24).clamp(20.0, 28.0),
                           color: ride.appName.toLowerCase() == 'uber'
-                              ? colorScheme.onSurface
-                              : AppColors.amber,
+                              ? colors.textPrimary
+                              : colors.warning,
                         ),
                       ),
                       SizedBox(
@@ -1088,8 +1021,8 @@ class _RideHistoryCard extends StatelessWidget {
                           children: [
                             Text(
                               ride.appName,
-                              style: TextStyle(
-                                color: colorScheme.onSurface,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colors.textPrimary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: Responsive.sp(
                                   context,
@@ -1101,10 +1034,8 @@ class _RideHistoryCard extends StatelessWidget {
                             ),
                             Text(
                               _rideDateTimeLabel(ride),
-                              style: TextStyle(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.54,
-                                ),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.textSecondary,
                                 fontSize: Responsive.sp(
                                   context,
                                   12,
@@ -1125,8 +1056,8 @@ class _RideHistoryCard extends StatelessWidget {
                   children: [
                     Text(
                       formatCurrency(ride.grossValueCents),
-                      style: TextStyle(
-                        color: AppColors.emerald,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: colors.positive,
                         fontWeight: FontWeight.bold,
                         fontSize: Responsive.sp(context, 16).clamp(14.0, 18.0),
                       ),
@@ -1144,13 +1075,11 @@ class _RideHistoryCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(
-                          Responsive.sp(context, 8).clamp(6.0, 10.0),
-                        ),
+                        borderRadius: AppRadius.smAll,
                       ),
                       child: Row(
                         children: [
-                          Icon(
+                          AppIcon(
                             statusIcon,
                             size: Responsive.sp(context, 10).clamp(8.0, 12.0),
                             color: statusColor,
@@ -1160,7 +1089,7 @@ class _RideHistoryCard extends StatelessWidget {
                           ),
                           Text(
                             status.label,
-                            style: TextStyle(
+                            style: textTheme.labelSmall?.copyWith(
                               color: statusColor,
                               fontWeight: FontWeight.w600,
                               fontSize: Responsive.sp(
@@ -1177,13 +1106,13 @@ class _RideHistoryCard extends StatelessWidget {
               ],
             ),
             SizedBox(height: Responsive.vp(context, 2.0).clamp(12.0, 20.0)),
-            _RideRouteRow(icon: Icons.location_on, text: ride.origin),
+            _RideRouteRow(icon: AppIcons.location, text: ride.origin),
             if (_hasRideType) ...[
               SizedBox(height: Responsive.vp(context, 0.8).clamp(4.0, 8.0)),
               _RideTypeChip(label: ride.rideType!.trim()),
             ],
             SizedBox(height: Responsive.vp(context, 0.8).clamp(4.0, 8.0)),
-            _RideRouteRow(icon: Icons.flag, text: ride.destination),
+            _RideRouteRow(icon: AppIcons.flag, text: ride.destination),
             SizedBox(height: Responsive.vp(context, 1.0).clamp(6.0, 10.0)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1191,10 +1120,10 @@ class _RideHistoryCard extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.person,
+                      AppIcon(
+                        AppIcons.person,
                         size: Responsive.sp(context, 16).clamp(14.0, 18.0),
-                        color: colorScheme.onSurface.withValues(alpha: 0.54),
+                        color: colors.textSecondary,
                       ),
                       SizedBox(
                         width: Responsive.hp(context, 2.0).clamp(6.0, 10.0),
@@ -1202,10 +1131,8 @@ class _RideHistoryCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           ride.passenger,
-                          style: TextStyle(
-                            color: colorScheme.onSurface.withValues(
-                              alpha: 0.70,
-                            ),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                             fontSize: Responsive.sp(
                               context,
                               14,
@@ -1221,18 +1148,18 @@ class _RideHistoryCard extends StatelessWidget {
                 SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 12.0)),
                 Row(
                   children: [
-                    Icon(
-                      Icons.schedule,
+                    AppIcon(
+                      AppIcons.schedule,
                       size: Responsive.sp(context, 16).clamp(14.0, 18.0),
-                      color: colorScheme.onSurface.withValues(alpha: 0.54),
+                      color: colors.textSecondary,
                     ),
                     SizedBox(
                       width: Responsive.hp(context, 1.0).clamp(4.0, 6.0),
                     ),
                     Text(
                       '${ride.durationMinutes}min',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.54),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: Responsive.sp(context, 14).clamp(12.0, 16.0),
                       ),
                     ),
@@ -1256,14 +1183,14 @@ class _RideTypeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Row(
       children: [
-        Icon(
-          Icons.alt_route_rounded,
+        AppIcon(
+          AppIcons.altRoute,
           size: Responsive.sp(context, 16).clamp(14.0, 18.0),
-          color: AppColors.royalBlue,
+          color: colors.primary,
         ),
         SizedBox(width: Responsive.hp(context, 2.0).clamp(6.0, 10.0)),
         Flexible(
@@ -1273,18 +1200,16 @@ class _RideTypeChip extends StatelessWidget {
               vertical: Responsive.vp(context, 0.4).clamp(3.0, 6.0),
             ),
             decoration: BoxDecoration(
-              color: AppColors.royalBlue.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: AppColors.royalBlue.withValues(alpha: 0.20),
-              ),
+              color: colors.surfaceMuted,
+              borderRadius: AppRadius.pillAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.78),
+              style: context.appTextTheme.labelMedium?.copyWith(
+                color: colors.textPrimary,
                 fontSize: Responsive.sp(context, 12).clamp(10.0, 14.0),
                 fontWeight: FontWeight.w700,
               ),
@@ -1304,21 +1229,21 @@ class _RideRouteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Row(
       children: [
-        Icon(
+        AppIcon(
           icon,
           size: Responsive.sp(context, 16).clamp(14.0, 18.0),
-          color: colorScheme.onSurface.withValues(alpha: 0.54),
+          color: colors.textSecondary,
         ),
         SizedBox(width: Responsive.hp(context, 2.0).clamp(6.0, 10.0)),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.70),
+            style: context.appTextTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: Responsive.sp(context, 14).clamp(12.0, 16.0),
             ),
             maxLines: 1,

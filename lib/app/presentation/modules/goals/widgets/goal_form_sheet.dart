@@ -4,7 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/goal_entity.dart';
 import '../goals_controller.dart';
 
@@ -38,11 +42,11 @@ class _GoalFormSheetState extends State<GoalFormSheet>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 320),
+      duration: AppMotion.sheet,
     );
     _fadeAnimation = CurvedAnimation(
       parent: _animationController,
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.standard,
     );
     _animationController.forward();
 
@@ -86,8 +90,7 @@ class _GoalFormSheetState extends State<GoalFormSheet>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
     final viewInsets = MediaQuery.viewInsetsOf(context);
 
     return Padding(
@@ -100,17 +103,9 @@ class _GoalFormSheetState extends State<GoalFormSheet>
           opacity: _fadeAnimation,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.15),
-                  blurRadius: 40,
-                  offset: const Offset(0, -10),
-                ),
-              ],
+              color: colors.surface,
+              borderRadius: AppRadius.sheetTop,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: SafeArea(
               top: false,
@@ -123,8 +118,13 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                   ),
                   Flexible(
                     child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(22, 2, 22, 24),
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        22,
+                        AppSpacing.xxs,
+                        22,
+                        AppSpacing.xxl,
+                      ),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -140,16 +140,16 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                               ),
                               targetDate: _targetDate,
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: AppSpacing.xxl),
                             _FieldGroup(
-                              icon: Icons.flag_rounded,
+                              icon: AppIcons.flag,
                               title: 'Detalhes da meta',
                               children: [
                                 _StyledGoalField(
                                   controller: _nameController,
                                   label: 'Nome da meta',
                                   hint: 'Ex.: Reserva do carro',
-                                  icon: Icons.label_important_rounded,
+                                  icon: AppIcons.labelImportant,
                                   textInputAction: TextInputAction.next,
                                   textCapitalization:
                                       TextCapitalization.sentences,
@@ -165,7 +165,7 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                                   controller: _descriptionController,
                                   label: 'Descricao',
                                   hint: 'Opcional',
-                                  icon: Icons.notes_rounded,
+                                  icon: AppIcons.notes,
                                   maxLines: 2,
                                   textInputAction: TextInputAction.next,
                                   textCapitalization:
@@ -173,16 +173,16 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: AppSpacing.xxl),
                             _FieldGroup(
-                              icon: Icons.savings_rounded,
+                              icon: AppIcons.savings,
                               title: 'Valores',
                               children: [
                                 _StyledGoalField(
                                   controller: _targetController,
                                   label: 'Valor objetivo',
                                   hint: 'R\$ 0,00',
-                                  icon: Icons.track_changes_rounded,
+                                  icon: AppIcons.trackChanges,
                                   keyboardType: TextInputType.number,
                                   textAlign: TextAlign.right,
                                   inputFormatters: [_currencyFormatter],
@@ -199,7 +199,7 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                                   controller: _currentController,
                                   label: 'Valor atual',
                                   hint: 'R\$ 0,00',
-                                  icon: Icons.account_balance_wallet_rounded,
+                                  icon: AppIcons.wallet,
                                   keyboardType: TextInputType.number,
                                   textAlign: TextAlign.right,
                                   inputFormatters: [_currencyFormatter],
@@ -208,9 +208,9 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: AppSpacing.xxl),
                             _FieldGroup(
-                              icon: Icons.event_available_rounded,
+                              icon: AppIcons.eventAvailable,
                               title: 'Prazo',
                               children: [
                                 _TargetDateSelector(
@@ -219,14 +219,14 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                                   onTap: _pickTargetDate,
                                 ),
                                 if (_targetDate == null) ...[
-                                  const SizedBox(height: 8),
-                                  const Text(
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
                                     'Informe uma data limite para a meta.',
-                                    style: TextStyle(
-                                      color: AppColors.rose,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: context.appTextTheme.labelMedium
+                                        ?.copyWith(
+                                          color: colors.negative,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                   ),
                                 ],
                               ],
@@ -238,8 +238,8 @@ class _GoalFormSheetState extends State<GoalFormSheet>
                                     ? 'Salvar meta'
                                     : 'Criar meta',
                                 icon: _isEditing
-                                    ? Icons.check_rounded
-                                    : Icons.add_rounded,
+                                    ? AppIcons.check
+                                    : AppIcons.add,
                                 isLoading: _controller.isSubmitting.value,
                                 onPressed: _submit,
                               ),
@@ -307,11 +307,13 @@ class _GoalFormSheetState extends State<GoalFormSheet>
       cancelText: 'Cancelar',
       confirmText: 'Selecionar',
       builder: (context, child) {
+        final pickerColors = context.colors;
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: AppColors.amber,
-              secondary: AppColors.amber,
+              primary: pickerColors.warning,
+              onPrimary: pickerColors.onWarning,
+              secondary: pickerColors.warning,
             ),
           ),
           child: child!,
@@ -351,17 +353,19 @@ class _SheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 12, 14, 18),
+      padding: const EdgeInsets.fromLTRB(22, AppSpacing.md, 14, 18),
       child: Column(
         children: [
           Container(
             width: 44,
             height: 4,
             decoration: BoxDecoration(
-              color: colorScheme.onSurface.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(999),
+              color: colors.borderSubtle,
+              borderRadius: AppRadius.pillAll,
             ),
           ),
           const SizedBox(height: 18),
@@ -371,35 +375,33 @@ class _SheetHeader extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.amber.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(16),
+                  color: colors.warningSoft,
+                  borderRadius: AppRadius.lgAll,
                 ),
-                child: const Icon(
-                  Icons.flag_rounded,
-                  color: AppColors.amber,
+                child: AppIcon(
+                  AppIcons.flag,
+                  color: colors.onWarningSoft,
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       isEditing ? 'Editar meta' : 'Nova meta',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: colors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.xxs),
                     Text(
                       'Acompanhe objetivo e progresso real',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.55),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -410,7 +412,7 @@ class _SheetHeader extends StatelessWidget {
               IconButton(
                 tooltip: 'Fechar',
                 onPressed: onClose,
-                icon: const Icon(Icons.close_rounded),
+                icon: AppIcon(AppIcons.close, color: colors.textPrimary),
               ),
             ],
           ),
@@ -437,7 +439,8 @@ class _GoalPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final progress = targetAmountCents <= 0
         ? 0.0
         : (currentAmountCents / targetAmountCents).clamp(0.0, 1.0);
@@ -448,9 +451,9 @@ class _GoalPreviewCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.amber.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.amber.withValues(alpha: 0.16)),
+        color: colors.warningSoft,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.warning.withValues(alpha: 0.24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,10 +465,8 @@ class _GoalPreviewCard extends StatelessWidget {
                   resolvedName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                  style: textTheme.titleLarge?.copyWith(
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
@@ -475,15 +476,14 @@ class _GoalPreviewCard extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.amber.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
+                  color: colors.warning.withValues(alpha: 0.16),
+                  borderRadius: AppRadius.pillAll,
                 ),
                 child: Text(
                   '${percent.toStringAsFixed(0)}%',
-                  style: const TextStyle(
-                    color: AppColors.amber,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.onWarningSoft,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -491,33 +491,32 @@ class _GoalPreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.pillAll,
             child: LinearProgressIndicator(
               minHeight: 8,
               value: progress,
-              backgroundColor: colorScheme.onSurface.withValues(alpha: 0.08),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.amber),
+              backgroundColor: colors.borderSubtle,
+              valueColor: AlwaysStoppedAnimation<Color>(colors.warning),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Text(
             '${_currency.format(currentAmountCents / 100)} de ${_currency.format(targetAmountCents / 100)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.62),
+            style: textTheme.labelMedium?.copyWith(
+              color: colors.textSecondary,
               fontSize: 13,
-              fontWeight: FontWeight.w700,
             ),
           ),
           if (targetDate != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
-                Icon(
-                  Icons.event_available_rounded,
-                  color: colorScheme.onSurface.withValues(alpha: 0.42),
-                  size: 16,
+                AppIcon(
+                  AppIcons.eventAvailable,
+                  color: colors.textTertiary,
+                  size: AppIconSize.sm,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -525,10 +524,8 @@ class _GoalPreviewCard extends StatelessWidget {
                     'Limite: ${_dateFormat.format(targetDate!)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.56),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -554,61 +551,60 @@ class _TargetDateSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final hasDate = date != null;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgAll,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: 15,
+          ),
           decoration: BoxDecoration(
-            color: colorScheme.onSurface.withValues(alpha: 0.035),
-            borderRadius: BorderRadius.circular(16),
+            color: colors.surfaceSubtle,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
               color: hasDate
-                  ? AppColors.amber.withValues(alpha: 0.45)
-                  : AppColors.rose.withValues(alpha: 0.45),
+                  ? colors.warning.withValues(alpha: 0.5)
+                  : colors.negative.withValues(alpha: 0.5),
             ),
           ),
           child: Row(
             children: [
-              Icon(
-                Icons.calendar_month_rounded,
-                color: hasDate ? AppColors.amber : AppColors.rose,
-                size: 20,
+              AppIcon(
+                AppIcons.calendarMonth,
+                color: hasDate ? colors.onWarningSoft : colors.negative,
+                size: AppIconSize.md,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Data limite',
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.52),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.xxs),
                     Text(
                       hasDate ? formatter.format(date!) : 'Selecionar prazo',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: colorScheme.onSurface.withValues(alpha: 0.36),
-              ),
+              AppIcon(AppIcons.chevronRight, color: colors.textTertiary),
             ],
           ),
         ),
@@ -630,20 +626,21 @@ class _FieldGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, color: AppColors.amber, size: 18),
-            const SizedBox(width: 8),
+            AppIcon(icon, color: colors.onWarningSoft, size: 18),
+            const SizedBox(width: AppSpacing.sm),
             Text(
               title,
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.70),
+              style: context.appTextTheme.labelMedium?.copyWith(
+                color: colors.textSecondary,
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -686,8 +683,8 @@ class _StyledGoalField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final onSurface = colorScheme.onSurface;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return TextFormField(
       controller: controller,
@@ -699,49 +696,47 @@ class _StyledGoalField extends StatelessWidget {
       textCapitalization: textCapitalization,
       maxLines: maxLines,
       onFieldSubmitted: onFieldSubmitted,
-      style: TextStyle(
-        color: onSurface,
+      style: textTheme.titleSmall?.copyWith(
+        color: colors.textPrimary,
         fontSize: 15,
         fontWeight: FontWeight.w700,
       ),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(
+        prefixIcon: AppIcon(
           icon,
-          color: AppColors.amber.withValues(alpha: 0.82),
-          size: 20,
+          color: colors.onWarningSoft,
+          size: AppIconSize.md,
         ),
-        labelStyle: TextStyle(
-          color: onSurface.withValues(alpha: 0.52),
-          fontSize: 14,
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: colors.textSecondary,
           fontWeight: FontWeight.w600,
         ),
-        hintStyle: TextStyle(
-          color: onSurface.withValues(alpha: 0.28),
-          fontSize: 14,
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: colors.textTertiary,
         ),
         filled: true,
-        fillColor: onSurface.withValues(alpha: 0.035),
+        fillColor: colors.surfaceSubtle,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: onSurface.withValues(alpha: 0.08)),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderSubtle),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.amber, width: 1.8),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.warning, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.rose),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.negative),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.rose, width: 1.8),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.negative, width: 1.8),
         ),
       ),
     );
@@ -763,38 +758,38 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return SizedBox(
       width: double.infinity,
       height: 56,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.amber,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.amber.withValues(alpha: 0.4),
+          backgroundColor: colors.warning,
+          foregroundColor: colors.onWarning,
+          disabledBackgroundColor: colors.warning.withValues(alpha: 0.4),
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
         ),
         child: isLoading
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: colors.onWarning,
                 ),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 20),
+                  AppIcon(icon, size: AppIconSize.md, color: colors.onWarning),
                   const SizedBox(width: 10),
                   Text(
                     label,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
+                    style: context.appTextTheme.titleMedium?.copyWith(
+                      color: colors.onWarning,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],

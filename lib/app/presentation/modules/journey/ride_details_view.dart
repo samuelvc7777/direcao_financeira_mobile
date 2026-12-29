@@ -5,6 +5,9 @@ import 'package:currency_text_input_formatter/currency_text_input_formatter.dart
 
 import '../../../core/config/app_environment.dart';
 import '../../../core/maps/map_address_launcher_service.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../data/services/address_autocomplete_service.dart';
 import '../../../data/services/ride_route_estimator.dart';
@@ -129,7 +132,7 @@ class _RideDetailsViewState extends State<RideDetailsView> {
     final editedRide = await showModalBottomSheet<RideEntity>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: context.colors.transparent,
       builder: (context) => _RideEditSheet(ride: ride),
     );
 
@@ -167,22 +170,22 @@ class _RideDetailsViewState extends State<RideDetailsView> {
   @override
   Widget build(BuildContext context) {
     final ride = Get.arguments as RideEntity?;
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
     final isDark = context.isDarkMode;
 
     return Scaffold(
-      backgroundColor: context.theme.scaffoldBackgroundColor,
+      backgroundColor: colors.background,
       appBar: CustomAppBar(
         title: 'Detalhes da Corrida',
         subtitle: 'Resumo da corrida salva',
-        leadingIcon: Icons.directions_car_rounded,
+        leadingIcon: AppIcons.car,
         actions: ride == null
             ? null
             : [
                 IconButton(
                   onPressed: _isSubmitting ? null : () => _editRide(ride),
                   tooltip: 'Editar corrida',
-                  icon: const Icon(Icons.edit_rounded),
+                  icon: const AppIcon(AppIcons.edit),
                 ),
               ],
       ),
@@ -197,7 +200,7 @@ class _RideDetailsViewState extends State<RideDetailsView> {
               onFinish: (paymentOption) => _finishRide(ride, paymentOption),
             ),
       body: ride == null
-          ? _RideNotFound(colorScheme: colorScheme)
+          ? const _RideNotFound()
           : _RideDetailsBody(ride: ride, isDark: isDark),
     );
   }
@@ -259,15 +262,16 @@ class _RideEditSheetState extends State<_RideEditSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final insets = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
       padding: EdgeInsets.only(bottom: insets),
       child: Container(
         decoration: BoxDecoration(
-          color: theme.scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          color: colors.surface,
+          borderRadius: AppRadius.sheetTop,
         ),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         child: SafeArea(
@@ -278,22 +282,22 @@ class _RideEditSheetState extends State<_RideEditSheet> {
             children: [
               Text(
                 'Editar corrida',
-                style: theme.textTheme.titleLarge?.copyWith(
+                style: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 'Edite passageiro, valor e enderecos; depois recalcule a rota.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 20),
               _EditField(
                 controller: _passengerController,
                 label: 'Nome do passageiro',
-                icon: Icons.person_outline_rounded,
+                icon: AppIcons.person,
                 hint: 'Opcional',
                 textCapitalization: TextCapitalization.words,
               ),
@@ -301,7 +305,7 @@ class _RideEditSheetState extends State<_RideEditSheet> {
               _EditField(
                 controller: _amountController,
                 label: 'Valor da corrida',
-                icon: Icons.attach_money_rounded,
+                icon: AppIcons.money,
                 hint: 'R\$ 0,00',
                 keyboardType: TextInputType.number,
                 inputFormatters: [
@@ -316,7 +320,7 @@ class _RideEditSheetState extends State<_RideEditSheet> {
                 controller: _originController,
                 label: 'Endereco de origem',
                 hint: 'Digite a origem',
-                icon: Icons.my_location_rounded,
+                icon: AppIcons.myLocation,
                 searchSuggestions: _addressAutocompleteService.search,
               ),
               const SizedBox(height: 14),
@@ -324,7 +328,7 @@ class _RideEditSheetState extends State<_RideEditSheet> {
                 controller: _destinationController,
                 label: 'Endereco de destino',
                 hint: 'Digite o destino',
-                icon: Icons.location_on_outlined,
+                icon: AppIcons.location,
                 searchSuggestions: _addressAutocompleteService.search,
               ),
               const SizedBox(height: 18),
@@ -488,7 +492,7 @@ class _EditField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
@@ -497,20 +501,20 @@ class _EditField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon),
+        prefixIcon: AppIcon(icon),
         filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
+        fillColor: colors.surfaceMuted,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.outlineVariant),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderSubtle),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.outlineVariant),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderSubtle),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.4),
+          borderRadius: AppRadius.lgAll,
+          borderSide: BorderSide(color: colors.borderStrong, width: 1.4),
         ),
       ),
     );
@@ -534,13 +538,14 @@ class _RouteEstimateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,7 +555,7 @@ class _RouteEstimateCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Calculo da rota',
-                  style: context.textTheme.titleMedium?.copyWith(
+                  style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -563,7 +568,7 @@ class _RouteEstimateCard extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.route_rounded),
+                    : const AppIcon(AppIcons.route),
                 label: Text(
                   isEstimatingRoute ? 'Calculando...' : 'Recalcular rota',
                 ),
@@ -575,8 +580,8 @@ class _RouteEstimateCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
                 routeProviderLabel,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -586,7 +591,7 @@ class _RouteEstimateCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricPill(
-                  icon: Icons.straighten_rounded,
+                  icon: AppIcons.straighten,
                   label: 'Km total',
                   value: '${totalKm.toStringAsFixed(1).replaceAll('.', ',')} km',
                 ),
@@ -594,7 +599,7 @@ class _RouteEstimateCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _MetricPill(
-                  icon: Icons.schedule_rounded,
+                  icon: AppIcons.schedule,
                   label: 'Tempo total',
                   value: '$durationMinutes min',
                 ),
@@ -620,30 +625,31 @@ class _MetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(16),
+        color: colors.surfaceMuted,
+        borderRadius: AppRadius.lgAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: colorScheme.primary),
+          AppIcon(icon, size: 18, color: colors.primary),
           const SizedBox(height: 8),
           Text(
             label,
-            style: TextStyle(
-              color: colorScheme.onSurfaceVariant,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: 12,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: TextStyle(
-              color: colorScheme.onSurface,
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w800,
             ),
@@ -657,26 +663,21 @@ class _MetricPill extends StatelessWidget {
 // ─── Estado vazio ──────────────────────────────────────────────────────────
 
 class _RideNotFound extends StatelessWidget {
-  const _RideNotFound({required this.colorScheme});
-
-  final ColorScheme colorScheme;
+  const _RideNotFound();
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.no_transfer_rounded,
-            size: 64,
-            color: colorScheme.onSurfaceVariant,
-          ),
+          AppIcon(AppIcons.noTransfer, size: 64, color: colors.textSecondary),
           const SizedBox(height: 16),
           Text(
             'Corrida nao encontrada.',
-            style: context.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            style: context.appTextTheme.bodyLarge?.copyWith(
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -729,7 +730,7 @@ class _RideDetailsBodyState extends State<_RideDetailsBody>
   Widget build(BuildContext context) {
     final ride = widget.ride;
     final isDark = widget.isDark;
-    final status = RideStatusData.from(ride.status);
+    final status = RideStatusData.from(ride.status, context.colors);
 
     final hPad = Responsive.hp(context, 4.0).clamp(14.0, 20.0);
 
@@ -751,7 +752,7 @@ class _RideDetailsBodyState extends State<_RideDetailsBody>
 
                   RideSectionLabel(
                     label: 'Rota',
-                    icon: Icons.map_rounded,
+                    icon: AppIcons.map,
                     isDark: isDark,
                   ),
                   const SizedBox(height: 6),
@@ -769,7 +770,7 @@ class _RideDetailsBodyState extends State<_RideDetailsBody>
 
                   RideSectionLabel(
                     label: 'Métricas',
-                    icon: Icons.bar_chart_rounded,
+                    icon: AppIcons.barChart,
                     isDark: isDark,
                   ),
                   const SizedBox(height: 6),
@@ -778,7 +779,7 @@ class _RideDetailsBodyState extends State<_RideDetailsBody>
 
                   RideSectionLabel(
                     label: 'Informações',
-                    icon: Icons.info_outline_rounded,
+                    icon: AppIcons.info,
                     isDark: isDark,
                   ),
                   const SizedBox(height: 6),

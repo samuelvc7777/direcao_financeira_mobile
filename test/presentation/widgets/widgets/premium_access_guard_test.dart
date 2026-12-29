@@ -88,6 +88,8 @@ void main() {
 
     await tester.tap(find.text('Acao protegida'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ver planos'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ver planos'));
     await tester.pumpAndSettle();
 

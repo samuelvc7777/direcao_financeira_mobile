@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../domain/entities/ride_entity.dart';
 import '../../widgets/custom_app_bar.dart';
@@ -16,14 +18,14 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.background,
       appBar: const CustomAppBar(
         title: 'Importar print',
         subtitle: 'Distância e duração da corrida',
-        leadingIcon: Icons.document_scanner_outlined,
+        leadingIcon: AppIcons.documentScanner,
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
           ? null
@@ -45,7 +47,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                                   controller.isReadingImage.value
                               ? null
                               : controller.saveRide,
-                          icon: const Icon(Icons.check_rounded),
+                          icon: const AppIcon(AppIcons.check),
                           label: Text(controller.saveButtonLabel),
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(0, 52),
@@ -73,7 +75,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const _SectionTitle(
-                        icon: Icons.straighten_rounded,
+                        icon: AppIcons.straighten,
                         title: 'Medidas da corrida',
                         subtitle: 'Confira a leitura ou digite os valores.',
                       ),
@@ -85,7 +87,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                       const SizedBox(height: 14),
                       Text(
                         'Até o embarque · opcional',
-                        style: context.theme.textTheme.labelLarge,
+                        style: context.appTextTheme.labelLarge,
                       ),
                       const SizedBox(height: 8),
                       _MeasureFields(
@@ -101,7 +103,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const _SectionTitle(
-                        icon: Icons.receipt_long_outlined,
+                        icon: AppIcons.receipt,
                         title: 'Dados do lançamento',
                         subtitle: 'Informe o valor e a forma de pagamento.',
                       ),
@@ -118,7 +120,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                         controller: controller.amountController,
                         label: 'Valor da corrida',
                         hint: r'R$ 0,00',
-                        icon: Icons.attach_money_rounded,
+                        icon: AppIcons.money,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           CurrencyTextInputFormatter.currency(
@@ -146,7 +148,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                             controller: controller.passengerController,
                             label: 'Nome',
                             hint: 'Opcional',
-                            icon: Icons.person_outline_rounded,
+                            icon: AppIcons.person,
                             textCapitalization: TextCapitalization.words,
                           ),
                           const SizedBox(height: 10),
@@ -154,7 +156,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                             controller: controller.passengerRatingController,
                             label: 'Nota',
                             hint: 'Opcional',
-                            icon: Icons.star_outline_rounded,
+                            icon: AppIcons.star,
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
@@ -168,7 +170,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                       ),
                       Obx(
                         () => _InfoPill(
-                          icon: Icons.schedule_rounded,
+                          icon: AppIcons.schedule,
                           label: controller.parsedDateTimeLabel,
                         ),
                       ),
@@ -194,7 +196,8 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
   }
 
   Widget _buildImageCard(BuildContext context) {
-    final colors = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     return _SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,42 +212,45 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
+                    color: colors.surfaceSubtle,
+                    borderRadius: AppRadius.lgAll,
+                    border: Border.all(color: colors.borderSubtle),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (image == null) ...[
-                        Icon(
-                          Icons.document_scanner_outlined,
-                          color: colors.onPrimaryContainer,
+                        AppIcon(
+                          AppIcons.documentScanner,
+                          color: colors.textPrimary,
                           size: 32,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           'Selecione o print da corrida',
-                          style: context.theme.textTheme.titleLarge?.copyWith(
-                            color: colors.onPrimaryContainer,
+                          style: textTheme.titleLarge?.copyWith(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Use uma imagem em que os km e os minutos apareçam.',
-                          style: TextStyle(color: colors.onPrimaryContainer),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                          ),
                         ),
                       ] else
                         Center(
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: AppRadius.smAll,
                             child: Image.file(
                               image,
                               height: 156,
                               fit: BoxFit.contain,
                               semanticLabel: 'Prévia do print selecionado',
                               errorBuilder: (_, _, _) =>
-                                  const Icon(Icons.broken_image_outlined),
+                                  const AppIcon(AppIcons.brokenImage),
                             ),
                           ),
                         ),
@@ -253,7 +259,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                         onPressed: isReading || controller.isSaving.value
                             ? null
                             : controller.pickImage,
-                        icon: const Icon(Icons.photo_library_outlined),
+                        icon: const AppIcon(AppIcons.photoLibrary),
                         label: Text(
                           image == null
                               ? 'Escolher na galeria'
@@ -273,10 +279,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                   const SizedBox(height: 12),
                   Semantics(
                     liveRegion: true,
-                    child: Text(
-                      status,
-                      style: context.theme.textTheme.bodyMedium,
-                    ),
+                    child: Text(status, style: textTheme.bodyMedium),
                   ),
                 ],
               ],
@@ -295,7 +298,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
                           controller.isSaving.value
                       ? null
                       : () => _openRideSelector(context),
-                  icon: const Icon(Icons.history_rounded),
+                  icon: const AppIcon(AppIcons.history),
                   label: Text(
                     controller.isLoadingRides.value
                         ? 'Buscando corridas…'
@@ -326,7 +329,7 @@ class ImportRidePhotoView extends GetView<ImportRidePhotoController> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: context.colors.transparent,
       builder: (context) => _RideSelectorSheet(
         rides: controller.availableRides,
         selectedRide: controller.selectedRide.value,
@@ -347,30 +350,25 @@ class _SelectedRideSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: hasSelection
-            ? AppColors.emerald.withValues(alpha: 0.12)
-            : colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: hasSelection ? colors.positiveSoft : colors.surface,
+        borderRadius: AppRadius.mdAll,
         border: Border.all(
           color: hasSelection
-              ? AppColors.emerald.withValues(alpha: 0.35)
-              : colorScheme.outlineVariant,
+              ? colors.positive.withValues(alpha: 0.35)
+              : colors.borderSubtle,
         ),
       ),
       child: Row(
         children: [
-          Icon(
-            hasSelection
-                ? Icons.check_circle_outline_rounded
-                : Icons.radio_button_unchecked_rounded,
-            color: hasSelection
-                ? AppColors.emerald
-                : colorScheme.onSurfaceVariant,
+          AppIcon(
+            hasSelection ? AppIcons.checkCircle : AppIcons.radioUnchecked,
+            color: hasSelection ? colors.onPositiveSoft : colors.textSecondary,
             size: 18,
           ),
           const SizedBox(width: 8),
@@ -379,10 +377,10 @@ class _SelectedRideSummary extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: textTheme.labelMedium?.copyWith(
                 color: hasSelection
-                    ? AppColors.emerald
-                    : colorScheme.onSurfaceVariant,
+                    ? colors.onPositiveSoft
+                    : colors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
@@ -407,7 +405,7 @@ class _RideSelectorSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
 
     return SafeArea(
@@ -416,9 +414,9 @@ class _RideSelectorSheet extends StatelessWidget {
         child: Container(
           constraints: BoxConstraints(maxHeight: maxHeight, maxWidth: 720),
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: colorScheme.outlineVariant),
+            color: colors.surface,
+            borderRadius: AppRadius.sheetTop,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -431,22 +429,22 @@ class _RideSelectorSheet extends StatelessWidget {
                       width: 42,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(999),
+                        color: colors.borderSubtle,
+                        borderRadius: AppRadius.pillAll,
                       ),
                     ),
                     const Spacer(),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(AppIcons.close),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(18, 0, 18, 14),
                 child: _SectionTitle(
-                  icon: Icons.directions_car_filled_outlined,
+                  icon: AppIcons.carFilled,
                   title: 'Selecionar corrida',
                   subtitle: 'Mais recentes primeiro',
                 ),
@@ -483,15 +481,15 @@ class _RideSelectorEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
       child: Text(
         'Nenhuma corrida encontrada.',
         textAlign: TextAlign.center,
-        style: TextStyle(
-          color: colorScheme.onSurfaceVariant,
+        style: context.appTextTheme.bodyMedium?.copyWith(
+          color: colors.textSecondary,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -512,36 +510,29 @@ class _RideSelectorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgAll,
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.royalBlue.withValues(alpha: 0.12)
-                : colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
+            color: isSelected ? colors.surfaceSelected : colors.surface,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
-              color: isSelected
-                  ? AppColors.royalBlue
-                  : colorScheme.outlineVariant,
+              color: isSelected ? colors.borderStrong : colors.borderSubtle,
               width: isSelected ? 1.6 : 1,
             ),
           ),
           child: Row(
             children: [
-              Icon(
-                isSelected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: isSelected
-                    ? AppColors.royalBlue
-                    : colorScheme.onSurfaceVariant,
+              AppIcon(
+                isSelected ? AppIcons.checkCircle : AppIcons.radioUnchecked,
+                color: isSelected ? colors.primary : colors.textSecondary,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -552,8 +543,8 @@ class _RideSelectorTile extends StatelessWidget {
                       '${ride.date} ${ride.time} - ${_formatRideCents(ride.grossValueCents)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
@@ -563,8 +554,8 @@ class _RideSelectorTile extends StatelessWidget {
                       '${ride.passenger} · ${ride.totalKm.toStringAsFixed(1).replaceAll('.', ',')} km · ${ride.durationMinutes} min',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -597,7 +588,7 @@ class _MeasureFields extends StatelessWidget {
       controller: distance,
       label: 'Distância (km)',
       hint: 'Ex. 8,5',
-      icon: Icons.straighten_rounded,
+      icon: AppIcons.straighten,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: TextInputAction.next,
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
@@ -606,7 +597,7 @@ class _MeasureFields extends StatelessWidget {
       controller: duration,
       label: 'Duração (min)',
       hint: 'Ex. 18',
-      icon: Icons.timer_outlined,
+      icon: AppIcons.timer,
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.next,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -643,13 +634,13 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Material(
-      color: colorScheme.surface,
+      color: colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: colorScheme.outlineVariant),
+        borderRadius: AppRadius.lgAll,
+        side: BorderSide(color: colors.borderSubtle),
       ),
       child: Padding(padding: const EdgeInsets.all(18), child: child),
     );
@@ -669,11 +660,12 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
-        Icon(icon, color: AppColors.royalBlue),
+        AppIcon(icon, color: colors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -681,16 +673,16 @@ class _SectionTitle extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
+                style: textTheme.titleMedium?.copyWith(
+                  color: colors.textPrimary,
                   fontWeight: FontWeight.w800,
                   fontSize: Responsive.sp(context, 17).clamp(16.0, 19.0),
                 ),
               ),
               Text(
                 subtitle,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: Responsive.sp(context, 12).clamp(11.0, 13.0),
                 ),
               ),
@@ -710,21 +702,23 @@ class _InfoPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.royalBlue.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
+        color: colors.surfaceMuted,
+        borderRadius: AppRadius.mdAll,
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.royalBlue, size: 18),
+          AppIcon(icon, color: colors.textPrimary, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppColors.royalBlue,
+              style: context.appTextTheme.labelLarge?.copyWith(
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -758,11 +752,11 @@ class _PlatformSelector extends StatelessWidget {
           _ChoiceTile(
             label: platform == 'MeLevaSJ' ? 'Me Leva SJ' : platform,
             icon: switch (platform) {
-              'Uber' => Icons.directions_car_filled_outlined,
-              '99' => Icons.local_taxi_outlined,
-              'MoveSJ' => Icons.alt_route_rounded,
-              'MeLevaSJ' => Icons.two_wheeler_outlined,
-              _ => Icons.directions_car_outlined,
+              'Uber' => AppIcons.carFilled,
+              '99' => AppIcons.taxi,
+              'MoveSJ' => AppIcons.altRoute,
+              'MeLevaSJ' => AppIcons.motorcycle,
+              _ => AppIcons.car,
             },
             selected: selectedPlatform == platform,
             onTap: () => onSelected(platform),
@@ -851,11 +845,11 @@ class _ChoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.theme.colorScheme;
+    final colors = context.colors;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppRadius.mdAll,
       side: BorderSide(
-        color: selected ? colors.primary : colors.outlineVariant,
+        color: selected ? colors.borderStrong : colors.borderSubtle,
         width: selected ? 1.5 : 1,
       ),
     );
@@ -864,7 +858,7 @@ class _ChoiceTile extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? colors.primaryContainer : colors.surface,
+        color: selected ? colors.surfaceSelected : colors.surface,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -880,34 +874,28 @@ class _ChoiceTile extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: selected
-                            ? colors.primary
-                            : colors.primaryContainer.withValues(alpha: 0.55),
-                        borderRadius: BorderRadius.circular(8),
+                        color: selected ? colors.primary : colors.surfaceMuted,
+                        borderRadius: AppRadius.smAll,
                       ),
-                      child: Icon(
+                      child: AppIcon(
                         icon,
                         size: 17,
-                        color: selected
-                            ? colors.onPrimary
-                            : colors.onPrimaryContainer,
+                        color: selected ? colors.onPrimary : colors.textPrimary,
                       ),
                     ),
                     if (selected)
-                      Icon(
-                        Icons.check_circle_rounded,
+                      AppIcon(
+                        AppIcons.checkCircle,
                         size: 16,
-                        color: colors.onPrimaryContainer,
+                        color: colors.primary,
                       ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   label,
-                  style: context.theme.textTheme.labelLarge?.copyWith(
-                    color: selected
-                        ? colors.onPrimaryContainer
-                        : colors.onSurface,
+                  style: context.appTextTheme.labelLarge?.copyWith(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -935,23 +923,23 @@ class _RideTotalsPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.royalBlue.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.royalBlue.withValues(alpha: 0.22)),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Resumo da corrida',
-            style: TextStyle(
-              color: colorScheme.onSurface,
+            style: context.appTextTheme.labelLarge?.copyWith(
+              color: colors.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w800,
             ),
@@ -961,13 +949,10 @@ class _RideTotalsPreview extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _RideTotalChip(
-                icon: Icons.straighten_rounded,
-                label: totalDistance,
-              ),
-              _RideTotalChip(icon: Icons.timer_outlined, label: totalDuration),
-              _RideTotalChip(icon: Icons.trending_up_rounded, label: gainPerKm),
-              _RideTotalChip(icon: Icons.speed_rounded, label: gainPerHour),
+              _RideTotalChip(icon: AppIcons.straighten, label: totalDistance),
+              _RideTotalChip(icon: AppIcons.timer, label: totalDuration),
+              _RideTotalChip(icon: AppIcons.trendingUp, label: gainPerKm),
+              _RideTotalChip(icon: AppIcons.speed, label: gainPerHour),
             ],
           ),
         ],
@@ -984,24 +969,24 @@ class _RideTotalChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surface,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: AppColors.royalBlue),
+          AppIcon(icon, size: 16, color: colors.textPrimary),
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
-              color: colorScheme.onSurface,
+            style: context.appTextTheme.labelMedium?.copyWith(
+              color: colors.textPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w800,
             ),

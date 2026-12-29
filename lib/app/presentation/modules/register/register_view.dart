@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../formatters/br_text_input_formatters.dart';
 import '../../widgets/auth_primary_button.dart';
 import '../../widgets/auth_sensitive_data_consent_sheet.dart';
 import '../../widgets/auth_text_field.dart';
-import '../../formatters/br_text_input_formatters.dart';
 import 'register_controller.dart';
 import 'widgets/password_requirements_panel.dart';
 import 'widgets/register_header.dart';
@@ -15,22 +18,24 @@ class RegisterView extends GetView<RegisterController> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark
-        ? const Color(0xFF0B1120)
-        : const Color(0xFFF8FAFC);
-    final secondary = isDark
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF64748B);
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: colors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: background,
+        backgroundColor: colors.background,
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xxl,
+              0,
+              AppSpacing.xxl,
+              AppSpacing.xxl,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 390),
@@ -38,32 +43,32 @@ class RegisterView extends GetView<RegisterController> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 247, child: RegisterHeader()),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpacing.xl + 2),
                     AuthTextField(
                       controller: controller.nameController,
                       label: 'Nome completo',
                       hint: 'Seu nome',
-                      icon: Icons.person_outline_rounded,
+                      icon: AppIcons.person,
                       height: 60,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     AuthTextField(
                       controller: controller.emailController,
                       label: 'E-mail',
                       hint: 'seu@email.com',
-                      icon: Icons.mail_outline_rounded,
+                      icon: AppIcons.mail,
                       height: 60,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     AuthTextField(
                       controller: controller.phoneController,
                       label: 'Telefone',
                       hint: '(11) 99999-9999',
-                      icon: Icons.phone_android_rounded,
+                      icon: AppIcons.phone,
                       height: 60,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
@@ -71,7 +76,7 @@ class RegisterView extends GetView<RegisterController> {
                         DigitsMaskTextInputFormatter('(##) #####-####'),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     Obx(
                       () => controller.showReferralCodeInput.value
                           ? Column(
@@ -80,14 +85,14 @@ class RegisterView extends GetView<RegisterController> {
                                   controller: controller.referralCodeController,
                                   label: 'Codigo de indicacao',
                                   hint: 'Opcional',
-                                  icon: Icons.card_giftcard_rounded,
+                                  icon: AppIcons.cardGiftcard,
                                   height: 60,
                                   keyboardType: TextInputType.text,
                                   textCapitalization:
                                       TextCapitalization.characters,
                                   textInputAction: TextInputAction.next,
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: AppSpacing.md),
                               ],
                             )
                           : const SizedBox.shrink(),
@@ -97,20 +102,20 @@ class RegisterView extends GetView<RegisterController> {
                         controller: controller.passwordController,
                         label: 'Senha',
                         hint: 'Mínimo 8 caracteres',
-                        icon: Icons.lock_outline_rounded,
+                        icon: AppIcons.lock,
                         height: 60,
                         obscureText: !controller.isPasswordVisible.value,
                         onTogglePassword: controller.togglePasswordVisibility,
                         textInputAction: TextInputAction.next,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     Obx(
                       () => AuthTextField(
                         controller: controller.confirmPasswordController,
                         label: 'Confirme sua senha',
                         hint: 'Digite a mesma senha',
-                        icon: Icons.sync_rounded,
+                        icon: AppIcons.sync,
                         height: 60,
                         obscureText: !controller.isConfirmPasswordVisible.value,
                         onTogglePassword:
@@ -119,9 +124,9 @@ class RegisterView extends GetView<RegisterController> {
                         onSubmitted: (_) => _submit(context),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpacing.xl + 2),
                     const PasswordRequirementsPanel(),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpacing.xl + 2),
                     Obx(
                       () => AuthPrimaryButton(
                         label: 'CADASTRAR AGORA',
@@ -129,15 +134,13 @@ class RegisterView extends GetView<RegisterController> {
                         onPressed: () => _submit(context),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.xs + 2),
                     TextButton(
                       onPressed: Get.back,
                       child: Text(
                         'Já possui uma conta? Faça Login',
-                        style: TextStyle(
-                          color: secondary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                        style: textTheme.labelLarge?.copyWith(
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),

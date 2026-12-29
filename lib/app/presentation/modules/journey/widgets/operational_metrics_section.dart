@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../journey_controller.dart';
@@ -30,15 +33,16 @@ class _OperationalMetricsSectionState extends State<OperationalMetricsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final isDark = context.theme.brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colorScheme.outlineVariant, width: 1),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,14 +55,12 @@ class _OperationalMetricsSectionState extends State<OperationalMetricsSection> {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.black
-                        : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    color: colors.surfaceMuted,
+                    borderRadius: AppRadius.mdAll,
                   ),
-                  child: const Icon(
-                    Icons.show_chart_rounded,
-                    color: AppColors.royalBlue,
+                  child: AppIcon(
+                    AppIcons.showChart,
+                    color: colors.primary,
                     size: 18,
                   ),
                 ),
@@ -69,17 +71,17 @@ class _OperationalMetricsSectionState extends State<OperationalMetricsSection> {
                     children: [
                       Text(
                         'Métricas Operacionais',
-                        style: context.textTheme.titleLarge?.copyWith(
+                        style: textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurface,
+                          color: colors.textPrimary,
                           fontSize: 17,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Desempenho, ganhos e custos das suas corridas',
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
                           fontSize: 12.5,
                           height: 1.15,
                         ),
@@ -116,32 +118,26 @@ class _PaymentMethodsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<JourneyController>();
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Material(
-        color: Colors.transparent,
+        color: colors.transparent,
         child: InkWell(
           onTap: controller.togglePaymentMethodSection,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: AppRadius.lgAll,
           child: Obx(
             () => Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.royalBlue.withValues(alpha: 0.08),
-                    AppColors.royalBlue.withValues(alpha: 0.02),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
+                color: colors.surfaceSubtle,
+                borderRadius: AppRadius.lgAll,
                 border: Border.all(
                   color: controller.isPaymentMethodSectionExpanded.value
-                      ? AppColors.royalBlue.withValues(alpha: 0.3)
-                      : colorScheme.onSurface.withValues(alpha: 0.08),
+                      ? colors.borderStrong
+                      : colors.borderSubtle,
                   width: 1,
                 ),
               ),
@@ -154,12 +150,12 @@ class _PaymentMethodsHeader extends StatelessWidget {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.royalBlue.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(14),
+                            color: colors.surfaceMuted,
+                            borderRadius: AppRadius.mdAll,
                           ),
-                          child: const Icon(
-                            Icons.account_balance_wallet_rounded,
-                            color: AppColors.royalBlue,
+                          child: AppIcon(
+                            AppIcons.wallet,
+                            color: colors.primary,
                             size: 22,
                           ),
                         ),
@@ -170,8 +166,8 @@ class _PaymentMethodsHeader extends StatelessWidget {
                             children: [
                               Text(
                                 'Formas de pagamento',
-                                style: TextStyle(
-                                  color: colorScheme.onSurface,
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: colors.textPrimary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
                                 ),
@@ -185,10 +181,8 @@ class _PaymentMethodsHeader extends StatelessWidget {
                                   : Text(
                                       '${controller.totalRides.value} corridas concluidas',
                                       softWrap: true,
-                                      style: TextStyle(
-                                        color: colorScheme.onSurface.withValues(
-                                          alpha: 0.6,
-                                        ),
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: colors.textSecondary,
                                         fontWeight: FontWeight.w500,
                                         fontSize: 12.5,
                                       ),
@@ -204,21 +198,19 @@ class _PaymentMethodsHeader extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: colorScheme.onSurface.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(999),
+                      color: colors.surfaceMuted,
+                      borderRadius: AppRadius.pillAll,
                     ),
                     child: Center(
                       child: AnimatedRotation(
                         turns: controller.isPaymentMethodSectionExpanded.value
                             ? -0.5
                             : 0,
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeOutCubic,
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: isDark
-                              ? Colors.white70
-                              : colorScheme.onSurface.withValues(alpha: 0.62),
+                        duration: AppMotion.normal,
+                        curve: AppMotion.standard,
+                        child: AppIcon(
+                          AppIcons.keyboardArrowDown,
+                          color: colors.textSecondary,
                           size: 20,
                         ),
                       ),

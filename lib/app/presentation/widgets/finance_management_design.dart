@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
 import '../modules/home/widgets/home_design.dart';
 
 enum FinanceSection {
@@ -8,16 +13,14 @@ enum FinanceSection {
     'Gerencie suas contas e saldos',
     'Suas contas',
     'Adicionar conta',
-    Icons.account_balance_wallet,
-    HomeDesign.cyan,
+    AppIcons.wallet,
   ),
   cards(
     'Meus cartões',
     'Gerencie seus cartões e faturas',
     'Seus cartões',
     'Adicionar cartão',
-    Icons.credit_card,
-    HomeDesign.violet,
+    AppIcons.creditCard,
   );
 
   const FinanceSection(
@@ -26,7 +29,6 @@ enum FinanceSection {
     this.listTitle,
     this.addLabel,
     this.icon,
-    this.dot,
   );
 
   final String title;
@@ -34,27 +36,25 @@ enum FinanceSection {
   final String listTitle;
   final String addLabel;
   final IconData icon;
-  final Color dot;
+
+  Color dot(AppColorTokens colors) => switch (this) {
+    accounts => colors.teal,
+    cards => colors.purple,
+  };
 
   Color container(HomeDesign design) => switch (this) {
-    accounts => design.tone(0xffd8f6ff, 0xff004e5c),
-    cards => design.purple,
+    accounts => design.colors.tealSoft,
+    cards => design.colors.purpleSoft,
   };
 
   Color onContainer(HomeDesign design) => switch (this) {
-    accounts => design.tone(0xff001f26, 0xffd8f6ff),
-    cards => design.onPurple,
+    accounts => design.colors.onTealSoft,
+    cards => design.colors.onPurpleSoft,
   };
 
-  Color accent(HomeDesign design) => switch (this) {
-    accounts => design.tone(0xff00687a, 0xff4cd7f6),
-    cards => design.tone(0xff5516be, 0xffd0bcff),
-  };
+  Color accent(HomeDesign design) => design.colors.primary;
 
-  Color onAccent(HomeDesign design) => switch (this) {
-    accounts => design.tone(0xffffffff, 0xff003640),
-    cards => design.tone(0xffffffff, 0xff3c0091),
-  };
+  Color onAccent(HomeDesign design) => design.colors.onPrimary;
 }
 
 class FinancePage extends StatelessWidget {
@@ -78,8 +78,9 @@ class FinancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = design.colors;
     return Scaffold(
-      backgroundColor: design.background,
+      backgroundColor: colors.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -87,29 +88,38 @@ class FinancePage extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
                   decoration: footer == null
                       ? null
                       : BoxDecoration(
                           border: Border(
-                            bottom: BorderSide(
-                              color: design.outline.withValues(alpha: .6),
-                            ),
+                            bottom: BorderSide(color: colors.borderSubtle),
                           ),
                         ),
                   child: Row(
-                    spacing: 12,
+                    spacing: AppSpacing.md,
                     children: [
                       IconButton.outlined(
                         tooltip: 'Voltar',
                         onPressed: onBack ?? () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.arrow_back, size: 20),
+                        icon: const AppIcon(
+                          AppIcons.arrowBack,
+                          size: AppIconSize.md,
+                        ),
                         style: IconButton.styleFrom(
                           minimumSize: const Size.square(40),
                           padding: EdgeInsets.zero,
-                          backgroundColor: design.surface,
-                          foregroundColor: design.ink,
-                          side: BorderSide(color: design.outline),
+                          backgroundColor: colors.surfaceSubtle,
+                          foregroundColor: colors.textPrimary,
+                          side: BorderSide(color: colors.borderSubtle),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: AppRadius.smAll,
+                          ),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                       ),
@@ -117,8 +127,8 @@ class FinancePage extends StatelessWidget {
                         section.icon,
                         section.container(design),
                         section.onContainer(design),
-                        radius: 12,
-                        iconSize: 24,
+                        radius: AppRadius.sm,
+                        iconSize: AppIconSize.lg,
                       ),
                       Expanded(
                         child: Column(
@@ -167,13 +177,17 @@ class FinanceSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = design.colors;
     return Row(
-      spacing: 8,
+      spacing: AppSpacing.sm,
       children: [
         Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: section.dot, shape: BoxShape.circle),
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: section.dot(colors),
+            shape: BoxShape.circle,
+          ),
         ),
         Expanded(
           child: Semantics(
@@ -184,19 +198,26 @@ class FinanceSectionTitle extends StatelessWidget {
         if (onAdd != null)
           FilledButton.icon(
             onPressed: onAdd,
-            icon: const Icon(Icons.add, size: 16),
+            icon: AppIcon(
+              AppIcons.add,
+              size: AppIconSize.sm,
+              color: colors.onPrimary,
+            ),
             label: Text(
               section.addLabel,
-              style: design.label.copyWith(color: section.onContainer(design)),
+              style: design.label.copyWith(color: colors.onPrimary),
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: section.container(design),
-              foregroundColor: section.onContainer(design),
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
               minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs + 2,
+              ),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.smAll,
               ),
             ),
           ),
@@ -220,15 +241,18 @@ class FinanceEditButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
-    final color = section.accent(design);
+    final color = design.colors.accentInfo;
     return TextButton.icon(
       onPressed: onPressed,
-      icon: const Icon(Icons.edit_outlined, size: 16),
+      icon: AppIcon(AppIcons.edit, size: AppIconSize.sm, color: color),
       label: Text(label, style: design.label.copyWith(color: color)),
       style: TextButton.styleFrom(
         foregroundColor: color,
         minimumSize: const Size(0, 32),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xs,
+          vertical: AppSpacing.xs,
+        ),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
@@ -252,30 +276,40 @@ class FinanceEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = design.colors;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: (constraints.maxHeight - 20).clamp(0, double.infinity),
+            minHeight: (constraints.maxHeight - AppSpacing.xl).clamp(
+              0,
+              double.infinity,
+            ),
           ),
           child: Center(
             child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: design.panel(radius: 20),
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              decoration: design.panel(radius: AppRadius.md),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 12,
+                spacing: AppSpacing.md,
                 children: [
                   homeIcon(
                     section.icon,
                     section.container(design),
                     section.onContainer(design),
-                    size: 56,
-                    iconSize: 30,
+                    size: 52,
+                    iconSize: AppIconSize.xl,
+                    radius: AppRadius.md,
                   ),
                   Column(
-                    spacing: 4,
+                    spacing: AppSpacing.xs,
                     children: [
                       Text(
                         title,
@@ -285,7 +319,9 @@ class FinanceEmpty extends StatelessWidget {
                       Text(
                         message,
                         textAlign: TextAlign.center,
-                        style: design.style(14, 20, color: design.muted),
+                        style: context.appTextTheme.bodyMedium?.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -293,12 +329,16 @@ class FinanceEmpty extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: onAdd,
-                      icon: const Icon(Icons.add, size: 20),
+                      icon: AppIcon(
+                        AppIcons.add,
+                        size: AppIconSize.md,
+                        color: colors.onPrimary,
+                      ),
                       label: Text(section.addLabel),
                       style: financeButtonStyle(
                         design,
-                        section.accent(design),
-                        section.onAccent(design),
+                        colors.primary,
+                        colors.onPrimary,
                       ),
                     ),
                   ),
@@ -320,8 +360,8 @@ ButtonStyle financeButtonStyle(
   backgroundColor: background,
   foregroundColor: foreground,
   textStyle: design.labelLarge,
-  minimumSize: const Size(0, 48),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  minimumSize: const Size(0, 50),
+  shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
 );
 
 class FinanceLoading extends StatefulWidget {
@@ -336,7 +376,7 @@ class _FinanceLoadingState extends State<FinanceLoading>
     with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 1),
+    duration: AppMotion.pulse,
     lowerBound: .5,
     value: 1,
   );
@@ -360,73 +400,83 @@ class _FinanceLoadingState extends State<FinanceLoading>
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = design.colors;
     final accounts = widget.section == FinanceSection.accounts;
     Widget bar(double width, double height, {double? radius}) => Container(
       width: width,
       height: height,
       decoration: design.panel(
-        radius: radius ?? height / 2,
-        color: design.tone(0xffe3e1eb, 0xff33343c),
+        radius: radius ?? AppRadius.xs,
+        color: colors.surfaceMuted,
         outlined: false,
       ),
     );
 
     final content = ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.xl,
+      ),
       children: [
         Container(
-          padding: EdgeInsets.all(accounts ? 20 : 16),
+          padding: EdgeInsets.all(accounts ? AppSpacing.xl : AppSpacing.lg),
           decoration: design.panel(
-            radius: 20,
-            color: design.container,
+            radius: AppRadius.md,
+            color: colors.surfaceSubtle,
             outlined: false,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
+            spacing: AppSpacing.md,
             children: [
               bar(96, 16),
-              bar(176, 32, radius: 12),
+              bar(176, 32, radius: AppRadius.sm),
               if (accounts)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
                   child: bar(144, 12),
                 )
               else
                 Container(
-                  padding: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
                   decoration: BoxDecoration(
-                    border: Border(top: BorderSide(color: design.outline)),
+                    border: Border(top: BorderSide(color: colors.borderSubtle)),
                   ),
                   child: Row(
-                    spacing: 12,
+                    spacing: AppSpacing.md,
                     children: [
-                      Expanded(child: bar(double.infinity, 36, radius: 8)),
-                      Expanded(child: bar(double.infinity, 36, radius: 8)),
+                      Expanded(
+                        child: bar(double.infinity, 36, radius: AppRadius.sm),
+                      ),
+                      Expanded(
+                        child: bar(double.infinity, 36, radius: AppRadius.sm),
+                      ),
                     ],
                   ),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.xl),
         Align(alignment: Alignment.centerLeft, child: bar(128, 20)),
         for (var index = 0; index < 2; index++)
           Container(
-            margin: const EdgeInsets.only(top: 12),
-            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(top: AppSpacing.md),
+            padding: AppSpacing.cardInsets,
             decoration: design.panel(),
             child: Column(
-              spacing: 12,
+              spacing: AppSpacing.md,
               children: [
                 Row(
-                  spacing: 12,
+                  spacing: AppSpacing.md,
                   children: [
-                    bar(40, 40, radius: accounts ? 20 : 12),
+                    bar(40, 40, radius: accounts ? AppRadius.pill : AppRadius.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 8,
+                        spacing: AppSpacing.sm,
                         children: [bar(128, 16), bar(96, 12)],
                       ),
                     ),
@@ -459,10 +509,10 @@ class FinanceLoadError extends StatelessWidget {
     return Center(
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.cardInsets,
         children: [
           Text(message, textAlign: TextAlign.center, style: design.body),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           TextButton(onPressed: onRetry, child: const Text('Tentar novamente')),
         ],
       ),

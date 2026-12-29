@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../domain/entities/help_video_entity.dart';
 
 class HelpVideoCard extends StatelessWidget {
@@ -17,27 +20,28 @@ class HelpVideoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final accent = isSelected ? AppColors.electricCyan : colorScheme.primary;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final accent = isSelected ? colors.accentInfo : colors.primary;
     final thumbnailUrl = video.resolvedThumbnailUrl;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppRadius.lgAll,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: AppMotion.normal,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: isSelected
-                ? accent.withValues(alpha: 0.12)
-                : colorScheme.surface,
-            borderRadius: BorderRadius.circular(20),
+                ? colors.accentInfoSoft
+                : colors.surface,
+            borderRadius: AppRadius.lgAll,
             border: Border.all(
               color: isSelected
-                  ? accent.withValues(alpha: 0.42)
-                  : colorScheme.outlineVariant,
+                  ? accent
+                  : colors.borderSubtle,
             ),
           ),
           child: Row(
@@ -46,15 +50,8 @@ class HelpVideoCard extends StatelessWidget {
                 width: 78,
                 height: 54,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: thumbnailUrl.isEmpty
-                      ? LinearGradient(
-                          colors: [
-                            accent.withValues(alpha: 0.34),
-                            colorScheme.surfaceContainerHighest,
-                          ],
-                        )
-                      : null,
+                  color: thumbnailUrl.isEmpty ? colors.surfaceMuted : null,
+                  borderRadius: AppRadius.mdAll,
                   image: thumbnailUrl.isEmpty
                       ? null
                       : DecorationImage(
@@ -64,13 +61,13 @@ class HelpVideoCard extends StatelessWidget {
                 ),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.20),
-                    borderRadius: BorderRadius.circular(14),
+                    color: colors.scrim,
+                    borderRadius: AppRadius.mdAll,
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.play_arrow_rounded,
-                      color: Colors.white,
+                  child: Center(
+                    child: AppIcon(
+                      AppIcons.play,
+                      color: colors.onMedia,
                       size: 32,
                     ),
                   ),
@@ -85,9 +82,8 @@ class HelpVideoCard extends StatelessWidget {
                       video.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 14,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -96,9 +92,8 @@ class HelpVideoCard extends StatelessWidget {
                       video.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 12,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         height: 1.25,
                         fontWeight: FontWeight.w600,
                       ),
@@ -107,11 +102,9 @@ class HelpVideoCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                isSelected
-                    ? Icons.check_circle_rounded
-                    : Icons.chevron_right_rounded,
-                color: isSelected ? accent : colorScheme.onSurfaceVariant,
+              AppIcon(
+                isSelected ? AppIcons.checkCircle : AppIcons.chevronRight,
+                color: isSelected ? accent : colors.textSecondary,
               ),
             ],
           ),

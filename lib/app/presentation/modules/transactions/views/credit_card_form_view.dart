@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/category_entity.dart';
 import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../../domain/entities/transaction_entity.dart';
@@ -118,7 +121,7 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
               onChanged: (card) => selectedCard.value = card,
               itemLabel: (card) => card.name,
               itemSubtitle: _cardDetails,
-              icon: Icons.credit_card,
+              icon: AppIcons.creditCard,
               accent: accent,
               badgeColor: tint,
             ),
@@ -131,7 +134,7 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
               onChanged: (category) => selectedCategory.value = category,
               itemLabel: (category) => category.name,
               itemIcon: transactionCategoryIcon,
-              icon: Icons.category_outlined,
+              icon: AppIcons.category,
               accent: accent,
               badgeColor: tint,
               grid: true,
@@ -160,9 +163,10 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
     bool editing,
   ) {
     final count = installmentCount.value;
+    final tokens = context.colors;
     return TransactionFormCard(
       child: Row(
-        spacing: 8,
+        spacing: AppSpacing.sm,
         children: [
           Expanded(
             child: Column(
@@ -184,7 +188,7 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
                     return Text(
                       summary,
                       style: transactionFormCaption.copyWith(
-                        color: colors.onSurfaceVariant,
+                        color: tokens.textSecondary,
                       ),
                     );
                   },
@@ -196,18 +200,17 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
             IconButton.outlined(
               tooltip: 'Diminuir parcelas',
               style: IconButton.styleFrom(
-                foregroundColor: colors.onSurface,
-                backgroundColor: colors.formSheetSurface,
-                side: BorderSide(color: colors.outlineVariant),
+                foregroundColor: tokens.textPrimary,
+                backgroundColor: tokens.surface,
+                side: BorderSide(color: tokens.borderSubtle),
               ),
               onPressed: count > 1 ? _decrementInstallments : null,
-              icon: const Icon(Icons.remove, size: 18),
+              icon: const AppIcon(AppIcons.remove, size: 18),
             ),
           Text(
             '${count}x',
-            style: TextStyle(
+            style: context.appTextTheme.titleMedium?.copyWith(
               color: accent,
-              fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -219,7 +222,7 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
                 foregroundColor: accent,
               ),
               onPressed: count < 48 ? _incrementInstallments : null,
-              icon: const Icon(Icons.add, size: 18),
+              icon: AppIcon(AppIcons.add, size: 18, color: accent),
             ),
         ],
       ),
@@ -264,25 +267,31 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
   }
 
   void _showScopeDialog(int amountCents) {
-    final cs = Get.theme.colorScheme;
+    final tokens = context.colors;
+    final textTheme = context.appTextTheme;
     Get.dialog(
       AlertDialog(
-        backgroundColor: cs.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: tokens.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lgAll,
+          side: BorderSide(color: tokens.borderSubtle),
+        ),
         title: Text(
           'Editar Parcelamento',
-          style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.bold),
+          style: textTheme.headlineSmall?.copyWith(color: tokens.textPrimary),
         ),
         content: Text(
           'Deseja aplicar as mudanças apenas nesta parcela ou em todas?',
-          style: TextStyle(color: cs.onSurface.withValues(alpha: 0.72)),
+          style: textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
             child: Text(
               'Cancelar',
-              style: TextStyle(color: cs.onSurface.withValues(alpha: 0.62)),
+              style: textTheme.labelLarge?.copyWith(
+                color: tokens.textSecondary,
+              ),
             ),
           ),
           ElevatedButton(
@@ -291,8 +300,8 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
               _performUpdate(amountCents, TransactionMutationScope.all);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: cs.errorContainer,
-              foregroundColor: cs.onErrorContainer,
+              backgroundColor: tokens.negativeSoft,
+              foregroundColor: tokens.onNegativeSoft,
               elevation: 0,
             ),
             child: const Text('Todas'),
@@ -303,8 +312,9 @@ class _CreditCardFormViewState extends State<CreditCardFormView> {
               _performUpdate(amountCents, TransactionMutationScope.current);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.violet,
-              foregroundColor: cs.onPrimary,
+              backgroundColor: tokens.purple,
+              foregroundColor: tokens.contrastOn(tokens.purple),
+              elevation: 0,
             ),
             child: const Text('Apenas esta'),
           ),

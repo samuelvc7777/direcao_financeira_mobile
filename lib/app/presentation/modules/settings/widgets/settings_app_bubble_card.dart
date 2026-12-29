@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../settings_controller.dart';
 
 class SettingsAppBubbleCard extends StatelessWidget {
@@ -11,18 +13,19 @@ class SettingsAppBubbleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'BALÃO FLUTUANTE',
-          style: TextStyle(
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
+          style: textTheme.labelSmall?.copyWith(
+            color: colors.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
+            letterSpacing: 1.2,
           ),
         ),
         const SizedBox(height: 10),
@@ -35,11 +38,9 @@ class SettingsAppBubbleCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: colorScheme.onSurface.withValues(alpha: 0.08),
-              ),
+              color: colors.surfaceSubtle,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,30 +51,13 @@ class SettingsAppBubbleCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.violet.withValues(alpha: 0.96),
-                            AppColors.royalBlue.withValues(alpha: 0.90),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: colorScheme.onPrimary.withValues(alpha: 0.24),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.violet.withValues(alpha: 0.20),
-                            blurRadius: 14,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
+                        color: colors.surfaceMuted,
+                        borderRadius: AppRadius.lgAll,
                       ),
                       child: Center(
-                        child: Icon(
-                          Icons.bubble_chart_rounded,
-                          color: colorScheme.onPrimary,
+                        child: AppIcon(
+                          AppIcons.bubbleChart,
+                          color: colors.textPrimary,
                           size: 22,
                         ),
                       ),
@@ -85,9 +69,8 @@ class SettingsAppBubbleCard extends StatelessWidget {
                         children: [
                           Text(
                             'Exibir logo sobre outros apps',
-                            style: TextStyle(
-                              color: colorScheme.onSurface,
-                              fontSize: 16,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -96,10 +79,8 @@ class SettingsAppBubbleCard extends StatelessWidget {
                             isEnabled
                                 ? 'Balão ativo fora do app. Toque nele para voltar rapidamente.'
                                 : 'Mostra a logo da Direção Financeira em qualquer tela do celular.',
-                            style: TextStyle(
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.62,
-                              ),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.textSecondary,
                               fontSize: 13,
                             ),
                           ),
@@ -109,10 +90,10 @@ class SettingsAppBubbleCard extends StatelessWidget {
                     Switch(
                       value: isEnabled,
                       onChanged: isBusy ? null : controller.toggleAppBubble,
-                      activeThumbColor: AppColors.aqua,
-                      activeTrackColor: AppColors.royalBlue.withValues(
-                        alpha: 0.3,
-                      ),
+                      activeThumbColor: colors.onPrimary,
+                      activeTrackColor: colors.primary,
+                      inactiveThumbColor: colors.textSecondary,
+                      inactiveTrackColor: colors.surfaceMuted,
                     ),
                   ],
                 ),
@@ -125,21 +106,29 @@ class SettingsAppBubbleCard extends StatelessWidget {
                       label: hasPermission
                           ? 'Permissão liberada'
                           : 'Permissão pendente',
-                      color: hasPermission
-                          ? AppColors.emerald
-                          : AppColors.amber,
+                      backgroundColor: hasPermission
+                          ? colors.positiveSoft
+                          : colors.warningSoft,
+                      foregroundColor: hasPermission
+                          ? colors.onPositiveSoft
+                          : colors.onWarningSoft,
                     ),
                     _StatusChip(
                       label: isEnabled ? 'Balão ligado' : 'Balão desligado',
-                      color: isEnabled ? AppColors.royalBlue : AppColors.rose,
+                      backgroundColor: isEnabled
+                          ? colors.accentInfoSoft
+                          : colors.negativeSoft,
+                      foregroundColor: isEnabled
+                          ? colors.accentInfo
+                          : colors.onNegativeSoft,
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Você pode arrastar o balão pela tela e tocar nele para abrir o app.',
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.54),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textTertiary,
                     fontSize: 12,
                     height: 1.35,
                   ),
@@ -150,7 +139,10 @@ class SettingsAppBubbleCard extends StatelessWidget {
                     onPressed: isBusy
                         ? null
                         : controller.openAppBubblePermissionSettings,
-                    icon: const Icon(Icons.open_in_new_rounded),
+                    icon: const AppIcon(
+                      AppIcons.openInNew,
+                      size: AppIconSize.sm,
+                    ),
                     label: const Text('Liberar permissão'),
                   ),
                 ],
@@ -164,27 +156,31 @@ class SettingsAppBubbleCard extends StatelessWidget {
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.color});
+  const _StatusChip({
+    required this.label,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
 
   final String label;
-  final Color color;
+  final Color backgroundColor;
+  final Color foregroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
+        color: backgroundColor,
+        borderRadius: AppRadius.pillAll,
+        border: Border.all(color: foregroundColor.withValues(alpha: 0.25)),
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: colorScheme.onSurface,
-          fontSize: 12,
+        style: textTheme.labelMedium?.copyWith(
+          color: foregroundColor,
           fontWeight: FontWeight.w700,
         ),
       ),

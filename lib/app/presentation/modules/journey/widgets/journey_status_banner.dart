@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../journey_controller.dart';
 
 class JourneyStatusBanner extends GetView<JourneyController> {
@@ -15,31 +17,35 @@ class JourneyStatusBanner extends GetView<JourneyController> {
         return const SizedBox.shrink();
       }
 
+      final colors = context.colors;
+      final textTheme = context.appTextTheme;
       final isOffline = !controller.isOnline;
-      final color = isOffline ? AppColors.rose : AppColors.amber;
-      final icon = isOffline
-          ? Icons.wifi_off_rounded
-          : Icons.info_outline_rounded;
+      final accent = isOffline ? colors.negative : colors.warning;
+      final background = isOffline ? colors.negativeSoft : colors.warningSoft;
+      final foreground = isOffline
+          ? colors.onNegativeSoft
+          : colors.onWarningSoft;
+      final icon = isOffline ? AppIcons.wifiOff : AppIcons.info;
 
       return Container(
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.28)),
+          color: background,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: accent.withValues(alpha: 0.28)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color, size: 20),
+            AppIcon(icon, color: accent, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: foreground,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -53,7 +59,7 @@ class JourneyStatusBanner extends GetView<JourneyController> {
                     TextButton(
                       onPressed: controller.openTrackingSettings,
                       style: TextButton.styleFrom(
-                        foregroundColor: color,
+                        foregroundColor: accent,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         minimumSize: const Size(0, 36),
                       ),
@@ -63,7 +69,7 @@ class JourneyStatusBanner extends GetView<JourneyController> {
                     TextButton(
                       onPressed: controller.retryJourneyData,
                       style: TextButton.styleFrom(
-                        foregroundColor: color,
+                        foregroundColor: accent,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         minimumSize: const Size(0, 36),
                       ),

@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../domain/entities/help_video_entity.dart';
 
 class HelpVideoFullscreenView extends StatefulWidget {
@@ -113,6 +116,7 @@ class _HelpVideoFullscreenViewState extends State<HelpVideoFullscreenView> {
       );
     }
 
+    final colors = context.colors;
     final size = MediaQuery.sizeOf(context);
     final aspectRatio = size.width / size.height;
     final controller = _controller;
@@ -120,7 +124,7 @@ class _HelpVideoFullscreenViewState extends State<HelpVideoFullscreenView> {
     return PopScope(
       onPopInvokedWithResult: (_, _) => _restoreAppMode(),
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: colors.mediaBackground,
         body: SafeArea(
           top: false,
           bottom: false,
@@ -131,7 +135,7 @@ class _HelpVideoFullscreenViewState extends State<HelpVideoFullscreenView> {
                 child: YoutubePlayer(
                   controller: controller!,
                   aspectRatio: aspectRatio,
-                  backgroundColor: Colors.black,
+                  backgroundColor: colors.mediaBackground,
                   autoFullScreen: false,
                 ),
               ),
@@ -163,11 +167,14 @@ class _ExternalVideoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: colors.mediaBackground,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.mediaBackground,
+        foregroundColor: colors.onMedia,
         elevation: 0,
       ),
       body: SafeArea(
@@ -181,15 +188,13 @@ class _ExternalVideoView extends StatelessWidget {
                   width: 76,
                   height: 76,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.10),
+                    color: colors.onMediaChip,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
+                    border: Border.all(color: colors.onMediaDivider),
                   ),
-                  child: const Icon(
-                    Icons.play_circle_fill_rounded,
-                    color: Colors.white,
+                  child: AppIcon(
+                    AppIcons.playCircle,
+                    color: colors.onMedia,
                     size: 48,
                   ),
                 ),
@@ -197,9 +202,8 @@ class _ExternalVideoView extends StatelessWidget {
                 Text(
                   video.title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
+                  style: textTheme.titleLarge?.copyWith(
+                    color: colors.onMedia,
                     height: 1.2,
                     fontWeight: FontWeight.w900,
                   ),
@@ -208,9 +212,8 @@ class _ExternalVideoView extends StatelessWidget {
                 Text(
                   'Este video sera aberto pelo navegador ou app do seu aparelho.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.66),
-                    fontSize: 14,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.onMediaMuted,
                     height: 1.4,
                     fontWeight: FontWeight.w600,
                   ),
@@ -220,9 +223,8 @@ class _ExternalVideoView extends StatelessWidget {
                   Text(
                     error!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFFCA5A5),
-                      fontSize: 13,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColorTokens.dark.negative,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -239,7 +241,7 @@ class _ExternalVideoView extends StatelessWidget {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.open_in_new_rounded),
+                        : const AppIcon(AppIcons.openInNew),
                     label: Text(isOpening ? 'Abrindo...' : 'Abrir video'),
                   ),
                 ),
@@ -259,16 +261,17 @@ class _CloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
-      color: Colors.black.withValues(alpha: 0.54),
-      borderRadius: BorderRadius.circular(999),
+      color: colors.mediaBackground.withValues(alpha: 0.54),
+      borderRadius: AppRadius.pillAll,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: const SizedBox(
+        borderRadius: AppRadius.pillAll,
+        child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(Icons.close_rounded, color: Colors.white),
+          child: AppIcon(AppIcons.close, color: colors.onMedia),
         ),
       ),
     );

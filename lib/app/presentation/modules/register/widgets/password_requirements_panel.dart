@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../register_controller.dart';
 
 class PasswordRequirementsPanel extends GetView<RegisterController> {
@@ -8,31 +12,25 @@ class PasswordRequirementsPanel extends GetView<RegisterController> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.md + 2),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F2A24) : const Color(0xFFEAF8F0),
-        borderRadius: BorderRadius.circular(18),
-        border: isDark ? Border.all(color: const Color(0xFF1F4D42)) : null,
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Requisitos da senha',
-            style: TextStyle(
-              color: isDark ? const Color(0xFFD1FAE5) : const Color(0xFF0F172A),
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 10),
+          Text('Requisitos da senha', style: textTheme.labelLarge),
+          const SizedBox(height: AppSpacing.sm + 2),
           Obx(
             () => Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: AppSpacing.xs + 2,
+              runSpacing: AppSpacing.xs + 2,
               children: [
                 _RequirementChip(
                   label: '8 caracteres',
@@ -71,33 +69,33 @@ class _RequirementChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor = const Color(0xFF10B981);
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs + 2,
+      ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF162B27) : Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        color: isMet ? colors.positiveSoft : colors.surfaceMuted,
+        borderRadius: AppRadius.pillAll,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            isMet
-                ? Icons.check_circle_outline_rounded
-                : Icons.radio_button_unchecked_rounded,
-            size: 15,
-            color: isMet ? activeColor : const Color(0xFF94A3B8),
+          AppIcon(
+            isMet ? AppIcons.checkCircle : AppIcons.radioUnchecked,
+            size: AppIconSize.xs,
+            color: isMet ? colors.onPositiveSoft : colors.textTertiary,
+            filled: isMet,
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: AppSpacing.xs + 1),
           Text(
             label,
-            style: TextStyle(
-              color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF64748B),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+            style: textTheme.labelSmall?.copyWith(
+              color: isMet ? colors.onPositiveSoft : colors.textSecondary,
             ),
           ),
         ],

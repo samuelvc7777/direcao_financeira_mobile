@@ -6,6 +6,7 @@ class _CostDetailGroupCard extends StatelessWidget {
     required this.totalCents,
     required this.items,
     required this.accentColor,
+    required this.softColor,
     required this.icon,
   });
 
@@ -13,6 +14,7 @@ class _CostDetailGroupCard extends StatelessWidget {
   final int totalCents;
   final List<OperationalCostBreakdownItem> items;
   final Color accentColor;
+  final Color softColor;
   final IconData icon;
 
   @override
@@ -21,22 +23,16 @@ class _CostDetailGroupCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF1A171D)
-            : colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.05)
-              : colorScheme.outlineVariant.withValues(alpha: 0.8),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
@@ -46,17 +42,17 @@ class _CostDetailGroupCard extends StatelessWidget {
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(7),
+                  color: softColor,
+                  borderRadius: AppRadius.smAll,
                 ),
-                child: Icon(icon, color: accentColor, size: 13),
+                child: AppIcon(icon, color: accentColor, size: 13),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.5,
                   ),
@@ -64,8 +60,8 @@ class _CostDetailGroupCard extends StatelessWidget {
               ),
               Text(
                 _formatCurrencyPtBr(totalCents),
-                style: TextStyle(
-                  color: colorScheme.onSurface,
+                style: textTheme.labelMedium?.copyWith(
+                  color: colors.textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 12.5,
                 ),
@@ -91,30 +87,15 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF151218)
-            : colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.05)
-              : colorScheme.outlineVariant.withValues(alpha: 0.8),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? AppColors.rose : colorScheme.shadow).withValues(
-              alpha: isDark ? 0.04 : 0.06,
-            ),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Obx(() {
         final summary = controller.operationalSummaryData;
@@ -125,32 +106,16 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
         final margem = summary.margin;
         final isPositivo = summary.isPositive;
         final isLoading = controller.isPeriodDataLoading.value;
-        final mainColor = isPositivo ? AppColors.emerald : AppColors.rose;
-        final grossColor = AppColors.emerald;
-        final grossGradientColors = [
-          grossColor.withValues(alpha: 0.15),
-          grossColor.withValues(alpha: 0.02),
-        ];
+        final mainColor = isPositivo ? colors.positive : colors.negative;
 
         return Column(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: grossGradientColors,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-                border: Border(
-                  bottom: BorderSide(
-                    color: grossColor.withValues(alpha: 0.15),
-                    width: 1,
-                  ),
-                ),
+                color: colors.positiveSoft,
+                borderRadius: AppRadius.sheetTop,
+                border: Border(bottom: BorderSide(color: colors.borderSubtle)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,13 +129,13 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                             Container(
                               padding: const EdgeInsets.all(2),
                               decoration: BoxDecoration(
-                                color: grossColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
+                                color: colors.surface,
+                                borderRadius: AppRadius.xsAll,
                               ),
-                              child: Icon(
-                                Icons.trending_up_rounded,
+                              child: AppIcon(
+                                AppIcons.trendingUp,
                                 size: 12,
-                                color: grossColor,
+                                color: colors.positive,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -179,10 +144,8 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                                 'Ganhos Brutos',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: colorScheme.onSurface.withValues(
-                                    alpha: 0.7,
-                                  ),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.onPositiveSoft,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.1,
@@ -199,10 +162,8 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: grossColor.withValues(
-                            alpha: isDark ? 0.12 : 0.10,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
+                          color: colors.surface,
+                          borderRadius: AppRadius.lgAll,
                         ),
                         child: isLoading
                             ? const FilteredDataLoadingLine(
@@ -211,10 +172,8 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                               )
                             : Text(
                                 '$viagens corridas',
-                                style: TextStyle(
-                                  color: colorScheme.onSurface.withValues(
-                                    alpha: 0.6,
-                                  ),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.textSecondary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -238,8 +197,8 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                                 child: Text(
                                   _formatCurrencyPtBr(ganhos),
                                   maxLines: 1,
-                                  style: TextStyle(
-                                    color: colorScheme.onSurface,
+                                  style: textTheme.headlineLarge?.copyWith(
+                                    color: colors.textPrimary,
                                     fontSize: 24,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.5,
@@ -256,17 +215,15 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                             children: [
                               Text(
                                 'Margem',
-                                style: TextStyle(
-                                  color: colorScheme.onSurface.withValues(
-                                    alpha: 0.5,
-                                  ),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.textSecondary,
                                   fontSize: 9,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                               Text(
                                 '${margem.toStringAsFixed(1)}%',
-                                style: TextStyle(
+                                style: textTheme.labelMedium?.copyWith(
                                   color: mainColor,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -283,7 +240,7 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
             InkWell(
               onTap: controller.toggleOperationalCostBreakdown,
               borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(16),
+                bottom: Radius.circular(AppRadius.lg),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -294,9 +251,7 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                   children: [
                     Expanded(
                       child: _TopSummaryMetric(
-                        icon: isPositivo
-                            ? Icons.savings_rounded
-                            : Icons.money_off_rounded,
+                        icon: isPositivo ? AppIcons.savings : AppIcons.moneyOff,
                         iconColor: mainColor,
                         title: 'Lucro Líquido',
                         value: _formatCurrencyPtBr(lucro),
@@ -308,12 +263,12 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                       width: 1,
                       height: 28,
                       margin: const EdgeInsets.symmetric(horizontal: 10),
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.9),
+                      color: colors.borderSubtle,
                     ),
                     Expanded(
                       child: _TopSummaryMetric(
-                        icon: Icons.trending_down_rounded,
-                        iconColor: AppColors.rose,
+                        icon: AppIcons.trendingDown,
+                        iconColor: colors.negative,
                         title: 'Custos Totais',
                         value: _formatCurrencyPtBr(custos),
                         isLoading: isLoading,
@@ -322,10 +277,10 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
                     const SizedBox(width: 8),
                     AnimatedRotation(
                       turns: summary.isCostBreakdownExpanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 250),
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: colorScheme.onSurface.withValues(alpha: 0.5),
+                      duration: AppMotion.normal,
+                      child: AppIcon(
+                        AppIcons.keyboardArrowDown,
+                        color: colors.textSecondary,
                         size: 24,
                       ),
                     ),
@@ -339,7 +294,7 @@ class _OperationalSummaryWidget extends GetView<JourneyController> {
               crossFadeState: summary.isCostBreakdownExpanded
                   ? CrossFadeState.showSecond
                   : CrossFadeState.showFirst,
-              duration: const Duration(milliseconds: 250),
+              duration: AppMotion.normal,
             ),
           ],
         );
@@ -355,6 +310,8 @@ class _OperationalCostDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final breakdown = controller.operationalCostBreakdownData;
 
     return Container(
@@ -363,29 +320,16 @@ class _OperationalCostDetails extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Divider(
-            color: Theme.of(
-              context,
-            ).colorScheme.outlineVariant.withValues(alpha: 0.9),
-            height: 1,
-          ),
+          Divider(color: colors.borderSubtle, height: 1),
           const SizedBox(height: 12),
           Row(
             children: [
-              Icon(
-                Icons.receipt_long_outlined,
-                size: 14,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
+              AppIcon(AppIcons.receipt, size: 14, color: colors.textSecondary),
               const SizedBox(width: 6),
               Text(
                 'Detalhamento dos Custos',
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.8),
+                style: textTheme.labelMedium?.copyWith(
+                  color: colors.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -397,16 +341,18 @@ class _OperationalCostDetails extends StatelessWidget {
             title: 'Custos Variáveis',
             totalCents: breakdown.variableCostsCents,
             items: breakdown.variableItems,
-            accentColor: const Color(0xFFF2B84B),
-            icon: Icons.local_gas_station_outlined,
+            accentColor: colors.onWarningSoft,
+            softColor: colors.warningSoft,
+            icon: AppIcons.fuel,
           ),
           const SizedBox(height: 12),
           _CostDetailGroupCard(
             title: 'Custos Fixos',
             totalCents: breakdown.fixedCostsCents,
             items: breakdown.fixedItems,
-            accentColor: AppColors.rose,
-            icon: Icons.business_outlined,
+            accentColor: colors.onNegativeSoft,
+            softColor: colors.negativeSoft,
+            icon: AppIcons.business,
           ),
         ],
       ),
@@ -422,15 +368,16 @@ class _CostDetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Row(
       children: [
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.72),
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -438,8 +385,8 @@ class _CostDetailRow extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           value,
-          style: TextStyle(
-            color: colorScheme.onSurface,
+          style: textTheme.labelMedium?.copyWith(
+            color: colors.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 12,
           ),
@@ -468,22 +415,23 @@ class _TopSummaryMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, color: iconColor, size: 11),
+            AppIcon(icon, color: iconColor, size: 11),
             const SizedBox(width: 4),
             Expanded(
               child: Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.72),
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -500,8 +448,8 @@ class _TopSummaryMetric extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: TextStyle(
-                color: valueColor ?? colorScheme.onSurface,
+              style: textTheme.labelMedium?.copyWith(
+                color: valueColor ?? colors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 12.5,
               ),
@@ -518,6 +466,7 @@ class _PaymentMethodsSectionBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<JourneyController>();
+    final colors = context.colors;
 
     return Obx(() {
       final state = controller.paymentMethodsSectionState;
@@ -563,10 +512,8 @@ class _PaymentMethodsSectionBody extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                 child: Text(
                   '${state.unmappedCount} corridas finalizadas sem forma de pagamento mapeada.',
-                  style: TextStyle(
-                    color: context.theme.colorScheme.onSurface.withValues(
-                      alpha: 0.54,
-                    ),
+                  style: context.appTextTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     fontSize: 11.5,
                   ),
                 ),
@@ -577,7 +524,7 @@ class _PaymentMethodsSectionBody extends StatelessWidget {
         crossFadeState: state.isExpanded
             ? CrossFadeState.showSecond
             : CrossFadeState.showFirst,
-        duration: const Duration(milliseconds: 220),
+        duration: AppMotion.normal,
       );
     });
   }
@@ -590,15 +537,15 @@ class _PaymentMethodSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
@@ -627,23 +574,21 @@ class _PaymentMethodsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
 
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.onSurface.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colorScheme.onSurface.withValues(alpha: 0.05),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Text(
         'Nenhuma corrida finalizada com forma de pagamento encontrada neste periodo.',
-        style: TextStyle(
-          color: colorScheme.onSurface.withValues(alpha: 0.70),
+        style: context.appTextTheme.bodySmall?.copyWith(
+          color: colors.textSecondary,
           fontSize: 12,
           height: 1.35,
         ),
@@ -663,8 +608,9 @@ class _PaymentMethodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final metadata = _paymentMethodMetadata(item.code);
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final metadata = _paymentMethodMetadata(item.code, colors);
     final percentage = totalFinishedRides > 0
         ? (item.count / totalFinishedRides) * 100
         : 0.0;
@@ -673,8 +619,8 @@ class _PaymentMethodCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: metadata.color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
+        color: metadata.softColor,
+        borderRadius: AppRadius.mdAll,
         border: Border.all(color: metadata.color.withValues(alpha: 0.22)),
       ),
       child: Row(
@@ -683,10 +629,10 @@ class _PaymentMethodCard extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: metadata.color.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(10),
+              color: colors.surface,
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(metadata.icon, color: metadata.color, size: 17),
+            child: AppIcon(metadata.icon, color: metadata.color, size: 17),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -695,8 +641,8 @@ class _PaymentMethodCard extends StatelessWidget {
               children: [
                 Text(
                   metadata.label,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
+                  style: textTheme.labelLarge?.copyWith(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -706,8 +652,8 @@ class _PaymentMethodCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${item.count} corridas',
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.70),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                     fontSize: 11.5,
                   ),
                 ),
@@ -718,12 +664,12 @@ class _PaymentMethodCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: colorScheme.onSurface.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(999),
+              color: colors.surface,
+              borderRadius: AppRadius.pillAll,
             ),
             child: Text(
               '${percentage.toStringAsFixed(1)}%',
-              style: TextStyle(
+              style: textTheme.labelMedium?.copyWith(
                 color: metadata.color,
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
@@ -736,39 +682,43 @@ class _PaymentMethodCard extends StatelessWidget {
   }
 }
 
-({String label, IconData icon, Color color}) _paymentMethodMetadata(
-  String code,
-) {
+({String label, IconData icon, Color color, Color softColor})
+_paymentMethodMetadata(String code, AppColorTokens colors) {
   switch (code) {
     case 'CARD':
       return (
         label: 'Cartao',
-        icon: Icons.credit_card_rounded,
-        color: AppColors.royalBlue,
+        icon: AppIcons.creditCard,
+        color: colors.primary,
+        softColor: colors.surfaceMuted,
       );
     case 'CASH':
       return (
         label: 'Dinheiro',
-        icon: Icons.payments_rounded,
-        color: AppColors.emerald,
+        icon: AppIcons.payments,
+        color: colors.onPositiveSoft,
+        softColor: colors.positiveSoft,
       );
     case 'PIX':
       return (
         label: 'Pix',
-        icon: Icons.pix_rounded,
-        color: AppColors.electricCyan,
+        icon: AppIcons.pix,
+        color: colors.onTealSoft,
+        softColor: colors.tealSoft,
       );
     case 'VOUCHER':
       return (
         label: 'Voucher',
-        icon: Icons.confirmation_number_rounded,
-        color: const Color(0xFFF2B84B),
+        icon: AppIcons.ticket,
+        color: colors.onWarningSoft,
+        softColor: colors.warningSoft,
       );
     default:
       return (
         label: code,
-        icon: Icons.account_balance_wallet_rounded,
-        color: AppColors.royalBlue,
+        icon: AppIcons.wallet,
+        color: colors.primary,
+        softColor: colors.surfaceMuted,
       );
   }
 }
@@ -805,15 +755,16 @@ class _LiveBadgeState extends State<_LiveBadge>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return AnimatedBuilder(
       animation: _opacity,
       builder: (context, _) {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
-            color: const Color(0xFF3A1118),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppColors.rose.withValues(alpha: 0.22)),
+            color: colors.negativeSoft,
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: colors.negative.withValues(alpha: 0.22)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -823,17 +774,17 @@ class _LiveBadgeState extends State<_LiveBadge>
                 child: Container(
                   width: 6,
                   height: 6,
-                  decoration: const BoxDecoration(
-                    color: AppColors.rose,
+                  decoration: BoxDecoration(
+                    color: colors.negative,
                     shape: BoxShape.circle,
                   ),
                 ),
               ),
               const SizedBox(width: 5),
-              const Text(
+              Text(
                 'AO VIVO',
-                style: TextStyle(
-                  color: AppColors.rose,
+                style: context.appTextTheme.labelSmall?.copyWith(
+                  color: colors.onNegativeSoft,
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.35,

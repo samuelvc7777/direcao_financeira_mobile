@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../data/services/address_autocomplete_service.dart';
 import '../../../data/services/ride_route_estimator.dart';
 import '../../../domain/entities/detected_ride_draft_entity.dart';
@@ -88,18 +87,10 @@ class AddRideController extends GetxController {
 
     result.fold(
       (failure) {
-        AppSnackbar.show(
-          'Erro',
-          failure.message,
-          backgroundColor: AppColors.rose.withValues(alpha: 0.18),
-        );
+        AppSnackbar.error('Erro', failure.message);
       },
       (_) {
-        AppSnackbar.show(
-          'Sucesso',
-          'Corrida manual adicionada ao historico.',
-          backgroundColor: AppColors.emerald.withValues(alpha: 0.18),
-        );
+        AppSnackbar.success('Sucesso', 'Corrida manual adicionada ao historico.');
         Get.back(result: true);
       },
     );
@@ -247,11 +238,7 @@ class AddRideController extends GetxController {
   }
 
   void _showWarning(String message) {
-    AppSnackbar.show(
-      'Atencao',
-      message,
-      backgroundColor: AppColors.amber.withValues(alpha: 0.18),
-    );
+    AppSnackbar.warning('Atencao', message);
   }
 
   @override

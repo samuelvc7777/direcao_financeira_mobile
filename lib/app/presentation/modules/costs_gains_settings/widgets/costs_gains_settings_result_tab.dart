@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../costs_gains_settings_controller.dart';
 import 'costs_gains_settings_costs_tab.dart';
 
@@ -43,164 +44,130 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF60A5FA), AppColors.primary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.24),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: colors.inverseSurface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.onInverseDivider),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            top: -8,
-            right: -16,
-            child: _GlowCircle(
-              size: 108,
-              color: Colors.white.withValues(alpha: 0.12),
-            ),
-          ),
-          Positioned(
-            left: -36,
-            bottom: -64,
-            child: _GlowCircle(
-              size: 116,
-              color: Colors.white.withValues(alpha: 0.08),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.22),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.calendar_month_rounded,
-                          color: Colors.white,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'META MENSAL',
-                          style: context.textTheme.labelMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.trending_up_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                currency.format(controller.monthlyGoal),
-                style: context.textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  height: 0.95,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Faturamento bruto necessário',
-                style: context.textTheme.bodyLarge?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.92),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 12),
               Container(
-                width: double.infinity,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
+                  horizontal: 10,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
-                  ),
+                  color: colors.onInverseChip,
+                  borderRadius: AppRadius.mdAll,
+                  border: Border.all(color: colors.onInverseDivider),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: Colors.white,
-                        size: 18,
-                      ),
+                    AppIcon(
+                      AppIcons.calendarMonth,
+                      color: colors.onInverseSurface,
+                      size: AppIconSize.xs,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: RichText(
-                        text: TextSpan(
-                          style: context.textTheme.bodyLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                          ),
-                          children: [
-                            const TextSpan(text: 'Para lucrar '),
-                            TextSpan(
-                              text: currency.format(controller.targetNetProfit),
-                            ),
-                            const TextSpan(text: '\nlíquido'),
-                          ],
-                        ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'META MENSAL',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colors.onInverseSurface,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
                       ),
                     ),
                   ],
                 ),
               ),
+              const Spacer(),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.onInverseChip,
+                  shape: BoxShape.circle,
+                ),
+                child: AppIcon(
+                  AppIcons.trendingUp,
+                  color: colors.onInverseSurface,
+                  size: AppIconSize.md,
+                ),
+              ),
             ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            currency.format(controller.monthlyGoal),
+            style: textTheme.headlineSmall?.copyWith(
+              color: colors.onInverseSurface,
+              fontWeight: FontWeight.w800,
+              height: 0.95,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Faturamento bruto necessário',
+            style: textTheme.bodyLarge?.copyWith(
+              color: colors.onInverseMuted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.onInverseChip,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.onInverseDivider),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colors.onInverseDivider,
+                    borderRadius: AppRadius.smAll,
+                  ),
+                  child: AppIcon(
+                    AppIcons.wallet,
+                    color: colors.onInverseSurface,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: colors.onInverseSurface,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                      children: [
+                        const TextSpan(text: 'Para lucrar '),
+                        TextSpan(
+                          text: currency.format(controller.targetNetProfit),
+                        ),
+                        const TextSpan(text: '\nlíquido'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -216,30 +183,35 @@ class _MetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final metrics = [
       _MetricCardData(
         title: 'Semanal',
         value: currency.format(controller.weeklyTarget),
-        icon: Icons.calendar_month_rounded,
-        accent: const Color(0xFF3B82F6),
+        icon: AppIcons.calendarMonth,
+        accent: colors.accentInfo,
+        softBackground: colors.accentInfoSoft,
       ),
       _MetricCardData(
         title: 'Diário',
         value: currency.format(controller.dailyTarget),
-        icon: Icons.calendar_today_rounded,
-        accent: const Color(0xFF10B981),
+        icon: AppIcons.calendarToday,
+        accent: colors.positive,
+        softBackground: colors.positiveSoft,
       ),
       _MetricCardData(
         title: 'Por KM',
         value: currency.format(controller.perKmTarget),
-        icon: Icons.alt_route_rounded,
-        accent: AppColors.primary,
+        icon: AppIcons.altRoute,
+        accent: colors.teal,
+        softBackground: colors.tealSoft,
       ),
       _MetricCardData(
         title: 'Por Hora',
         value: currency.format(controller.perHourTarget),
-        icon: Icons.schedule_rounded,
-        accent: AppColors.amber,
+        icon: AppIcons.schedule,
+        accent: colors.warning,
+        softBackground: colors.warningSoft,
       ),
     ];
 
@@ -276,21 +248,15 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: data.accent.withValues(alpha: 0.18)),
-        boxShadow: [
-          BoxShadow(
-            color: colorScheme.onSurface.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,48 +265,32 @@ class _MetricCard extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              gradient: LinearGradient(
-                colors: [data.accent, data.accent.withValues(alpha: 0.72)],
-              ),
+              color: data.softBackground,
+              borderRadius: AppRadius.smAll,
             ),
-            child: Icon(data.icon, color: Colors.white, size: 16),
+            child: AppIcon(
+              data.icon,
+              color: data.accent,
+              size: AppIconSize.sm,
+            ),
           ),
           const SizedBox(height: 10),
           Text(
             data.value,
-            style: context.textTheme.titleSmall?.copyWith(
-              color: colorScheme.onSurface,
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             data.title,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.66),
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _GlowCircle extends StatelessWidget {
-  const _GlowCircle({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
     );
   }
@@ -352,10 +302,12 @@ class _MetricCardData {
     required this.value,
     required this.icon,
     required this.accent,
+    required this.softBackground,
   });
 
   final String title;
   final String value;
   final IconData icon;
   final Color accent;
+  final Color softBackground;
 }

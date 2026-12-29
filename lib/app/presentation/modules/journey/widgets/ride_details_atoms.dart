@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../widgets/app_loading_indicator.dart';
 import 'ride_details_models.dart';
 
@@ -24,7 +27,7 @@ class RideStatusBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: status.color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppRadius.pillAll,
         border: Border.all(
           color: status.color.withValues(alpha: 0.35),
           width: 1,
@@ -44,7 +47,7 @@ class RideStatusBadge extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             status.label,
-            style: TextStyle(
+            style: context.appTextTheme.labelMedium?.copyWith(
               color: status.color,
               fontSize: compact ? 12 : 13,
               fontWeight: FontWeight.w700,
@@ -57,7 +60,7 @@ class RideStatusBadge extends StatelessWidget {
   }
 }
 
-/// Botao circular com efeito glassmorphism.
+/// Botao circular com alto contraste sobre o header hero.
 class RideGlassBackButton extends StatelessWidget {
   const RideGlassBackButton({super.key, required this.onTap});
 
@@ -65,6 +68,8 @@ class RideGlassBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -72,16 +77,13 @@ class RideGlassBackButton extends StatelessWidget {
         height: 40,
         margin: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.15),
+          color: colors.onInverseChip,
           shape: BoxShape.circle,
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.25),
-            width: 1,
-          ),
+          border: Border.all(color: colors.onInverseDivider, width: 1),
         ),
-        child: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Colors.white,
+        child: AppIcon(
+          AppIcons.arrowBackIos,
+          color: colors.onInverseSurface,
           size: 18,
         ),
       ),
@@ -104,14 +106,14 @@ class RideSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelColor = isDark ? Colors.white38 : Colors.black38;
+    final labelColor = context.colors.textSecondary;
     return Row(
       children: [
-        Icon(icon, size: 16, color: labelColor),
+        AppIcon(icon, size: 16, color: labelColor),
         const SizedBox(width: 8),
         Text(
           label.toUpperCase(),
-          style: TextStyle(
+          style: context.appTextTheme.labelSmall?.copyWith(
             color: labelColor,
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -131,35 +133,16 @@ class RideCardDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.06)
-          : Colors.black.withValues(alpha: 0.06),
-    );
+    return Divider(height: 1, color: context.colors.borderSubtle);
   }
 }
 
 /// BoxDecoration padronizada para cards internos.
-BoxDecoration rideCardDecoration({required bool isDark}) {
+BoxDecoration rideCardDecoration(AppColorTokens colors) {
   return BoxDecoration(
-    color: isDark ? AppColors.midnight : Colors.white,
-    borderRadius: BorderRadius.circular(20),
-    border: Border.all(
-      color: isDark
-          ? Colors.white.withValues(alpha: 0.06)
-          : Colors.black.withValues(alpha: 0.06),
-      width: 1,
-    ),
-    boxShadow: [
-      BoxShadow(
-        color: isDark
-            ? Colors.black.withValues(alpha: 0.2)
-            : Colors.black.withValues(alpha: 0.05),
-        blurRadius: 12,
-        offset: const Offset(0, 4),
-      ),
-    ],
+    color: colors.surface,
+    borderRadius: AppRadius.lgAll,
+    border: Border.all(color: colors.borderSubtle, width: 1),
   );
 }
 
@@ -179,28 +162,13 @@ class RideBottomActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = colors.isDark;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.midnight : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.07)
-                : Colors.black.withValues(alpha: 0.07),
-            width: 1,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? Colors.black.withValues(alpha: 0.3)
-                : Colors.black.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.borderSubtle, width: 1)),
       ),
       child: SafeArea(
         top: false,
@@ -213,8 +181,9 @@ class RideBottomActionBar extends StatelessWidget {
                 width: double.infinity,
                 child: _ActionButton(
                   label: 'Cancelar corrida',
-                  icon: Icons.close_rounded,
-                  color: AppColors.rose,
+                  icon: AppIcons.close,
+                  color: colors.negative,
+                  foregroundColor: colors.onNegative,
                   isOutlined: false,
                   isLoading: isLoading,
                   onTap: () => _showCancelDialog(context, isDark: isDark),
@@ -226,8 +195,9 @@ class RideBottomActionBar extends StatelessWidget {
                 width: double.infinity,
                 child: _ActionButton(
                   label: 'Finalizar corrida',
-                  icon: Icons.check_rounded,
-                  color: AppColors.emerald,
+                  icon: AppIcons.check,
+                  color: colors.positive,
+                  foregroundColor: colors.onPositive,
                   isOutlined: false,
                   isLoading: isLoading,
                   onTap: () =>
@@ -247,7 +217,7 @@ class RideBottomActionBar extends StatelessWidget {
   }) async {
     final reason = await showDialog<String>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
+      barrierColor: context.colors.scrim,
       builder: (ctx) => _CancelDialog(isDark: isDark),
     );
     if (reason != null && reason.isNotEmpty) {
@@ -259,183 +229,166 @@ class RideBottomActionBar extends StatelessWidget {
     BuildContext context, {
     required bool isDark,
   }) async {
+    final outerColors = context.colors;
     final selectedOption = await showDialog<RidePaymentOption>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.midnight : Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 32,
-                offset: const Offset(0, 8),
-              ),
-            ],
+      barrierColor: outerColors.scrim,
+      builder: (ctx) {
+        final colors = ctx.colors;
+        final textTheme = ctx.appTextTheme;
+        return Dialog(
+          backgroundColor: colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 40,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ── Header com gradiente ──
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.royalBlue,
-                      AppColors.royalBlue.withValues(alpha: 0.75),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: colors.borderSubtle),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // ── Header flat de alto contraste ──
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: colors.inverseSurface,
+                    borderRadius: AppRadius.sheetTop,
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: colors.onInverseChip,
+                          shape: BoxShape.circle,
+                        ),
+                        child: AppIcon(
+                          AppIcons.payments,
+                          color: colors.onInverseSurface,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Forma de pagamento',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colors.onInverseSurface,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Como o passageiro pagou?',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.onInverseMuted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
                 ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.payments_rounded,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Forma de pagamento',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Como o passageiro pagou?',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
 
-              // ── Opções de pagamento ──
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    ...RidePaymentOption.all.map(
-                      (option) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => Navigator.of(ctx).pop(option),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 13,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.04)
-                                    : Colors.black.withValues(alpha: 0.03),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: isDark
-                                      ? Colors.white.withValues(alpha: 0.08)
-                                      : Colors.black.withValues(alpha: 0.07),
-                                  width: 1,
+                // ── Opções de pagamento ──
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      ...RidePaymentOption.all.map(
+                        (option) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: colors.transparent,
+                            child: InkWell(
+                              onTap: () => Navigator.of(ctx).pop(option),
+                              borderRadius: AppRadius.mdAll,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 13,
                                 ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.royalBlue.withValues(
-                                        alpha: 0.12,
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceSubtle,
+                                  borderRadius: AppRadius.mdAll,
+                                  border: Border.all(
+                                    color: colors.borderSubtle,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: colors.surfaceMuted,
+                                        borderRadius: AppRadius.smAll,
                                       ),
-                                      borderRadius: BorderRadius.circular(10),
+                                      child: AppIcon(
+                                        option.icon,
+                                        color: colors.primary,
+                                        size: 18,
+                                      ),
                                     ),
-                                    child: Icon(
-                                      option.icon,
-                                      color: AppColors.royalBlue,
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      option.label,
+                                      style: textTheme.labelLarge?.copyWith(
+                                        color: colors.textPrimary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    AppIcon(
+                                      AppIcons.chevronRight,
+                                      color: colors.textTertiary,
                                       size: 18,
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    option.label,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: isDark
-                                        ? Colors.white30
-                                        : Colors.black26,
-                                    size: 18,
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
 
-                    // ── Botão Voltar ──
-                    const SizedBox(height: 4),
-                    SizedBox(
-                      width: double.infinity,
-                      child: TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      // ── Botão Voltar ──
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: AppRadius.mdAll,
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Voltar',
-                          style: TextStyle(
-                            color: isDark ? Colors.white38 : Colors.black38,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                          child: Text(
+                            'Voltar',
+                            style: textTheme.labelLarge?.copyWith(
+                              color: colors.textSecondary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     if (selectedOption != null) {
       onFinish(selectedOption);
@@ -448,6 +401,7 @@ class _ActionButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.color,
+    required this.foregroundColor,
     required this.isOutlined,
     required this.isLoading,
     required this.onTap,
@@ -456,45 +410,45 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color color;
+  final Color foregroundColor;
   final bool isOutlined;
   final bool isLoading;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final contentColor = isOutlined ? color : foregroundColor;
+
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: isLoading ? null : onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadius.mdAll,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: AppMotion.normal,
           height: 48,
           decoration: BoxDecoration(
-            color: isOutlined ? Colors.transparent : color,
-            borderRadius: BorderRadius.circular(14),
+            color: isOutlined ? colors.transparent : color,
+            borderRadius: AppRadius.mdAll,
             border: Border.all(color: color, width: 1.5),
           ),
           alignment: Alignment.center,
           child: isLoading
               ? AppLoadingIndicator(
                   size: AppLoadingSize.compact,
-                  accentColor: isOutlined ? color : Colors.white,
-                  onDark: true,
+                  accentColor: contentColor,
+                  onDark: !isOutlined && !colors.isDark,
                 )
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      icon,
-                      size: 18,
-                      color: isOutlined ? color : Colors.white,
-                    ),
+                    AppIcon(icon, size: 18, color: contentColor),
                     const SizedBox(width: 8),
                     Text(
                       label,
-                      style: TextStyle(
-                        color: isOutlined ? color : Colors.white,
+                      style: context.appTextTheme.labelLarge?.copyWith(
+                        color: contentColor,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.2,
@@ -541,63 +495,49 @@ class _CancelDialogState extends State<_CancelDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.isDark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Dialog(
-      backgroundColor: Colors.transparent,
+      backgroundColor: colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? AppColors.midnight : Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 32,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: colors.surface,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // ── Header rose ──────────────────────────────────────
+            // ── Header negativo ──────────────────────────────────
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.rose,
-                    AppColors.rose.withValues(alpha: 0.7),
-                  ],
-                ),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
+                color: colors.negative,
+                borderRadius: AppRadius.sheetTop,
               ),
               child: Column(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
+                      color: colors.onNegative.withValues(alpha: 0.18),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.warning_amber_rounded,
-                      color: Colors.white,
+                    child: AppIcon(
+                      AppIcons.warning,
+                      color: colors.onNegative,
                       size: 28,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Cancelar corrida',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: colors.onNegative,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
@@ -607,8 +547,8 @@ class _CancelDialogState extends State<_CancelDialog> {
                   Text(
                     'Selecione o motivo do cancelamento',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.75),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.onNegative.withValues(alpha: 0.78),
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -636,34 +576,28 @@ class _CancelDialogState extends State<_CancelDialog> {
                                 _isCustom = false;
                               }),
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
+                                duration: AppMotion.fast,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
                                   vertical: 13,
                                 ),
                                 decoration: BoxDecoration(
                                   color: _selectedReason == reason && !_isCustom
-                                      ? AppColors.rose.withValues(alpha: 0.10)
-                                      : isDark
-                                      ? Colors.white.withValues(alpha: 0.04)
-                                      : Colors.black.withValues(alpha: 0.03),
-                                  borderRadius: BorderRadius.circular(14),
+                                      ? colors.negativeSoft
+                                      : colors.surfaceSubtle,
+                                  borderRadius: AppRadius.mdAll,
                                   border: Border.all(
                                     color:
                                         _selectedReason == reason && !_isCustom
-                                        ? AppColors.rose.withValues(alpha: 0.55)
-                                        : isDark
-                                        ? Colors.white.withValues(alpha: 0.08)
-                                        : Colors.black.withValues(alpha: 0.07),
+                                        ? colors.negative
+                                        : colors.borderSubtle,
                                     width: 1.5,
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 180,
-                                      ),
+                                      duration: AppMotion.fast,
                                       width: 18,
                                       height: 18,
                                       decoration: BoxDecoration(
@@ -671,40 +605,36 @@ class _CancelDialogState extends State<_CancelDialog> {
                                         color:
                                             _selectedReason == reason &&
                                                 !_isCustom
-                                            ? AppColors.rose
-                                            : Colors.transparent,
+                                            ? colors.negative
+                                            : colors.transparent,
                                         border: Border.all(
                                           color:
                                               _selectedReason == reason &&
                                                   !_isCustom
-                                              ? AppColors.rose
-                                              : isDark
-                                              ? Colors.white30
-                                              : Colors.black26,
+                                              ? colors.negative
+                                              : colors.textTertiary,
                                           width: 2,
                                         ),
                                       ),
                                       child:
                                           _selectedReason == reason &&
                                               !_isCustom
-                                          ? const Icon(
-                                              Icons.check,
+                                          ? AppIcon(
+                                              AppIcons.check,
                                               size: 11,
-                                              color: Colors.white,
+                                              color: colors.onNegative,
                                             )
                                           : null,
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
                                       reason,
-                                      style: TextStyle(
+                                      style: textTheme.labelLarge?.copyWith(
                                         color:
                                             _selectedReason == reason &&
                                                 !_isCustom
-                                            ? AppColors.rose
-                                            : isDark
-                                            ? Colors.white
-                                            : Colors.black87,
+                                            ? colors.onNegativeSoft
+                                            : colors.textPrimary,
                                         fontSize: 14,
                                         fontWeight:
                                             _selectedReason == reason &&
@@ -727,64 +657,56 @@ class _CancelDialogState extends State<_CancelDialog> {
                             _selectedReason = null;
                           }),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
+                            duration: AppMotion.fast,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 13,
                             ),
                             decoration: BoxDecoration(
                               color: _isCustom
-                                  ? AppColors.rose.withValues(alpha: 0.10)
-                                  : isDark
-                                  ? Colors.white.withValues(alpha: 0.04)
-                                  : Colors.black.withValues(alpha: 0.03),
-                              borderRadius: BorderRadius.circular(14),
+                                  ? colors.negativeSoft
+                                  : colors.surfaceSubtle,
+                              borderRadius: AppRadius.mdAll,
                               border: Border.all(
                                 color: _isCustom
-                                    ? AppColors.rose.withValues(alpha: 0.55)
-                                    : isDark
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : Colors.black.withValues(alpha: 0.07),
+                                    ? colors.negative
+                                    : colors.borderSubtle,
                                 width: 1.5,
                               ),
                             ),
                             child: Row(
                               children: [
                                 AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
+                                  duration: AppMotion.fast,
                                   width: 18,
                                   height: 18,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: _isCustom
-                                        ? AppColors.rose
-                                        : Colors.transparent,
+                                        ? colors.negative
+                                        : colors.transparent,
                                     border: Border.all(
                                       color: _isCustom
-                                          ? AppColors.rose
-                                          : isDark
-                                          ? Colors.white30
-                                          : Colors.black26,
+                                          ? colors.negative
+                                          : colors.textTertiary,
                                       width: 2,
                                     ),
                                   ),
                                   child: _isCustom
-                                      ? const Icon(
-                                          Icons.check,
+                                      ? AppIcon(
+                                          AppIcons.check,
                                           size: 11,
-                                          color: Colors.white,
+                                          color: colors.onNegative,
                                         )
                                       : null,
                                 ),
                                 const SizedBox(width: 12),
                                 Text(
                                   'Outro motivo',
-                                  style: TextStyle(
+                                  style: textTheme.labelLarge?.copyWith(
                                     color: _isCustom
-                                        ? AppColors.rose
-                                        : isDark
-                                        ? Colors.white
-                                        : Colors.black87,
+                                        ? colors.onNegativeSoft
+                                        : colors.textPrimary,
                                     fontSize: 14,
                                     fontWeight: _isCustom
                                         ? FontWeight.w700
@@ -798,8 +720,8 @@ class _CancelDialogState extends State<_CancelDialog> {
 
                         // ── Campo livre (visível só se Outro motivo) ──
                         AnimatedSize(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
+                          duration: AppMotion.normal,
+                          curve: AppMotion.standard,
                           child: _isCustom
                               ? Padding(
                                   padding: const EdgeInsets.only(top: 10),
@@ -808,51 +730,43 @@ class _CancelDialogState extends State<_CancelDialog> {
                                     onChanged: (_) => setLocal(() {}),
                                     autofocus: true,
                                     maxLines: 2,
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: colors.textPrimary,
                                       fontSize: 14,
                                     ),
                                     decoration: InputDecoration(
                                       hintText: 'Descreva o motivo...',
-                                      hintStyle: TextStyle(
-                                        color: isDark
-                                            ? Colors.white38
-                                            : Colors.black38,
+                                      hintStyle: textTheme.bodyMedium?.copyWith(
+                                        color: colors.textTertiary,
                                         fontSize: 14,
                                       ),
                                       filled: true,
-                                      fillColor: isDark
-                                          ? Colors.white.withValues(alpha: 0.04)
-                                          : Colors.black.withValues(
-                                              alpha: 0.03,
-                                            ),
+                                      fillColor: colors.surfaceSubtle,
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                             horizontal: 16,
                                             vertical: 12,
                                           ),
                                       border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: AppRadius.mdAll,
                                         borderSide: BorderSide(
-                                          color: AppColors.rose.withValues(
+                                          color: colors.negative.withValues(
                                             alpha: 0.4,
                                           ),
                                         ),
                                       ),
                                       enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: AppRadius.mdAll,
                                         borderSide: BorderSide(
-                                          color: AppColors.rose.withValues(
+                                          color: colors.negative.withValues(
                                             alpha: 0.3,
                                           ),
                                         ),
                                       ),
                                       focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: AppRadius.mdAll,
                                         borderSide: BorderSide(
-                                          color: AppColors.rose,
+                                          color: colors.negative,
                                           width: 1.5,
                                         ),
                                       ),
@@ -872,19 +786,20 @@ class _CancelDialogState extends State<_CancelDialog> {
                                 ? () => Navigator.of(ctx).pop(_effectiveReason)
                                 : null,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.rose,
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor: AppColors.rose
+                              backgroundColor: colors.negative,
+                              foregroundColor: colors.onNegative,
+                              disabledBackgroundColor: colors.negative
                                   .withValues(alpha: 0.3),
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: AppRadius.mdAll,
                               ),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Confirmar cancelamento',
-                              style: TextStyle(
+                              style: textTheme.labelLarge?.copyWith(
+                                color: colors.onNegative,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.2,
@@ -901,14 +816,14 @@ class _CancelDialogState extends State<_CancelDialog> {
                             onPressed: () => Navigator.of(ctx).pop(),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: AppRadius.mdAll,
                               ),
                             ),
                             child: Text(
                               'Voltar',
-                              style: TextStyle(
-                                color: isDark ? Colors.white38 : Colors.black38,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: colors.textSecondary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),

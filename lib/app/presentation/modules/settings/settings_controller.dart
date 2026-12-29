@@ -10,7 +10,8 @@ import '../../../core/app_bubble/app_bubble_service.dart';
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../core/notifications/notification_permission_service.dart';
 import '../../../core/preferences/app_preferences.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../domain/entities/subscription_entity.dart';
 import '../../../domain/entities/user_entity.dart';
 import '../../../domain/entities/help_video_entity.dart';
@@ -89,14 +90,14 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
         SettingsItemData(
           title: 'Contas Bancarias e Carteira',
           subtitle: 'Saldos, contas correntes e carteira',
-          icon: Icons.account_balance_wallet_outlined,
-          accentColor: AppColors.electricCyan,
+          icon: AppIcons.wallet,
+          accentColor: AppPalette.black,
         ),
         SettingsItemData(
           title: 'Cartoes de Credito',
           subtitle: 'Gestao de cartoes e faturas',
-          icon: Icons.credit_card_rounded,
-          accentColor: AppColors.violet,
+          icon: AppIcons.creditCard,
+          accentColor: AppPalette.black,
         ),
       ],
     ),
@@ -106,8 +107,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
         SettingsItemData(
           title: 'Categorias',
           subtitle: 'Gerencie categorias de entrada e saida',
-          icon: Icons.category_rounded,
-          accentColor: AppColors.emerald,
+          icon: AppIcons.category,
+          accentColor: AppPalette.black,
           footnote: 'Financeiro',
         ),
       ],
@@ -118,26 +119,26 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
         SettingsItemData(
           title: 'Configurar custo e ganhos',
           subtitle: 'Combustivel, consumo, taxas e ganhos do app',
-          icon: Icons.local_gas_station_rounded,
-          accentColor: AppColors.amber,
+          icon: AppIcons.fuel,
+          accentColor: AppPalette.black,
         ),
         SettingsItemData(
           title: 'Consumo de combustível',
           subtitle: 'Calcule quantos quilômetros o veículo roda por litro',
-          icon: Icons.speed_rounded,
-          accentColor: AppColors.amber,
+          icon: AppIcons.speed,
+          accentColor: AppPalette.black,
         ),
         SettingsItemData(
           title: 'Configurar semaforo',
           subtitle: 'Posicao, cores, tamanhos e comportamento',
-          icon: Icons.grid_view_rounded,
-          accentColor: AppColors.royalBlue,
+          icon: AppIcons.gridView,
+          accentColor: AppPalette.black,
         ),
         SettingsItemData(
           title: 'Configurar gravação',
           subtitle: 'FPS, resolucao, audio, camera e compressao',
-          icon: Icons.videocam_rounded,
-          accentColor: AppColors.sky,
+          icon: AppIcons.videocam,
+          accentColor: AppPalette.black,
         ),
       ],
     ),
@@ -147,8 +148,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
         SettingsItemData(
           title: 'Configurar Metas',
           subtitle: 'Metas pessoais e de faturamento',
-          icon: Icons.emoji_events_outlined,
-          accentColor: AppColors.rose,
+          icon: AppIcons.trophy,
+          accentColor: AppPalette.black,
           footnote: '1 ativa',
         ),
       ],
@@ -159,8 +160,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
         SettingsItemData(
           title: 'Ajuda',
           subtitle: 'Videos de uso e atendimento pelo WhatsApp',
-          icon: Icons.play_lesson_rounded,
-          accentColor: AppColors.electricCyan,
+          icon: AppIcons.playLesson,
+          accentColor: AppPalette.black,
         ),
       ],
     ),

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+
 class SensitiveDataConsentCard extends StatelessWidget {
   const SensitiveDataConsentCard({
     super.key,
@@ -12,16 +17,17 @@ class SensitiveDataConsentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colorScheme.outlineVariant),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.cardInsets,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -29,51 +35,44 @@ class SensitiveDataConsentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
+                    color: colors.surfaceMuted,
+                    borderRadius: AppRadius.smAll,
                   ),
-                  child: Icon(
-                    Icons.privacy_tip_outlined,
-                    color: colorScheme.primary,
-                    size: 24,
+                  child: AppIcon(
+                    AppIcons.privacyTip,
+                    color: colors.textPrimary,
+                    size: AppIconSize.lg,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Uso de dados e permissões do app',
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          height: 1.15,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         'Antes de criar sua conta, leia como o Direção '
                         'Financeira pode tratar dados sensíveis para entregar '
                         'as funções do aplicativo.',
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 12.5,
-                          height: 1.32,
-                        ),
+                        style: textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            _ConsentSection(
-              icon: Icons.person_outline_rounded,
+            const SizedBox(height: AppSpacing.md + 2),
+            const _ConsentSection(
+              icon: AppIcons.person,
               title: 'Conta e identificação',
               description:
                   'Nome, e-mail, senha de acesso, foto de perfil quando '
@@ -81,8 +80,8 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'para autenticar você, manter sua sessão e liberar recursos '
                   'conforme seu plano.',
             ),
-            _ConsentSection(
-              icon: Icons.account_balance_wallet_outlined,
+            const _ConsentSection(
+              icon: AppIcons.wallet,
               title: 'Dados financeiros',
               description:
                   'Contas, cartões, limites, últimos dígitos, transações, '
@@ -90,8 +89,8 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'saldos são usados para organizar seu painel financeiro, '
                   'cálculos, relatórios e alertas.',
             ),
-            _ConsentSection(
-              icon: Icons.route_outlined,
+            const _ConsentSection(
+              icon: AppIcons.route,
               title: 'Corridas, turnos e localização',
               description:
                   'Durante um turno ativo, o app pode usar localização precisa '
@@ -100,8 +99,8 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'destino, valores e métricas operacionais. O rastreamento '
                   'começa ao iniciar o turno e para ao finalizar.',
             ),
-            _ConsentSection(
-              icon: Icons.image_search_outlined,
+            const _ConsentSection(
+              icon: AppIcons.imageSearch,
               title: 'Imagens, prints e OCR',
               description:
                   'Quando você importa um print de corrida, o app acessa a '
@@ -109,8 +108,8 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'dados como valor, data, passageiro, origem, destino, '
                   'forma de pagamento, distância e tempo.',
             ),
-            _ConsentSection(
-              icon: Icons.videocam_outlined,
+            const _ConsentSection(
+              icon: AppIcons.videocam,
               title: 'Câmera, microfone e gravações',
               description:
                   'Se você ativar a gravação, o app pode usar câmera e '
@@ -118,8 +117,8 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'áudio opcional, duração, tamanho e caminho do arquivo. As '
                   'gravações ficam vinculadas ao histórico operacional do app.',
             ),
-            _ConsentSection(
-              icon: Icons.accessibility_new_outlined,
+            const _ConsentSection(
+              icon: AppIcons.accessibility,
               title: 'Acessibilidade, bolha e sobreposição',
               description:
                   'Recursos como semáforo de corridas, bolha flutuante e '
@@ -127,16 +126,16 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'acessibilidade e permissão de sobreposição para detectar '
                   'ofertas, exibir alertas e apoiar sua decisão durante o uso.',
             ),
-            _ConsentSection(
-              icon: Icons.notifications_active_outlined,
+            const _ConsentSection(
+              icon: AppIcons.notifications,
               title: 'Notificações e execução em segundo plano',
               description:
                   'O app pode enviar notificações de ofertas, faturas, '
                   'gravações e serviços ativos, além de reiniciar recursos '
                   'necessários após atualização do app ou reinício do aparelho.',
             ),
-            _ConsentSection(
-              icon: Icons.cloud_sync_outlined,
+            const _ConsentSection(
+              icon: AppIcons.cloudSync,
               title: 'Armazenamento e sincronização',
               description:
                   'O app pode salvar dados localmente no aparelho, como sessão, '
@@ -144,20 +143,20 @@ class SensitiveDataConsentCard extends StatelessWidget {
                   'dados de conta, finanças, corridas, assinaturas e suporte '
                   'com os servidores configurados do aplicativo.',
             ),
-            const SizedBox(height: 10),
-            _ConsentNotice(
+            const SizedBox(height: AppSpacing.sm),
+            const _ConsentNotice(
               text:
                   'As permissões sensíveis são solicitadas pelo sistema apenas '
                   'quando forem necessárias para uma função. Você pode negar ou '
                   'revogar permissões nas configurações do aparelho, mas alguns '
                   'recursos podem deixar de funcionar corretamente.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadius.smAll,
               onTap: () => onChanged(!accepted),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -170,18 +169,13 @@ class SensitiveDataConsentCard extends StatelessWidget {
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpacing.sm + 2),
                     Expanded(
                       child: Text(
                         'Li e concordo com o uso dos dados e permissões acima '
                         'para criar minha conta e usar os recursos do Direção '
                         'Financeira.',
-                        style: TextStyle(
-                          color: colorScheme.onSurface,
-                          fontSize: 12.8,
-                          fontWeight: FontWeight.w700,
-                          height: 1.3,
-                        ),
+                        style: textTheme.labelMedium,
                       ),
                     ),
                   ],
@@ -208,37 +202,23 @@ class _ConsentSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: colorScheme.primary, size: 20),
-          const SizedBox(width: 10),
+          AppIcon(icon, color: colors.textPrimary, size: AppIconSize.md),
+          const SizedBox(width: AppSpacing.sm + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    height: 1.18,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  description,
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 12.2,
-                    height: 1.32,
-                  ),
-                ),
+                Text(title, style: textTheme.labelLarge),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(description, style: textTheme.bodySmall),
               ],
             ),
           ),
@@ -255,35 +235,26 @@ class _ConsentNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        color: colors.surfaceMuted,
+        borderRadius: AppRadius.smAll,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.info_outline_rounded,
-              color: colorScheme.primary,
-              size: 19,
+            AppIcon(
+              AppIcons.info,
+              color: colors.textPrimary,
+              size: AppIconSize.md,
             ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 12.1,
-                  fontWeight: FontWeight.w600,
-                  height: 1.32,
-                ),
-              ),
-            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(text, style: textTheme.bodySmall)),
           ],
         ),
       ),

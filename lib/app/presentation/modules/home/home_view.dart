@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_color_tokens.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import 'home_controller.dart';
 import 'widgets/accounts_section.dart';
 import 'widgets/balance_card.dart';
@@ -17,8 +21,9 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: design.background,
+      backgroundColor: colors.background,
       body: SafeArea(
         bottom: false,
         child: Obx(() {
@@ -29,19 +34,24 @@ class HomeView extends GetView<HomeController> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 448),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.xl,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
-                      spacing: 12,
+                      spacing: AppSpacing.md,
                       children: [
                         homeIcon(
-                          Icons.dashboard,
-                          design.tone(0xffdde1ff, 0xff1e40af),
-                          design.tone(0xff001453, 0xffffffff),
-                          radius: 12,
-                          iconSize: 24,
+                          AppIcons.dashboard,
+                          colors.accentInfoSoft,
+                          colors.accentInfo,
+                          radius: AppRadius.sm,
+                          iconSize: AppIconSize.lg,
                         ),
                         Expanded(
                           child: Column(
@@ -57,15 +67,15 @@ class HomeView extends GetView<HomeController> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     const MonthSelector(),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     if (loading)
                       const HomeBalanceSkeleton()
                     else
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 20,
+                        spacing: AppSpacing.xl,
                         children: [
                           const BalanceCard(),
                           const AccountsSection(),

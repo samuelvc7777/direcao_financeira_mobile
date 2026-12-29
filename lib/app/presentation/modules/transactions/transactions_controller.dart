@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 
 import '../../../core/dashboard/dashboard_refresh_notifier.dart';
 import '../../../core/feedback/app_snackbar.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/bank_account_entity.dart';
 import '../../../domain/entities/category_entity.dart';
 import '../../../domain/entities/credit_card_entity.dart';
@@ -424,14 +423,7 @@ class TransactionsController extends GetxController {
 
     return result.fold(
       (failure) {
-        AppSnackbar.show(
-          'Erro',
-          failure.message,
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.error.withValues(alpha: 0.12),
-          colorText: Get.theme.colorScheme.onSurface,
-          margin: const EdgeInsets.all(16),
-        );
+        AppSnackbar.error('Erro', failure.message);
         return false;
       },
       (transaction) {
@@ -457,14 +449,7 @@ class TransactionsController extends GetxController {
 
     Get.back();
 
-    AppSnackbar.show(
-      'Sucesso',
-      'Transação registrada com sucesso.',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.success.withValues(alpha: 0.12),
-      colorText: Get.theme.colorScheme.onSurface,
-      margin: const EdgeInsets.all(16),
-    );
+    AppSnackbar.success('Sucesso', 'Transação registrada com sucesso.');
 
     return true;
   }

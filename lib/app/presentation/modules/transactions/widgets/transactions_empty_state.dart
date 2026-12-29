@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import 'transactions_design.dart';
 
 class TransactionsEmptyState extends StatelessWidget {
@@ -13,19 +15,19 @@ class TransactionsEmptyState extends StatelessWidget {
     final design = TransactionsDesign(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpacing.xxl),
       decoration: design.panel(color: design.low),
       child: Column(
         children: [
           design.icon(
-            Icons.receipt_long_outlined,
-            design.neutral,
-            AppColors.violet,
+            AppIcons.receipt,
+            design.tokens.purpleSoft,
+            design.tokens.onPurpleSoft,
             size: 48,
-            iconSize: 24,
-            radius: 24,
+            iconSize: AppIconSize.lg,
+            radius: AppRadius.lg,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Text(
             isFiltered
                 ? 'Nenhuma transação neste filtro'
@@ -33,7 +35,7 @@ class TransactionsEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: design.text(16, 22),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             isFiltered
                 ? 'Selecione outro filtro para ver os lançamentos deste mês.'

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../domain/entities/referral_entity.dart';
 import '../referrals_controller.dart';
 
@@ -16,11 +18,11 @@ class ReferralHistorySection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _SectionTitle(title: 'Indicados'),
+          const _SectionTitle(title: 'Indicados'),
           const SizedBox(height: 10),
           if (controller.referrals.isEmpty)
             const _EmptyState(
-              icon: Icons.group_add_rounded,
+              icon: AppIcons.groupAdd,
               title: 'Nenhum indicado ainda',
               message: 'Compartilhe seu codigo para comecar a acumular saldo.',
             )
@@ -33,11 +35,11 @@ class ReferralHistorySection extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 22),
-          _SectionTitle(title: 'Saques Pix'),
+          const _SectionTitle(title: 'Saques Pix'),
           const SizedBox(height: 10),
           if (controller.withdrawals.isEmpty)
             const _EmptyState(
-              icon: Icons.pix_rounded,
+              icon: AppIcons.pix,
               title: 'Nenhum saque solicitado',
               message: 'Quando houver saldo aprovado, solicite o Pix por aqui.',
             )
@@ -64,9 +66,8 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title.toUpperCase(),
-      style: TextStyle(
-        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.6),
-        fontSize: 12,
+      style: context.appTextTheme.labelSmall?.copyWith(
+        color: context.colors.textSecondary,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.2,
       ),
@@ -87,13 +88,15 @@ class _ReferralTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (fg, bg) = _statusColors(referral.status, context.colors);
     return _HistoryTile(
-      icon: Icons.person_add_alt_1_rounded,
+      icon: AppIcons.personAdd,
       title: referral.referredUserName,
       subtitle: referral.referredUserEmail,
       trailingTitle: amount,
       trailingSubtitle: statusLabel,
-      color: _statusColor(referral.status),
+      color: fg,
+      softColor: bg,
     );
   }
 }
@@ -111,13 +114,15 @@ class _WithdrawalTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (fg, bg) = _statusColors(withdrawal.status, context.colors);
     return _HistoryTile(
-      icon: Icons.pix_rounded,
+      icon: AppIcons.pix,
       title: amount,
       subtitle: withdrawal.pixKey,
       trailingTitle: statusLabel,
       trailingSubtitle: 'Saque',
-      color: _statusColor(withdrawal.status),
+      color: fg,
+      softColor: bg,
     );
   }
 }
@@ -130,6 +135,7 @@ class _HistoryTile extends StatelessWidget {
     required this.trailingTitle,
     required this.trailingSubtitle,
     required this.color,
+    required this.softColor,
   });
 
   final IconData icon;
@@ -138,27 +144,27 @@ class _HistoryTile extends StatelessWidget {
   final String trailingTitle;
   final String trailingSubtitle;
   final Color color;
+  final Color softColor;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colorScheme.onSurface.withValues(alpha: 0.08),
-        ),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: color.withValues(alpha: 0.14),
+            backgroundColor: softColor,
             foregroundColor: color,
-            child: Icon(icon),
+            child: AppIcon(icon, color: color),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -169,8 +175,8 @@ class _HistoryTile extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -179,9 +185,8 @@ class _HistoryTile extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.62),
-                    fontSize: 12,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -193,14 +198,16 @@ class _HistoryTile extends StatelessWidget {
             children: [
               Text(
                 trailingTitle,
-                style: TextStyle(color: color, fontWeight: FontWeight.w900),
+                style: textTheme.titleSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
               const SizedBox(height: 3),
               Text(
                 trailingSubtitle,
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.56),
-                  fontSize: 12,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textTertiary,
                 ),
               ),
             ],
@@ -224,26 +231,25 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colorScheme.onSurface.withValues(alpha: 0.08),
-        ),
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         children: [
-          Icon(icon, color: AppColors.electricCyan, size: 34),
+          AppIcon(icon, color: colors.accentInfo, size: 34),
           const SizedBox(height: 10),
           Text(
             title,
-            style: TextStyle(
-              color: colorScheme.onSurface,
+            style: textTheme.titleSmall?.copyWith(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -251,9 +257,8 @@ class _EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: colorScheme.onSurface.withValues(alpha: 0.62),
-              fontSize: 13,
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.textSecondary,
               height: 1.35,
             ),
           ),
@@ -263,17 +268,17 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-Color _statusColor(String status) {
+(Color, Color) _statusColors(String status, AppColorTokens colors) {
   switch (status) {
     case 'approved':
     case 'paid':
-      return AppColors.emerald;
+      return (colors.positive, colors.positiveSoft);
     case 'rejected':
-      return AppColors.rose;
+      return (colors.negative, colors.negativeSoft);
     case 'requested':
     case 'processing':
-      return AppColors.royalBlue;
+      return (colors.accentInfo, colors.accentInfoSoft);
     default:
-      return AppColors.amber;
+      return (colors.warning, colors.warningSoft);
   }
 }

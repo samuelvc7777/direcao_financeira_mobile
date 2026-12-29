@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../data/services/address_autocomplete_service.dart';
 
 class AddressAutocompleteField extends StatefulWidget {
@@ -42,7 +45,8 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Autocomplete<AddressSuggestion>(
       textEditingController: widget.controller,
@@ -63,28 +67,30 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
           focusNode: focusNode,
           textInputAction: widget.textInputAction,
           textCapitalization: TextCapitalization.words,
-          style: TextStyle(color: colorScheme.onSurface),
+          style: textTheme.bodyMedium?.copyWith(color: colors.textPrimary),
           decoration: InputDecoration(
             labelText: widget.label,
             hintText: widget.hint,
-            labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
-            hintStyle: TextStyle(
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            labelStyle: textTheme.bodyMedium?.copyWith(
+              color: colors.textSecondary,
             ),
-            prefixIcon: Icon(widget.icon, color: colorScheme.onSurfaceVariant),
+            hintStyle: textTheme.bodyMedium?.copyWith(
+              color: colors.textTertiary,
+            ),
+            prefixIcon: AppIcon(widget.icon, color: colors.textSecondary),
             filled: true,
-            fillColor: colorScheme.surfaceContainerHighest,
+            fillColor: colors.surfaceMuted,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: colorScheme.outlineVariant),
+              borderRadius: AppRadius.lgAll,
+              borderSide: BorderSide(color: colors.borderSubtle),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: colorScheme.outlineVariant),
+              borderRadius: AppRadius.lgAll,
+              borderSide: BorderSide(color: colors.borderSubtle),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide(color: colorScheme.primary, width: 1.4),
+              borderRadius: AppRadius.lgAll,
+              borderSide: BorderSide(color: colors.borderStrong, width: 1.4),
             ),
           ),
           onSubmitted: (_) => onFieldSubmitted(),
@@ -94,9 +100,12 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
         return Align(
           alignment: Alignment.topLeft,
           child: Material(
-            elevation: 8,
-            borderRadius: BorderRadius.circular(14),
-            color: colorScheme.surface,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.mdAll,
+              side: BorderSide(color: colors.borderSubtle),
+            ),
+            color: colors.surface,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 260, maxWidth: 520),
               child: ListView.separated(
@@ -104,16 +113,16 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
                 shrinkWrap: true,
                 itemCount: options.length,
                 separatorBuilder: (_, _) =>
-                    Divider(height: 1, color: colorScheme.outlineVariant),
+                    Divider(height: 1, color: colors.borderSubtle),
                 itemBuilder: (context, index) {
                   final option = options.elementAt(index);
                   return ListTile(
                     dense: true,
-                    leading: Icon(
+                    leading: AppIcon(
                       option.provider == 'Google'
-                          ? Icons.map_outlined
-                          : Icons.public_rounded,
-                      color: colorScheme.primary,
+                          ? AppIcons.map
+                          : AppIcons.location,
+                      color: colors.primary,
                     ),
                     title: Text(
                       option.description,

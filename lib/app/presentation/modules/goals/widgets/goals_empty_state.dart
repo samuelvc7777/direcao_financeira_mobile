@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 
 class GoalsEmptyState extends StatelessWidget {
   const GoalsEmptyState({super.key, required this.onCreate});
@@ -9,10 +12,12 @@ class GoalsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
@@ -22,12 +27,12 @@ class GoalsEmptyState extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.amber.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(22),
+                  color: colors.warningSoft,
+                  borderRadius: AppRadius.lgAll,
                 ),
-                child: const Icon(
-                  Icons.flag_rounded,
-                  color: AppColors.amber,
+                child: AppIcon(
+                  AppIcons.flag,
+                  color: colors.onWarningSoft,
                   size: 34,
                 ),
               ),
@@ -35,26 +40,22 @@ class GoalsEmptyState extends StatelessWidget {
               Text(
                 'Nenhuma meta cadastrada',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                style: textTheme.headlineMedium?.copyWith(
+                  color: colors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'Crie uma meta para acompanhar progresso financeiro sem misturar com o objetivo mensal da tela de custos.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.62),
-                  fontSize: 14,
-                  height: 1.35,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.xl),
               FilledButton.icon(
                 onPressed: onCreate,
-                icon: const Icon(Icons.add_rounded),
+                icon: const AppIcon(AppIcons.add),
                 label: const Text('Criar meta'),
               ),
             ],

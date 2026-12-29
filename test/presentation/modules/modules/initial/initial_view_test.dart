@@ -1,3 +1,4 @@
+import 'package:direcao_financeira_mobile/app/core/theme/app_icons.dart';
 import 'package:direcao_financeira_mobile/app/presentation/widgets/custom_bottom_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +24,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.receipt_long_rounded).last);
+    await tester.tap(find.byIcon(AppIcons.transactions).last);
     await tester.pumpAndSettle();
 
     expect(selectedIndex, 1);

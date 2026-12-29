@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../home_controller.dart';
@@ -24,6 +28,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final colors = context.colors;
     final controller = widget.controller;
     return Obx(() {
       final visible = controller.isBalanceVisible.value;
@@ -33,11 +38,11 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
       final total = cards.fold<double>(0, (sum, card) => sum + _amount(card));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: AppSpacing.md,
         children: [
           HomeSectionHeading(
             'Cartões de crédito',
-            dot: HomeDesign.violet,
+            dot: colors.purple,
             onPressed: () =>
                 PremiumAccessGuard().run(() => Get.toNamed('/credit-cards')),
           ),
@@ -49,7 +54,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: AppSpacing.sm,
             children: [
               if (cards.isEmpty)
                 homeEmpty(
@@ -57,23 +62,21 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
                   _open
                       ? 'Nenhuma fatura aberta no momento'
                       : 'Nenhuma fatura fechada encontrada',
-                  _open
-                      ? Icons.credit_card_off_outlined
-                      : Icons.receipt_long_outlined,
-                  design.low,
-                  HomeDesign.violet,
+                  _open ? AppIcons.creditCardOff : AppIcons.receipt,
+                  colors.surfaceMuted,
+                  colors.textPrimary,
                 )
               else
                 SingleChildScrollView(
                   key: ValueKey(_open),
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 12,
+                    spacing: AppSpacing.md,
                     children: [
                       for (final card in cards)
-                        _invoice(context, design, card, visible),
+                        _invoice(context, design, colors, card, visible),
                     ],
                   ),
                 ),
@@ -97,6 +100,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
   Widget _invoice(
     BuildContext context,
     HomeDesign design,
+    AppColorTokens colors,
     CreditCardEntity card,
     bool visible,
   ) {
@@ -113,17 +117,21 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               : 'Vencimento:'} ${_date.format(date)}';
     return Container(
       width: 256,
-      decoration: design.panel(),
-      padding: const EdgeInsets.all(17),
+      decoration: design.panel(color: colors.surfaceSubtle),
+      padding: AppSpacing.cardInsets,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: AppSpacing.md,
         children: [
           Row(
-            spacing: 4,
+            spacing: AppSpacing.xs,
             children: [
               if (_open)
-                Icon(Icons.credit_card, size: 18, color: HomeDesign.violet),
+                AppIcon(
+                  AppIcons.creditCard,
+                  size: AppIconSize.md - 2,
+                  color: colors.purple,
+                ),
               Expanded(
                 child: Text(
                   card.name,
@@ -135,26 +143,30 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
               if (!_open && (overdue || card.isInvoiceDueToday))
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
                   ),
                   decoration: design.panel(
-                    radius: 99,
-                    color: overdue ? design.error : design.goal,
+                    radius: AppRadius.pill,
+                    color: overdue ? colors.negativeSoft : colors.warningSoft,
                     outlined: false,
                   ),
                   child: Row(
-                    spacing: 4,
+                    spacing: AppSpacing.xs,
                     children: [
-                      Icon(
-                        overdue ? Icons.error_outline : Icons.schedule,
-                        size: 14,
-                        color: overdue ? design.onError : design.onGoal,
+                      AppIcon(
+                        overdue ? AppIcons.error : AppIcons.schedule,
+                        size: AppIconSize.xs,
+                        color: overdue
+                            ? colors.onNegativeSoft
+                            : colors.onWarningSoft,
                       ),
                       Text(
                         overdue ? 'Fatura em atraso' : 'Vence hoje',
                         style: design.badge.copyWith(
-                          color: overdue ? design.onError : design.onGoal,
+                          color: overdue
+                              ? colors.onNegativeSoft
+                              : colors.onWarningSoft,
                         ),
                       ),
                     ],
@@ -164,7 +176,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+            spacing: AppSpacing.xs,
             children: [
               Text(
                 design.money(_amount(card), visible),
@@ -180,13 +192,17 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
           if (_open)
             Container(
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: design.outline)),
+                border: Border(top: BorderSide(color: colors.borderSubtle)),
               ),
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Row(
-                spacing: 4,
+                spacing: AppSpacing.xs,
                 children: [
-                  Icon(Icons.event, size: 16, color: design.muted),
+                  AppIcon(
+                    AppIcons.event,
+                    size: AppIconSize.sm,
+                    color: colors.textSecondary,
+                  ),
                   Expanded(child: Text(dateText, style: design.body)),
                 ],
               ),
@@ -194,12 +210,12 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
           else if (card.canPayInvoice)
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: design.purple,
-                foregroundColor: design.onPurple,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
                 minimumSize: const Size(0, 40),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadius.smAll,
                 ),
               ),
               onPressed: paying
@@ -219,7 +235,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
                     ),
               child: Text(
                 paying ? 'Pagando...' : 'Pagar fatura',
-                style: design.label.copyWith(color: design.onPurple),
+                style: design.label.copyWith(color: colors.onPrimary),
               ),
             ),
         ],

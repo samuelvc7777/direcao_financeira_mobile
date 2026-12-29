@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../domain/entities/help_video_entity.dart';
 
 enum PremiumPlan { monthly, yearly }
@@ -35,7 +41,9 @@ class _PremiumAccessBannerState extends State<PremiumAccessBanner> {
       top: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final horizontalPadding = constraints.maxWidth <= 360 ? 4.0 : 6.0;
+          final horizontalPadding = constraints.maxWidth <= 360
+              ? AppSpacing.xs
+              : AppSpacing.sm;
           final availableWidth = constraints.maxWidth - horizontalPadding * 2;
           final cardWidth = availableWidth < 260
               ? 260.0
@@ -46,9 +54,9 @@ class _PremiumAccessBannerState extends State<PremiumAccessBanner> {
           return Padding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              6,
+              AppSpacing.xs + 2,
               horizontalPadding,
-              8 + (bottomPadding == 0 ? 0 : 4),
+              AppSpacing.sm + (bottomPadding == 0 ? 0 : 4),
             ),
             child: Align(
               alignment: Alignment.bottomCenter,
@@ -60,11 +68,8 @@ class _PremiumAccessBannerState extends State<PremiumAccessBanner> {
                     physics: const BouncingScrollPhysics(),
                     child: _PremiumTrialCard(
                       selectedPlan: selectedPlan,
-                      onSelectPlan: (plan) {
-                        setState(() {
-                          selectedPlan = plan;
-                        });
-                      },
+                      onSelectPlan: (plan) =>
+                          setState(() => selectedPlan = plan),
                       onStartTrial: widget.onStartTrial == null
                           ? null
                           : () => widget.onStartTrial!(selectedPlan),
@@ -105,92 +110,64 @@ class _PremiumTrialCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+    final compact = MediaQuery.sizeOf(context).width <= 360;
+
     return Container(
       constraints: const BoxConstraints(maxWidth: 640),
-      padding: EdgeInsets.all(
-        MediaQuery.sizeOf(context).width <= 360 ? 16 : 20,
-      ),
+      padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(31),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0F172A), Color(0xFF111827), Color(0xFF030712)],
-          stops: [0.0, 0.55, 1.0],
-        ),
-        border: Border.all(
-          color: const Color(0xFF94A3B8).withValues(alpha: 0.18),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.60),
-            blurRadius: 86,
-            offset: const Offset(0, 34),
-          ),
-          BoxShadow(
-            color: const Color(0xFF4361EE).withValues(alpha: 0.12),
-            blurRadius: 42,
-          ),
-        ],
+        color: colors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
+        boxShadow: AppShadows.overlay(colors),
       ),
-      child: Stack(
-        clipBehavior: Clip.none,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Positioned.fill(
-            child: IgnorePointer(child: _CardGlowDecorations()),
+          const _TopPremiumRow(),
+          const SizedBox(height: AppSpacing.lg),
+          const _TrialHero(),
+          if (demoVideo != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _DemoVideoPreview(video: demoVideo!, onTap: onWatchDemoVideo),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          const _PlansHeader(),
+          const SizedBox(height: AppSpacing.md),
+          _PlanTile(
+            title: 'Mensal',
+            description: 'Ideal para começar sem compromisso.',
+            price: 'R\$ 24,99',
+            period: '/mês',
+            selected: selectedPlan == PremiumPlan.monthly,
+            onTap: () => onSelectPlan(PremiumPlan.monthly),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _TopPremiumRow(),
-              const SizedBox(height: 16),
-              const _TrialHero(),
-              if (demoVideo != null) ...[
-                const SizedBox(height: 16),
-                _DemoVideoPreview(video: demoVideo!, onTap: onWatchDemoVideo),
-              ],
-              const SizedBox(height: 16),
-              const _PlansHeader(),
-              const SizedBox(height: 10),
-              _PlanTile(
-                title: 'Mensal',
-                description: 'Ideal para começar sem compromisso.',
-                price: 'R\$ 24,99',
-                period: '/mês',
-                selected: selectedPlan == PremiumPlan.monthly,
-                onTap: () => onSelectPlan(PremiumPlan.monthly),
-              ),
-              const SizedBox(height: 10),
-              _PlanTile(
-                title: 'Anual',
-                description: 'Também começa com 7 dias grátis.',
-                price: 'R\$ 249,00',
-                period: '/ano',
-                badge: 'MELHOR VALOR',
-                selected: selectedPlan == PremiumPlan.yearly,
-                onTap: () => onSelectPlan(PremiumPlan.yearly),
-              ),
-              const SizedBox(height: 16),
-              const _FeatureList(),
-              const SizedBox(height: 18),
-              _StartTrialButton(onPressed: onStartTrial),
-              const SizedBox(height: 12),
-              _SecondaryActionsRow(
-                onViewPlans: onViewPlans,
-                onRestoreSubscription: onRestoreSubscription,
-              ),
-              const SizedBox(height: 13),
-              Text(
-                'Usuários novos têm 7 dias grátis. Depois, continuam no plano escolhido: R\$ 24,99/mês ou R\$ 249,00/ano.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.40),
-                  fontSize: 11.2,
-                  height: 1.45,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+          const SizedBox(height: AppSpacing.md),
+          _PlanTile(
+            title: 'Anual',
+            description: 'Também começa com 7 dias grátis.',
+            price: 'R\$ 249,00',
+            period: '/ano',
+            badge: 'MELHOR VALOR',
+            selected: selectedPlan == PremiumPlan.yearly,
+            onTap: () => onSelectPlan(PremiumPlan.yearly),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const _FeatureList(),
+          const SizedBox(height: AppSpacing.xl),
+          _StartTrialButton(onPressed: onStartTrial),
+          const SizedBox(height: AppSpacing.md),
+          _SecondaryActionsRow(
+            onViewPlans: onViewPlans,
+            onRestoreSubscription: onRestoreSubscription,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Usuários novos têm 7 dias grátis. Depois, continuam no plano escolhido: R\$ 24,99/mês ou R\$ 249,00/ano.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
           ),
         ],
       ),
@@ -206,34 +183,29 @@ class _DemoVideoPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
     final thumbnailUrl = video.resolvedThumbnailUrl;
     final compact = MediaQuery.sizeOf(context).width <= 360;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadius.mdAll,
         child: Container(
           width: double.infinity,
-          padding: EdgeInsets.all(compact ? 10 : 12),
+          padding: EdgeInsets.all(compact ? AppSpacing.sm : AppSpacing.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              colors: [
-                Colors.white.withValues(alpha: 0.08),
-                const Color(0xFF4361EE).withValues(alpha: 0.10),
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFF93C5FD).withValues(alpha: 0.18),
-            ),
+            color: colors.surfaceSubtle,
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(color: colors.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: AppRadius.smAll,
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
                   child: Stack(
@@ -241,107 +213,63 @@ class _DemoVideoPreview extends StatelessWidget {
                     alignment: Alignment.center,
                     children: [
                       if (thumbnailUrl.isEmpty)
-                        Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFF172554), Color(0xFF111827)],
-                            ),
-                          ),
-                        )
+                        ColoredBox(color: colors.mediaBackground)
                       else
                         Image.network(
                           thumbnailUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
-                              Container(color: const Color(0xFF111827)),
+                              ColoredBox(color: colors.mediaBackground),
                         ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.06),
-                              Colors.black.withValues(alpha: 0.70),
-                            ],
-                          ),
-                        ),
-                      ),
+                      ColoredBox(color: colors.scrim),
                       Positioned(
-                        top: 12,
-                        left: 12,
+                        top: AppSpacing.md,
+                        left: AppSpacing.md,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                            horizontal: AppSpacing.sm + 2,
+                            vertical: AppSpacing.xs,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF93C5FD,
-                            ).withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: const Color(
-                                0xFF93C5FD,
-                              ).withValues(alpha: 0.28),
-                            ),
+                            color: colors.onMediaChip,
+                            borderRadius: AppRadius.xsAll,
+                            border: Border.all(color: colors.onMediaDivider),
                           ),
                           child: Text(
                             'VIDEO DEMONSTRATIVO',
-                            style: TextStyle(
-                              color: const Color(
-                                0xFFBFDBFE,
-                              ).withValues(alpha: 0.96),
-                              fontSize: compact ? 9.5 : 10.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.6,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colors.onMedia,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
                       Center(
                         child: Container(
-                          width: compact ? 56 : 64,
-                          height: compact ? 56 : 64,
+                          width: compact ? 52 : 60,
+                          height: compact ? 52 : 60,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.94),
+                            color: colors.onMedia,
                             shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.30),
-                                blurRadius: 24,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
                           ),
-                          child: Icon(
-                            Icons.play_arrow_rounded,
-                            color: const Color(0xFF111827),
-                            size: compact ? 40 : 46,
+                          child: AppIcon(
+                            AppIcons.play,
+                            color: colors.mediaBackground,
+                            size: compact ? 34 : 40,
                           ),
                         ),
                       ),
                       Positioned(
-                        left: 14,
-                        right: 14,
-                        bottom: 14,
+                        left: AppSpacing.md,
+                        right: AppSpacing.md,
+                        bottom: AppSpacing.md,
                         child: Text(
                           video.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: compact ? 15.5 : 17,
-                            height: 1.14,
-                            fontWeight: FontWeight.w900,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withValues(alpha: 0.40),
-                                blurRadius: 12,
-                              ),
-                            ],
+                          style: textTheme.titleMedium?.copyWith(
+                            color: colors.onMedia,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -349,132 +277,57 @@ class _DemoVideoPreview extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 11),
+              const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
-                  Icon(
-                    Icons.touch_app_rounded,
-                    color: const Color(0xFF93C5FD).withValues(alpha: 0.92),
-                    size: 17,
+                  AppIcon(
+                    AppIcons.touchApp,
+                    color: colors.textPrimary,
+                    size: AppIconSize.sm,
                   ),
-                  const SizedBox(width: 7),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
-                      'Toque para assistir e ver como o app funciona na pratica.',
+                      'Toque para assistir e ver como o app funciona na prática.',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.68),
-                        fontSize: compact ? 12 : 12.5,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
-                  Expanded(
-                    child: Container(
-                      height: 1,
-                      color: Colors.white.withValues(alpha: 0.10),
-                    ),
-                  ),
+                  Expanded(child: Divider(color: colors.borderSubtle)),
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                    ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+                      horizontal: AppSpacing.sm + 2,
+                      vertical: AppSpacing.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(999),
+                      color: colors.surfaceMuted,
+                      borderRadius: AppRadius.pillAll,
                     ),
                     child: Text(
                       'Assistir agora',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.84),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: Container(
-                      height: 1,
-                      color: Colors.white.withValues(alpha: 0.10),
-                    ),
-                  ),
+                  Expanded(child: Divider(color: colors.borderSubtle)),
                 ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _CardGlowDecorations extends StatelessWidget {
-  const _CardGlowDecorations();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          right: -75,
-          top: -75,
-          child: _GlowCircle(
-            size: 178,
-            color: const Color(0xFF4361EE).withValues(alpha: 0.055),
-            borderColor: const Color(0xFF4361EE).withValues(alpha: 0.20),
-          ),
-        ),
-        Positioned(
-          left: -30,
-          top: -40,
-          child: _GlowCircle(
-            size: 170,
-            color: const Color(0xFF4361EE).withValues(alpha: 0.12),
-          ),
-        ),
-        Positioned(
-          right: -40,
-          bottom: -40,
-          child: _GlowCircle(
-            size: 160,
-            color: const Color(0xFF10B981).withValues(alpha: 0.08),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GlowCircle extends StatelessWidget {
-  const _GlowCircle({
-    required this.size,
-    required this.color,
-    this.borderColor,
-  });
-
-  final double size;
-  final Color color;
-  final Color? borderColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-        border: borderColor == null ? null : Border.all(color: borderColor!),
       ),
     );
   }
@@ -485,75 +338,53 @@ class _TopPremiumRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Row(
       children: [
         Container(
-          width: 56,
-          height: 56,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              colors: [
-                const Color(0xFF4361EE).withValues(alpha: 0.22),
-                const Color(0xFF10B981).withValues(alpha: 0.10),
-              ],
-            ),
-            border: Border.all(
-              color: const Color(0xFF6366F1).withValues(alpha: 0.28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.22),
-                blurRadius: 30,
-                offset: const Offset(0, 14),
-              ),
-            ],
+            color: colors.inverseSurface,
+            borderRadius: AppRadius.smAll,
           ),
-          child: const Icon(
-            Icons.auto_awesome_rounded,
-            color: Color(0xFFAEBBFF),
-            size: 27,
+          child: AppIcon(
+            AppIcons.spark,
+            color: colors.onInverseSurface,
+            size: AppIconSize.lg,
           ),
         ),
         const Spacer(),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs + 2,
+          ),
           decoration: BoxDecoration(
-            color: const Color(0xFFD6A93A).withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: const Color(0xFFD6A93A).withValues(alpha: 0.25),
-            ),
+            color: colors.warningSoft,
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: colors.warning.withValues(alpha: 0.35)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 7,
-                height: 7,
+                width: 6,
+                height: 6,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD6A93A),
+                  color: colors.warning,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFD6A93A).withValues(alpha: 0.55),
-                      blurRadius: 14,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFFD6A93A).withValues(alpha: 0.09),
-                      spreadRadius: 5,
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              const Text(
+              const SizedBox(width: AppSpacing.sm),
+              Text(
                 'PREMIUM',
-                style: TextStyle(
-                  color: Color(0xFFE8C66B),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.3,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.onWarningSoft,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
                 ),
               ),
             ],
@@ -569,65 +400,47 @@ class _TrialHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF10B981).withValues(alpha: 0.16),
-            const Color(0xFF4361EE).withValues(alpha: 0.12),
-          ],
-        ),
-        border: Border.all(
-          color: const Color(0xFF5EEAD4).withValues(alpha: 0.18),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.check_circle_rounded,
-                color: Color(0xFF72F0C4),
-                size: 16,
+              AppIcon(
+                AppIcons.checkCircle,
+                color: colors.positive,
+                size: AppIconSize.sm,
               ),
-              SizedBox(width: 7),
+              const SizedBox(width: AppSpacing.sm),
               Flexible(
                 child: Text(
                   'TESTE GRÁTIS PARA NOVOS USUÁRIOS',
-                  style: TextStyle(
-                    color: Color(0xFF72F0C4),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colors.positive,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 9),
-          const Text(
-            '7 dias grátis',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 31,
-              height: 1,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
+          Text('7 dias grátis', style: textTheme.displayLarge),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             'Comece agora, explore todos os recursos premium e escolha o melhor plano para continuar depois.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.76),
-              fontSize: 14.5,
-              height: 1.45,
-              fontWeight: FontWeight.w600,
-            ),
+            style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
           ),
         ],
       ),
@@ -640,30 +453,22 @@ class _PlansHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Escolha seu plano',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.86),
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: Text('Escolha seu plano', style: textTheme.titleSmall),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Text(
               'ambos com teste grátis',
               textAlign: TextAlign.end,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.44),
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
+              style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
             ),
           ),
         ],
@@ -693,91 +498,56 @@ class _PlanTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
         AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
+          duration: AppMotion.fast,
+          curve: AppMotion.standard,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: selected
-                ? LinearGradient(
-                    colors: [
-                      const Color(0xFF4361EE).withValues(alpha: 0.18),
-                      const Color(0xFF4361EE).withValues(alpha: 0.07),
-                    ],
-                  )
-                : null,
-            color: selected ? null : Colors.white.withValues(alpha: 0.045),
+            color: selected ? colors.surfaceMuted : colors.surfaceSubtle,
+            borderRadius: AppRadius.mdAll,
             border: Border.all(
-              color: selected
-                  ? const Color(0xFF6366F1).withValues(alpha: 0.44)
-                  : const Color(0xFF94A3B8).withValues(alpha: 0.13),
+              color: selected ? colors.borderStrong : colors.borderSubtle,
+              width: selected ? 1.5 : 1,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.20),
-                      blurRadius: 28,
-                      offset: const Offset(0, 14),
-                    ),
-                  ]
-                : [],
           ),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: AppRadius.mdAll,
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(AppSpacing.md + 2),
               child: Row(
                 children: [
                   _PlanRadio(selected: selected),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
+                        Text(title, style: textTheme.titleMedium),
+                        const SizedBox(height: AppSpacing.xs),
                         Text(
                           description,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.48),
-                            fontSize: 12,
-                            height: 1.35,
-                            fontWeight: FontWeight.w600,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.sm),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        price,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      Text(price, style: textTheme.headlineSmall),
                       Text(
                         period,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.45),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.textTertiary,
                         ),
                       ),
                     ],
@@ -790,27 +560,22 @@ class _PlanTile extends StatelessWidget {
         if (badge != null)
           Positioned(
             top: -10,
-            right: 14,
+            right: AppSpacing.md,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981),
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.22),
-                    blurRadius: 18,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
+                color: colors.positive,
+                borderRadius: AppRadius.xsAll,
               ),
               child: Text(
                 badge!,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.onPositive,
+                  fontWeight: FontWeight.w800,
                   fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.3,
                 ),
               ),
             ),
@@ -827,22 +592,22 @@ class _PlanRadio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: AppMotion.fast,
       width: 20,
       height: 20,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected ? const Color(0xFF4361EE) : Colors.transparent,
+        color: selected ? colors.primary : colors.transparent,
         border: Border.all(
-          color: selected
-              ? const Color(0xFF8EA2FF)
-              : Colors.white.withValues(alpha: 0.22),
+          color: selected ? colors.primary : colors.textSecondary,
           width: 2,
         ),
       ),
       child: selected
-          ? const Icon(Icons.check_rounded, color: Colors.white, size: 14)
+          ? AppIcon(AppIcons.check, color: colors.onPrimary, size: 12)
           : null,
     );
   }
@@ -858,11 +623,11 @@ class _FeatureList extends StatelessWidget {
         _FeatureItem(
           text: 'Controle completo de corridas, ganhos, cartões e despesas.',
         ),
-        SizedBox(height: 11),
+        SizedBox(height: AppSpacing.md),
         _FeatureItem(
           text: 'Dados salvos com segurança mesmo durante o bloqueio.',
         ),
-        SizedBox(height: 11),
+        SizedBox(height: AppSpacing.md),
         _FeatureItem(text: 'Cancele quando quiser antes do teste acabar.'),
       ],
     );
@@ -876,35 +641,30 @@ class _FeatureItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 23,
-          height: 23,
+          width: 22,
+          height: 22,
           decoration: BoxDecoration(
-            color: const Color(0xFF10B981).withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: const Color(0xFF10B981).withValues(alpha: 0.16),
-            ),
+            color: colors.positiveSoft,
+            borderRadius: AppRadius.xsAll,
           ),
-          child: const Icon(
-            Icons.check_rounded,
-            color: Color(0xFF75EFC2),
-            size: 15,
+          child: AppIcon(
+            AppIcons.check,
+            color: colors.onPositiveSoft,
+            size: AppIconSize.xs,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.sm + 2),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.80),
-              fontSize: 13.5,
-              height: 1.32,
-              fontWeight: FontWeight.w700,
-            ),
+            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
           ),
         ),
       ],
@@ -919,45 +679,28 @@ class _StartTrialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return SizedBox(
       width: double.infinity,
-      height: 58,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(19),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF10B981), Color(0xFF059669)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF10B981).withValues(alpha: 0.22),
-              blurRadius: 30,
-              offset: const Offset(0, 18),
-            ),
-          ],
+      height: 54,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          disabledBackgroundColor: colors.surfaceMuted,
+          disabledForegroundColor: colors.textTertiary,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
+          elevation: 0,
         ),
-        child: ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            elevation: 0,
-            shadowColor: Colors.transparent,
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            disabledForegroundColor: Colors.white.withValues(alpha: 0.52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(19),
-            ),
-          ),
-          child: const Text(
-            'COMEÇAR TESTE GRÁTIS',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.6,
-            ),
+        child: Text(
+          'COMEÇAR TESTE GRÁTIS',
+          textAlign: TextAlign.center,
+          style: textTheme.titleMedium?.copyWith(
+            color: onPressed == null ? colors.textTertiary : colors.onPrimary,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -976,16 +719,20 @@ class _SecondaryActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    final colors = context.colors;
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.xs,
       children: [
         _TextActionButton(label: 'Ver planos', onTap: onViewPlans),
         Container(
           width: 4,
           height: 4,
-          margin: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.22),
+            color: colors.textTertiary,
             shape: BoxShape.circle,
           ),
         ),
@@ -1006,19 +753,18 @@ class _TextActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
         child: Text(
           label,
-          style: TextStyle(
-            color: onTap == null
-                ? Colors.white.withValues(alpha: 0.28)
-                : Colors.white.withValues(alpha: 0.56),
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
+          style: textTheme.labelMedium?.copyWith(
+            color: onTap == null ? colors.textTertiary : colors.textSecondary,
           ),
         ),
       ),

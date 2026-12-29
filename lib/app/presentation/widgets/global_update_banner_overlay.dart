@@ -2,6 +2,12 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_color_tokens.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
+
 class GlobalUpdateBannerOverlay extends StatelessWidget {
   const GlobalUpdateBannerOverlay({
     super.key,
@@ -26,6 +32,8 @@ class GlobalUpdateBannerOverlay extends StatelessWidget {
       return child;
     }
 
+    final colors = context.colors;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -33,7 +41,7 @@ class GlobalUpdateBannerOverlay extends StatelessWidget {
         Positioned.fill(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(color: Colors.black.withValues(alpha: 0.62)),
+            child: ColoredBox(color: colors.scrim),
           ),
         ),
         Positioned.fill(
@@ -41,8 +49,8 @@ class GlobalUpdateBannerOverlay extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 20,
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xl,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 430),
@@ -79,26 +87,20 @@ class _UpdateBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Material(
-      color: Colors.transparent,
+      color: colors.transparent,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colorScheme.outlineVariant),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x66000000),
-              blurRadius: 28,
-              offset: Offset(0, 14),
-            ),
-          ],
+          color: colors.surface,
+          borderRadius: AppRadius.lgAll,
+          border: Border.all(color: colors.borderSubtle),
+          boxShadow: AppShadows.overlay(colors),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,89 +112,83 @@ class _UpdateBannerCard extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A).withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
+                      color: colors.positiveSoft,
+                      borderRadius: AppRadius.smAll,
                     ),
-                    child: const Icon(
-                      Icons.system_update_alt_rounded,
-                      color: Color(0xFF16A34A),
-                      size: 28,
+                    child: AppIcon(
+                      AppIcons.systemUpdate,
+                      color: colors.onPositiveSoft,
+                      size: AppIconSize.xl,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: AppSpacing.md + 2),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             _Badge(text: badgeText),
                             Text(
                               'ATUALIZACAO RECOMENDADA',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.w800,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           'Nova versao disponivel',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: textTheme.headlineMedium,
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 'Atualize para receber melhorias, correcoes importantes e mais estabilidade no Direcao Financeira.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.35,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 onPressed: onUpdate,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF16A34A),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
+                  minimumSize: const Size.fromHeight(50),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.smAll,
                   ),
                 ),
                 child: const Text('ATUALIZAR AGORA'),
               ),
               if (!forceUpdate) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: onCancel,
                   style: TextButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.smAll,
                     ),
                   ),
                   child: const Text('Agora nao'),
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 'A atualizacao sera aberta pela Play Store. Voce pode continuar usando esta versao por enquanto.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.35,
-                ),
+                style: textTheme.bodySmall,
               ),
             ],
           ),
@@ -209,19 +205,23 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF16A34A).withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF16A34A)),
+        color: colors.positiveSoft,
+        borderRadius: AppRadius.xsAll,
+        border: Border.all(color: colors.positive.withValues(alpha: 0.35)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
         child: Text(
           text,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: const Color(0xFF15803D),
-            fontWeight: FontWeight.w800,
+          style: context.appTextTheme.labelSmall?.copyWith(
+            color: colors.onPositiveSoft,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

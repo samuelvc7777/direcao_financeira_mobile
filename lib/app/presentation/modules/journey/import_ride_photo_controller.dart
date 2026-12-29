@@ -6,7 +6,6 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/detected_ride_draft_entity.dart';
 import '../../../domain/entities/ride_entity.dart';
 import '../../../domain/services/ride_screenshot_metrics_parser.dart';
@@ -135,11 +134,7 @@ class ImportRidePhotoController extends GetxController {
 
       result.fold(
         (failure) {
-          AppSnackbar.show(
-            'Erro',
-            failure.message,
-            backgroundColor: AppColors.rose.withValues(alpha: 0.18),
-          );
+          AppSnackbar.error('Erro', failure.message);
         },
         (page) {
           final rides = page.items.where((ride) => ride.id > 0).toList()
@@ -260,11 +255,7 @@ class ImportRidePhotoController extends GetxController {
           ? await createFinishedRideUseCase(ride)
           : await updateFinishedRideUseCase(rideId: selectedRideId, ride: ride);
       final saved = result.fold((failure) {
-        AppSnackbar.show(
-          'Erro',
-          failure.message,
-          backgroundColor: AppColors.rose.withValues(alpha: 0.18),
-        );
+        AppSnackbar.error('Erro', failure.message);
         return false;
       }, (_) => true);
 
@@ -273,12 +264,11 @@ class ImportRidePhotoController extends GetxController {
         Get.back(result: true);
         Future<void>.delayed(const Duration(milliseconds: 120), () {
           try {
-            AppSnackbar.show(
+            AppSnackbar.success(
               'Sucesso',
               selectedRideId == null
                   ? 'Corrida importada do print e adicionada ao historico.'
                   : 'Corrida atualizada com os dados do print.',
-              backgroundColor: AppColors.emerald.withValues(alpha: 0.18),
             );
           } catch (_) {
             debugPrint(
@@ -290,10 +280,9 @@ class ImportRidePhotoController extends GetxController {
     } catch (error, stackTrace) {
       debugPrint('[ImportRidePhotoController] Erro ao salvar corrida: $error');
       debugPrintStack(stackTrace: stackTrace);
-      AppSnackbar.show(
+      AppSnackbar.error(
         'Erro',
         'Nao foi possivel salvar a corrida do print agora.',
-        backgroundColor: AppColors.rose.withValues(alpha: 0.18),
       );
     } finally {
       isSaving.value = false;
@@ -441,11 +430,7 @@ class ImportRidePhotoController extends GetxController {
   }
 
   void _showWarning(String message) {
-    AppSnackbar.show(
-      'Atencao',
-      message,
-      backgroundColor: AppColors.amber.withValues(alpha: 0.18),
-    );
+    AppSnackbar.warning('Atencao', message);
   }
 
   @override

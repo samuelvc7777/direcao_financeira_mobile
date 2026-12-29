@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/session/user_cache.dart';
+import '../../core/theme/app_color_tokens.dart';
 import '../../core/subscription/play_store_subscription_contract.dart';
 import '../../domain/entities/help_video_entity.dart';
 import '../../domain/entities/plan_entity.dart';
@@ -88,6 +89,12 @@ class PremiumAccessGuard {
     try {
       final subscriptionController = _tryFindSubscriptionController();
       final demoVideo = await _loadDemoVideo();
+      final tokens =
+          Get.theme.extension<AppColorTokens>() ??
+          (Get.theme.brightness == Brightness.dark
+              ? AppColorTokens.dark
+              : AppColorTokens.light);
+      final barrier = tokens.scrim;
       await Get.bottomSheet<void>(
         PremiumAccessBanner(
           onStartTrial: subscriptionController == null
@@ -111,8 +118,8 @@ class PremiumAccessGuard {
               : () => _openDemoVideo(demoVideo),
         ),
         isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        barrierColor: Colors.black.withValues(alpha: 0.42),
+        backgroundColor: tokens.transparent,
+        barrierColor: barrier,
       );
     } finally {
       _isShowingBanner = false;

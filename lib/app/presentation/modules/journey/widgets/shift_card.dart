@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_color_tokens.dart';
+import '../../../../core/theme/app_icons.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../domain/entities/shift_entity.dart';
 import '../../../../routes/app_pages.dart';
@@ -20,8 +22,8 @@ class ShiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.theme.colorScheme;
-    final isDark = context.theme.brightness == Brightness.dark;
+    final colors = context.colors;
+    final textTheme = context.appTextTheme;
 
     return Container(
       margin: EdgeInsets.only(
@@ -29,12 +31,9 @@ class ShiftCard extends StatelessWidget {
       ),
       padding: EdgeInsets.all(Responsive.sp(context, 16.0).clamp(12.0, 20.0)),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.black.withValues(alpha: 0.2)
-            : colorScheme.onSurface.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(
-          Responsive.sp(context, 20).clamp(16.0, 24.0),
-        ),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: colors.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,17 +42,15 @@ class ShiftCard extends StatelessWidget {
             width: Responsive.sp(context, 40).clamp(36.0, 44.0),
             height: Responsive.sp(context, 40).clamp(36.0, 44.0),
             decoration: BoxDecoration(
-              color: isDark ? Colors.black : colorScheme.surface,
+              color: colors.surface,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.royalBlue.withValues(alpha: 0.3),
-              ),
+              border: Border.all(color: colors.borderSubtle),
             ),
             child: Center(
               child: Text(
                 shift.index.toString(),
-                style: TextStyle(
-                  color: AppColors.royalBlue,
+                style: textTheme.titleMedium?.copyWith(
+                  color: colors.primary,
                   fontWeight: FontWeight.bold,
                   fontSize: Responsive.sp(context, 16).clamp(14.0, 18.0),
                 ),
@@ -67,9 +64,9 @@ class ShiftCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.calendar_today_rounded,
-                      color: colorScheme.onSurface.withValues(alpha: 0.62),
+                    AppIcon(
+                      AppIcons.calendarToday,
+                      color: colors.textSecondary,
                       size: Responsive.sp(context, 16).clamp(14.0, 18.0),
                     ),
                     SizedBox(
@@ -77,8 +74,8 @@ class ShiftCard extends StatelessWidget {
                     ),
                     Text(
                       shift.date,
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.62),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                         fontSize: Responsive.sp(context, 14).clamp(12.0, 16.0),
                       ),
                     ),
@@ -95,13 +92,13 @@ class ShiftCard extends StatelessWidget {
                           vertical: Responsive.vp(context, 0.4).clamp(3.0, 5.0),
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
+                          color: colors.warningSoft,
+                          borderRadius: AppRadius.pillAll,
                         ),
                         child: Text(
                           'Pendente',
-                          style: TextStyle(
-                            color: AppColors.warning,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.onWarningSoft,
                             fontSize: Responsive.sp(
                               context,
                               11,
@@ -116,9 +113,9 @@ class ShiftCard extends StatelessWidget {
                 SizedBox(height: Responsive.vp(context, 1.0).clamp(6.0, 10.0)),
                 Row(
                   children: [
-                    Icon(
-                      Icons.play_arrow_rounded,
-                      color: colorScheme.onSurface.withValues(alpha: 0.62),
+                    AppIcon(
+                      AppIcons.play,
+                      color: colors.textSecondary,
                       size: Responsive.sp(context, 16).clamp(14.0, 18.0),
                     ),
                     SizedBox(
@@ -126,8 +123,8 @@ class ShiftCard extends StatelessWidget {
                     ),
                     Text(
                       'Inicio: ${shift.startTime}',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: Responsive.sp(context, 14).clamp(12.0, 16.0),
                         fontWeight: FontWeight.w500,
                       ),
@@ -137,9 +134,9 @@ class ShiftCard extends StatelessWidget {
                 SizedBox(height: Responsive.vp(context, 0.8).clamp(4.0, 8.0)),
                 Row(
                   children: [
-                    Icon(
-                      Icons.stop_rounded,
-                      color: AppColors.rose,
+                    AppIcon(
+                      AppIcons.stop,
+                      color: colors.negative,
                       size: Responsive.sp(context, 16).clamp(14.0, 18.0),
                     ),
                     SizedBox(
@@ -147,8 +144,8 @@ class ShiftCard extends StatelessWidget {
                     ),
                     Text(
                       'Fim: ${shift.endTime}',
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.textPrimary,
                         fontSize: Responsive.sp(context, 14).clamp(12.0, 16.0),
                         fontWeight: FontWeight.w500,
                       ),
@@ -158,9 +155,9 @@ class ShiftCard extends StatelessWidget {
                 SizedBox(height: Responsive.vp(context, 0.8).clamp(4.0, 8.0)),
                 Row(
                   children: [
-                    Icon(
-                      Icons.timer_outlined,
-                      color: AppColors.royalBlue,
+                    AppIcon(
+                      AppIcons.timer,
+                      color: colors.primary,
                       size: Responsive.sp(context, 16).clamp(14.0, 18.0),
                     ),
                     SizedBox(
@@ -169,8 +166,8 @@ class ShiftCard extends StatelessWidget {
                     Flexible(
                       child: Text(
                         'Tempo total: ${shift.duration}',
-                        style: TextStyle(
-                          color: AppColors.royalBlue,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colors.textPrimary,
                           fontSize: Responsive.sp(
                             context,
                             14,
@@ -186,9 +183,9 @@ class ShiftCard extends StatelessWidget {
                   if (shift.drivenKm != null)
                     Row(
                       children: [
-                        Icon(
-                          Icons.route_rounded,
-                          color: AppColors.electricCyan,
+                        AppIcon(
+                          AppIcons.route,
+                          color: colors.teal,
                           size: Responsive.sp(context, 16).clamp(14.0, 18.0),
                         ),
                         SizedBox(
@@ -196,8 +193,8 @@ class ShiftCard extends StatelessWidget {
                         ),
                         Text(
                           '${shift.drivenKm} km rodados',
-                          style: TextStyle(
-                            color: AppColors.electricCyan,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colors.teal,
                             fontSize: Responsive.sp(
                               context,
                               14,
@@ -214,9 +211,7 @@ class ShiftCard extends StatelessWidget {
                     InkWell(
                       onTap: () =>
                           Get.toNamed(AppRoutes.shiftRoute, arguments: shift),
-                      borderRadius: BorderRadius.circular(
-                        Responsive.sp(context, 8).clamp(6.0, 10.0),
-                      ),
+                      borderRadius: AppRadius.smAll,
                       child: Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: Responsive.hp(
@@ -226,17 +221,15 @@ class ShiftCard extends StatelessWidget {
                           vertical: Responsive.vp(context, 0.5).clamp(4.0, 8.0),
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.electricCyan.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(
-                            Responsive.sp(context, 8).clamp(6.0, 10.0),
-                          ),
+                          color: colors.tealSoft,
+                          borderRadius: AppRadius.smAll,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.map_outlined,
-                              color: AppColors.electricCyan,
+                            AppIcon(
+                              AppIcons.map,
+                              color: colors.onTealSoft,
                               size: Responsive.sp(
                                 context,
                                 14,
@@ -250,8 +243,8 @@ class ShiftCard extends StatelessWidget {
                             ),
                             Text(
                               'Ver Rota',
-                              style: TextStyle(
-                                color: AppColors.electricCyan,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: colors.onTealSoft,
                                 fontSize: Responsive.sp(
                                   context,
                                   12,
@@ -280,22 +273,20 @@ class ShiftCard extends StatelessWidget {
                         height: Responsive.sp(context, 18).clamp(16.0, 20.0),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.rose,
+                          color: colors.negative,
                         ),
                       )
-                    : Icon(
-                        Icons.delete_outline_rounded,
-                        color: AppColors.rose,
+                    : AppIcon(
+                        AppIcons.delete,
+                        color: colors.negative,
                         size: Responsive.sp(context, 22).clamp(18.0, 24.0),
                       ),
               ),
-              Icon(
+              AppIcon(
                 shift.isPendingSync
-                    ? Icons.sync_problem_rounded
-                    : Icons.check_circle_rounded,
-                color: shift.isPendingSync
-                    ? AppColors.warning
-                    : AppColors.royalBlue,
+                    ? AppIcons.syncProblem
+                    : AppIcons.checkCircle,
+                color: shift.isPendingSync ? colors.warning : colors.positive,
                 size: Responsive.sp(context, 22).clamp(18.0, 24.0),
               ),
             ],
