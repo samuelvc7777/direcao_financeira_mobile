@@ -1,19 +1,79 @@
+import 'offer_models.dart';
 import 'recent_offer_cache.dart';
+
+enum PickupMatchStatus { matched, ambiguous, unmatched, ignored }
+
+class PickupMatchResult {
+  const PickupMatchResult._({
+    required this.status,
+    this.offer,
+    this.candidates = const [],
+    this.reason,
+    this.platform,
+    this.photo = false,
+  });
+
+  factory PickupMatchResult.matched(RecentOffer offer) => PickupMatchResult._(
+    status: PickupMatchStatus.matched,
+    offer: offer,
+    platform: offer.platform,
+    photo: offer.fromPhotos,
+  );
+
+  factory PickupMatchResult.ambiguous(
+    List<RecentOffer> candidates,
+    String platform,
+    bool photo,
+  ) => PickupMatchResult._(
+    status: PickupMatchStatus.ambiguous,
+    candidates: List.unmodifiable(candidates),
+    reason: 'Mais de uma oferta compatível',
+    platform: platform,
+    photo: photo,
+  );
+
+  factory PickupMatchResult.unmatched(
+    String reason, {
+    String? platform,
+    bool photo = false,
+  }) => PickupMatchResult._(
+    status: PickupMatchStatus.unmatched,
+    reason: reason,
+    platform: platform,
+    photo: photo,
+  );
+
+  factory PickupMatchResult.ignored() =>
+      const PickupMatchResult._(status: PickupMatchStatus.ignored);
+
+  final PickupMatchStatus status;
+  final RecentOffer? offer;
+  final List<RecentOffer> candidates;
+  final String? reason;
+  final String? platform;
+  final bool photo;
+
+  bool get isMatched => status == PickupMatchStatus.matched;
+  bool get isAmbiguous => status == PickupMatchStatus.ambiguous;
+}
 
 /// Session-only recognition. No OCR frame, passenger name or payment is retained.
 class PickupTracker {
   PickupTracker(this.cache, {required this.isPending, DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
+  static const supportedPlatforms = {'Uber', '99', 'MoveSj', 'MeLevaSJ'};
+
   final RecentOfferCache cache;
   final Future<bool> Function(RecentOffer) isPending;
   final DateTime Function() _now;
-  final _conflicts = <int>{};
+  final Map<String, Set<int>> _conflictsByPartition = {};
   RecentOffer? _active;
   RecentOffer? get active => _active;
   DateTime? startedAt;
   int _detections = 0;
   int _matches = 0;
+  int _ambiguous = 0;
   int _errors = 0;
   int _generation = 0;
   String? _lastRejection;
@@ -22,49 +82,86 @@ class PickupTracker {
 
   Future<void> observe(Object? signal) async {
     if (_active != null || _checking) return;
+    await observeWithResult(signal, allowWhenActive: false);
+  }
+
+  Future<PickupMatchResult> observeWithResult(
+    Object? signal, {
+    Set<int> excludeRideIds = const {},
+    bool allowWhenActive = true,
+  }) async {
+    if ((!allowWhenActive && _active != null) || _checking) {
+      return PickupMatchResult.ignored();
+    }
     final generation = _generation;
     try {
       if (signal is! Map) throw const FormatException();
-      final platform = signal['platform'] as String;
-      if (platform != 'Uber' && platform != '99') return;
-      final photo = signal['photo'] as bool;
+      final platform = canonicalOfferPlatform(signal['platform'] as String?);
+      if (!supportedPlatforms.contains(platform)) {
+        return PickupMatchResult.ignored();
+      }
+      final photo = signal['photo'] == true;
       _detections++;
       _lastPlatform = platform;
-      final offers = cache
-          .recent(platform)
-          .where((o) => o.fromPhotos == photo)
+
+      final partitionKey = '${photo ? 'photos' : 'live'}:$platform';
+      final conflicts = _conflictsByPartition.putIfAbsent(
+        partitionKey,
+        () => <int>{},
+      );
+      final rawOffers = cache.recentBySource(platform, fromPhotos: photo);
+      final offers = rawOffers
+          .where((o) => !excludeRideIds.contains(o.id))
           .toList();
-      if (_conflicts.isNotEmpty) {
-        _conflicts.retainAll(cache.recent('Uber').map((o) => o.id));
+      if (conflicts.isNotEmpty) {
+        conflicts.retainAll(rawOffers.map((o) => o.id));
       }
       if (offers.isEmpty) {
         _lastRejection = 'Nenhuma oferta recente da mesma fonte';
-        return;
+        return PickupMatchResult.unmatched(
+          _lastRejection!,
+          platform: platform,
+          photo: photo,
+        );
       }
 
       final address = signal['address'] as String?;
       final minutes = signal['minutes'] as int?;
       final km = (signal['km'] as num?)?.toDouble();
+      final externalOfferId = signal['external_offer_id'] as String?;
       final List<RecentOffer> matches;
-      if (platform == 'Uber' && address != null) {
+
+      if (externalOfferId != null && externalOfferId.trim().isNotEmpty) {
+        matches = offers
+            .where((o) => o.externalOfferId == externalOfferId.trim())
+            .toList();
+      } else if (platform == 'Uber' && address != null) {
         final key = _street(address);
         if (key == null) {
           _lastRejection = 'Endereço de embarque incompleto';
-          return;
+          return PickupMatchResult.unmatched(
+            _lastRejection!,
+            platform: platform,
+            photo: photo,
+          );
         }
         matches = offers.where((o) => _street(o.origin) == key).toList();
         // A subsequent ETA must not override a conflicting or ambiguous pickup panel.
         if (matches.length != 1) {
-          _conflicts.addAll(offers.map((o) => o.id));
+          conflicts.addAll(offers.map((o) => o.id));
         }
       } else if (minutes != null &&
           minutes > 0 &&
           km != null &&
           km.isFinite &&
           km > 0) {
-        if (offers.any((o) => o.pickup == null || _conflicts.contains(o.id))) {
+        if (offers.any((o) => o.pickup == null || conflicts.contains(o.id))) {
           _lastRejection = 'Embarque incompleto ou endereço conflitante';
-          return;
+          return PickupMatchResult.unmatched(
+            _lastRejection!,
+            platform: platform,
+            photo: photo,
+          );
         }
         matches = offers.where((offer) {
           final leg = offer.pickup!;
@@ -80,43 +177,68 @@ class PickupTracker {
           if (age.isNegative || age > const Duration(seconds: 45)) {
             _lastRejection =
                 'Oferta com mais de 45 s para comparação por medidas';
-            return;
+            return PickupMatchResult.unmatched(
+              _lastRejection!,
+              platform: platform,
+              photo: photo,
+            );
           }
         }
       } else {
         _lastRejection =
             'Faltam endereço confirmado ou tempo e distância juntos';
-        return;
+        return PickupMatchResult.unmatched(
+          _lastRejection!,
+          platform: platform,
+          photo: photo,
+        );
       }
-      if (matches.length != 1) {
-        _lastRejection = matches.isEmpty
-            ? (address != null
-                  ? 'Endereço de embarque diferente'
-                  : 'Medidas de embarque incompatíveis')
-            : 'Mais de uma oferta compatível';
-        return;
+
+      if (matches.isEmpty) {
+        _lastRejection = address != null
+            ? 'Endereço de embarque diferente'
+            : 'Medidas de embarque incompatíveis';
+        return PickupMatchResult.unmatched(
+          _lastRejection!,
+          platform: platform,
+          photo: photo,
+        );
+      }
+      if (matches.length > 1) {
+        _ambiguous++;
+        _lastRejection = 'Mais de uma oferta compatível';
+        return PickupMatchResult.ambiguous(matches, platform, photo);
       }
 
       final offer = matches.single;
       _checking = true;
       final pending = await isPending(offer);
-      if (generation != _generation) return;
+      if (generation != _generation) return PickupMatchResult.ignored();
       final current = cache
-          .recent(platform)
-          .where((o) => o.fromPhotos == photo);
+          .recentBySource(platform, fromPhotos: photo)
+          .where((o) => !excludeRideIds.contains(o.id))
+          .toList();
       if (!pending ||
           current.length != offers.length ||
           !current.every(offers.contains)) {
         _lastRejection = 'Oferta alterada, expirada ou já encerrada';
-        return;
+        return PickupMatchResult.unmatched(
+          _lastRejection!,
+          platform: platform,
+          photo: photo,
+        );
       }
-      _active = offer;
-      startedAt = _now();
+      if (!allowWhenActive || _active == null) {
+        _active = offer;
+        startedAt = _now();
+      }
       _matches++;
       _lastRejection = null;
+      return PickupMatchResult.matched(offer);
     } catch (_) {
       _errors++;
       _lastRejection = 'Falha ao conferir a oferta';
+      return PickupMatchResult.unmatched(_lastRejection!);
     } finally {
       if (generation == _generation) _checking = false;
     }
@@ -139,6 +261,9 @@ class PickupTracker {
     ).firstMatch(text)?.group(0);
   }
 
+  int get matchesCount => _matches;
+  int get ambiguousCount => _ambiguous;
+
   String get summary {
     final offer = _active;
     final status = offer == null
@@ -146,7 +271,7 @@ class PickupTracker {
         : '${offer.platform} · R\$ ${(offer.valueCents / 100).toStringAsFixed(2).replaceAll('.', ',')}'
               '${offer.fromPhotos ? ' · Google Fotos' : ''}';
     return 'Navegações detectadas: $_detections${_lastPlatform == null ? '' : ' · $_lastPlatform'}\n'
-        'Correspondências confirmadas: $_matches\n'
+        'Correspondências confirmadas: $_matches · Ambíguas: $_ambiguous\n'
         'Corrida ativa: $status\n'
         'Última rejeição: ${_lastRejection ?? 'nenhuma'}\n'
         'Falhas de identificação: $_errors';
@@ -158,7 +283,7 @@ class PickupTracker {
     _active = null;
     startedAt = null;
     _lastRejection = null;
-    _conflicts.clear();
+    _conflictsByPartition.clear();
     cache.clear();
   }
 }

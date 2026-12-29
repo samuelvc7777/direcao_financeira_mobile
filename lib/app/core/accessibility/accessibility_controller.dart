@@ -16,16 +16,16 @@ import '../../domain/usecases/create_detected_ride_usecase.dart';
 import '../../domain/usecases/costs_gains_settings_use_cases.dart';
 import '../../presentation/modules/journey/journey_controller.dart';
 import 'accessibility_service.dart';
-import 'pickup_tracker.dart';
 import 'active_ride.dart';
+import 'offer_deduplicator.dart';
+import 'offer_models.dart';
+import 'pickup_tracker.dart';
 import 'recent_offer_cache.dart';
 
 class AccessibilityController extends GetxController
     with WidgetsBindingObserver
     implements AccessibilityService {
   AccessibilityController({required this.storage});
-
-  static const _duplicateRideWindow = Duration(seconds: 15);
 
   static const _platform = MethodChannel(
     'com.direcao_financeira/accessibility',
@@ -35,6 +35,7 @@ class AccessibilityController extends GetxController
 
   final GetStorage storage;
   final _offers = RecentOfferCache();
+  final _deduplicator = OfferDeduplicator(window: const Duration(seconds: 15));
   late final _pickup = PickupTracker(
     _offers,
     isPending: (offer) async {
@@ -43,14 +44,15 @@ class AccessibilityController extends GetxController
       );
       return ride != null &&
           ride.status == 'PENDING' &&
-          ride.appName == offer.platform &&
+          canonicalOfferPlatform(ride.appName) ==
+              canonicalOfferPlatform(offer.platform) &&
           ride.grossValueCents == offer.valueCents &&
           (offer.origin == null || ride.origin == offer.origin) &&
           (offer.destination == null || ride.destination == offer.destination);
     },
   );
 
-  late final _activeRide = ActiveRide(
+  late final _activeRide = ActiveRideManager(
     storage,
     _refreshJourneyRides,
     _pickup.reset,
@@ -60,6 +62,7 @@ class AccessibilityController extends GetxController
     if (!Get.isRegistered<IRideLocalDataSource>()) return;
     try {
       final state = await _activeRide.handle({'action': 'restore'});
+      unawaited(_reportRuntimeDiagnostics(state));
       if (!state.containsKey('error')) {
         await _platform.invokeMethod('showActiveRide', state);
       }
@@ -67,26 +70,69 @@ class AccessibilityController extends GetxController
     } on MissingPluginException catch (_) {}
   }
 
+  Future<void> _reportRuntimeDiagnostics(Map<String, dynamic> state) async {
+    try {
+      final active = state['id'] == null
+          ? 'Nenhuma'
+          : '${state['platform']} · ${state['phase']}${state['photo'] == true ? ' (Teste)' : ''}';
+      final nextRaw = state['nextRide'];
+      final next = nextRaw is Map
+          ? '${nextRaw['platform']} · Aguardando início'
+          : 'Nenhuma';
+      await _platform.invokeMethod('updateRuntimeDiagnostics', {
+        'active_ride': active,
+        'next_ride': next,
+        'simultaneous_count': _offers.totalLiveCount,
+      });
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
+  }
+
+  Future<void> _removeOfferCard(RecentOffer offer) async {
+    try {
+      await _platform.invokeMethod('removeOfferCard', {
+        if (offer.localOfferId != null) 'local_offer_id': offer.localOfferId,
+        'platform': offer.platform,
+        'amount': offer.valueCents,
+        'origin': offer.origin,
+        'destination': offer.destination,
+        'photo': offer.fromPhotos,
+      });
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
+  }
+
   bool get canResetPickupDetection =>
       _pickup.active != null ||
-      _offers.recent('Uber').isNotEmpty ||
-      _offers.recent('99').isNotEmpty;
+      RecentOfferCache.supportedPlatforms.any(
+        (p) => _offers.recent(p).isNotEmpty,
+      );
   void resetPickupDetection() {
     _pickup.reset();
+    _deduplicator.clear();
     unawaited(_clearPhotoTest());
   }
 
+  Future<void> clearDiagnostics() async {
+    try {
+      await _platform.invokeMethod('clearDiagnostics');
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
+  }
+
   Future<void> _clearPhotoTest() async {
-    final state = await _activeRide.handle({'action': 'restore'});
+    final state = await _activeRide.handle({'action': 'restore', 'photo': true});
     if (state['photo'] == true) {
-      await _activeRide.handle({'action': 'dismiss', 'id': state['id']});
+      await _activeRide.handle({
+        'action': 'dismiss',
+        'id': state['id'],
+        'photo': true,
+      });
       await _restoreRide();
     }
   }
 
   final lastRaceData = <String, dynamic>{}.obs;
-  String? _lastPersistedRideSignature;
-  DateTime? _lastPersistedRideAt;
   @override
   final isServiceEnabled = false.obs;
 
@@ -124,15 +170,76 @@ class AccessibilityController extends GetxController
           return _handleRaceDetected(call.arguments);
         case 'rideAction':
           if (isClosed) return null;
-          return _activeRide.handle(call.arguments as Map);
+          final args = Map<String, dynamic>.from(call.arguments as Map);
+          if (args['action'] == 'confirmManualMatch' && args['id'] is int) {
+            final chosenId = args['id'] as int;
+            final photo = args['photo'] == true;
+            RecentOffer? matchedOffer;
+            for (final p in RecentOfferCache.supportedPlatforms) {
+              for (final o in _offers.recentBySource(p, fromPhotos: photo)) {
+                if (o.id == chosenId) {
+                  matchedOffer = o;
+                  break;
+                }
+              }
+              if (matchedOffer != null) break;
+            }
+            if (matchedOffer == null) {
+              return {'error': 'Oferta expirada ou não encontrada.'};
+            }
+            final res = await _activeRide.handle(args, offer: matchedOffer);
+            if (!res.containsKey('error')) {
+              _offers.removeById(matchedOffer.id);
+              unawaited(_removeOfferCard(matchedOffer));
+              unawaited(_reportRuntimeDiagnostics(res));
+            }
+            return res;
+          }
+          final res = await _activeRide.handle(args);
+          unawaited(_reportRuntimeDiagnostics(res));
+          return res;
         case 'onPickupNavigation':
           if (isClosed) return true;
-          await _pickup.observe(call.arguments);
-          final active = _pickup.active;
-          if (active == null || active.platform != 'Uber') return true;
+          final currentState = await _activeRide.handle({'action': 'restore'});
+          final excludeIds = <int>{
+            if (currentState['id'] is int && currentState['photo'] != true)
+              currentState['id'] as int,
+            if (currentState['nextRide'] is Map &&
+                (currentState['nextRide'] as Map)['id'] is int)
+              (currentState['nextRide'] as Map)['id'] as int,
+          };
+          final match = await _pickup.observeWithResult(
+            call.arguments,
+            excludeRideIds: excludeIds,
+            allowWhenActive: true,
+          );
+          if (match.isAmbiguous) {
+            return {
+              'platform': match.platform ?? 'App',
+              'photo': match.photo,
+              'ambiguousOffers': match.candidates
+                  .map(
+                    (o) => {
+                      'id': o.id,
+                      'platform': o.platform,
+                      'amount': o.valueCents,
+                      'origin': o.origin ?? '',
+                      'photo': o.fromPhotos,
+                    },
+                  )
+                  .toList(),
+            };
+          }
+          final matched = match.offer;
+          if (!match.isMatched || matched == null) return true;
           final result = await _activeRide.handle({
             'action': 'accept',
-          }, offer: active);
+          }, offer: matched);
+          if (!result.containsKey('error')) {
+            _offers.removeById(matched.id);
+            unawaited(_removeOfferCard(matched));
+            unawaited(_reportRuntimeDiagnostics(result));
+          }
           return result.isEmpty ? true : result;
         default:
           _debugLog('Metodo nao implementado: ${call.method}');
@@ -337,55 +444,59 @@ class AccessibilityController extends GetxController
   Future<bool> _handleRaceDetected(dynamic arguments) async {
     if (arguments is Map) {
       final data = Map<String, dynamic>.from(arguments);
-      final legs = data.remove('offer_legs');
-      final legsError = data.remove('legs_error') == true;
-      final fromPhotos = data.remove('from_photos') == true;
-      lastRaceData.value = data;
+    final legs = data.remove('offer_legs');
+    final legsError = data.remove('legs_error') == true;
+    final fromPhotos = data.remove('from_photos') == true;
+    final sourceCode = data.remove('capture_source')?.toString();
+    final localOfferId = data.remove('local_offer_id')?.toString();
+    final externalOfferId = data.remove('external_offer_id')?.toString();
+    final source = OfferSource.fromRaw(
+      sourceCode: sourceCode,
+      fromPhotos: fromPhotos,
+    );
+    lastRaceData.value = data;
 
-      _debugLog(
-        'Corrida detectada pelo Accessibility Service: ${_rideLogSummary(data)}',
-      );
-      return _persistDetectedRide(data, legs, legsError, fromPhotos);
-    }
-    return false;
+    _debugLog(
+      'Corrida detectada pelo Accessibility Service: ${_rideLogSummary(data)}',
+    );
+    return _persistDetectedRide(
+      data,
+      legs,
+      legsError,
+      fromPhotos,
+      source: source,
+      localOfferId: localOfferId,
+      externalOfferId: externalOfferId,
+    );
   }
+  return false;
+}
 
   Future<bool> _persistDetectedRide(
     Map<String, dynamic> data,
     Object? legs,
     bool legsError,
-    bool fromPhotos,
-  ) async {
+    bool fromPhotos, {
+    required OfferSource source,
+    String? localOfferId,
+    String? externalOfferId,
+  }) async {
     if (!Get.isRegistered<CreateDetectedRideUseCase>()) {
       return false;
     }
 
-    _debugLog(
-      'Payload bruto recebido para persistencia da corrida: ${_rideLogSummary(data)}',
-    );
     final ride = _mapDetectedRide(data);
     if (ride == null) {
-      _debugLog(
-        'Corrida detectada descartada no mapeamento. '
-        'valor=${data['valor_bruto']} km=${data['km_total']} '
-        'min=${data['minutos_total']} origem=${data['origin_address']} '
-        'destino=${data['destination_address']}',
-      );
+      _debugLog('Corrida detectada descartada no mapeamento.');
       return false;
     }
 
-    _debugLog(
-      'Draft mapeado para persistencia: '
-      'platform=${ride.platformName} '
-      'passenger=${ride.passengerName} '
-      'origin=${ride.originAddress} '
-      'destination=${ride.destinationAddress} '
-      'km=${ride.totalKm} '
-      'seconds=${ride.totalTimeSeconds}',
-    );
-
-    if (_isDuplicateRide(ride)) {
-      _debugLog('Corrida detectada ignorada por dedupe local.');
+    if (_deduplicator.isDuplicate(
+      ride,
+      source: source,
+      externalOfferId: externalOfferId,
+    )) {
+      _debugLog('Corrida detectada ignorada por dedupe independente por plataforma.');
       return false;
     }
 
@@ -395,7 +506,11 @@ class AccessibilityController extends GetxController
         'Erro ao salvar corrida detectada localmente: ${failure.message}',
       ),
       (id) {
-        _rememberPersistedRide(ride);
+        _deduplicator.remember(
+          ride,
+          source: source,
+          externalOfferId: externalOfferId,
+        );
         if (!isClosed && data['detected_at_epoch_ms'] is num) {
           _offers.remember(
             id,
@@ -403,6 +518,8 @@ class AccessibilityController extends GetxController
             legs,
             legsError: legsError,
             fromPhotos: fromPhotos,
+            localOfferId: localOfferId,
+            externalOfferId: externalOfferId,
           );
         }
         _debugLog('Corrida detectada salva localmente como PENDING.');
@@ -589,15 +706,7 @@ class AccessibilityController extends GetxController
       return null;
     }
 
-    final normalized = rawValue.toLowerCase();
-    if (normalized.contains('movesj') || normalized == 'move') {
-      return 'MoveSj';
-    }
-    if (normalized.contains('99')) {
-      return '99';
-    }
-
-    return rawValue;
+    return canonicalOfferPlatform(rawValue);
   }
 
   String? _resolveTextField(dynamic rawValue) {
@@ -677,40 +786,31 @@ class AccessibilityController extends GetxController
     return true;
   }
 
-  bool _isDuplicateRide(DetectedRideDraftEntity ride) {
-    final signature = _buildRideSignature(ride);
-    final lastAt = _lastPersistedRideAt;
-
-    if (_lastPersistedRideSignature != signature || lastAt == null) {
-      return false;
-    }
-
-    return DateTime.now().difference(lastAt) <= _duplicateRideWindow;
-  }
-
-  void _rememberPersistedRide(DetectedRideDraftEntity ride) {
-    _lastPersistedRideSignature = _buildRideSignature(ride);
-    _lastPersistedRideAt = DateTime.now();
-  }
-
-  String _buildRideSignature(DetectedRideDraftEntity ride) {
-    return [
-      ride.paymentMethod,
-      ride.grossValueCents,
-      ride.platformName ?? '',
-      ride.totalKm.toStringAsFixed(2),
-      ride.totalTimeSeconds,
-      ride.passengerName ?? '',
-      ride.originAddress ?? '',
-      ride.destinationAddress ?? '',
-    ].join('|');
-  }
-
   Future<String?> testOfferImage() async {
     try {
       return await _platform.invokeMethod<String>('testOfferImage');
     } on PlatformException {
       return 'Não foi possível abrir o print.';
+    }
+  }
+
+  Future<String?> testOfferImageSequence({int intervalMs = 800}) async {
+    try {
+      return await _platform.invokeMethod<String>('testOfferImageSequence', {
+        'interval_ms': intervalMs,
+      });
+    } on PlatformException {
+      return 'Não foi possível iniciar a sequência de prints.';
+    }
+  }
+
+  Future<String?> runSimulationScenario(String scenario) async {
+    try {
+      return await _platform.invokeMethod<String>('runSimulationScenario', {
+        'scenario': scenario,
+      });
+    } on PlatformException {
+      return 'Não foi possível iniciar a simulação.';
     }
   }
 

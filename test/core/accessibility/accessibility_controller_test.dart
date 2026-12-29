@@ -169,6 +169,139 @@ void main() {
     expect(pending.status, 'PENDING');
   });
 
+  test('fluxo simultaneo preserva Uber 99 MoveSj, retorna ambiguidade e confirma selecao manual', () async {
+    final storage = GetStorage(storageName);
+    await storage.write('user', {'id': 42});
+    final local = Get.put<IRideLocalDataSource>(
+      RideLocalDataSourceImpl(storage: storage),
+    );
+    const mapper = ApiErrorMapper();
+    Get.put(
+      CreateDetectedRideUseCase(
+        RideRepositoryImpl(
+          _UnusedRemote(),
+          localDataSource: local,
+          apiErrorMapper: mapper,
+          apiRequestLogger: ApiRequestLogger(apiErrorMapper: mapper),
+        ),
+      ),
+    );
+    final removedCards = <Map<String, dynamic>>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(accessibilityChannel, (call) async {
+          if (call.method == 'removeOfferCard') {
+            removedCards.add(Map<String, dynamic>.from(call.arguments as Map));
+          }
+          return true;
+        });
+
+    final controller = AccessibilityController(storage: storage);
+    controller.onInit();
+    addTearDown(() {
+      controller.onClose();
+      accessibilityChannel.setMethodCallHandler(null);
+    });
+    Future<Object?> invoke(String method, Map<String, Object> data) async {
+      const codec = StandardMethodCodec();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final result = await messenger.handlePlatformMessage(
+        accessibilityChannel.name,
+        codec.encodeMethodCall(MethodCall(method, data)),
+        null,
+      );
+      return codec.decodeEnvelope(result!);
+    }
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    expect(
+      await invoke('onRaceDetected', {
+        'platform_name': 'Uber',
+        'local_offer_id': 'live-uber-1',
+        'valor_bruto': r'R$ 20,20',
+        'km_total': 6.6,
+        'minutos_total': 18,
+        'origin_address': 'Rua A, 10',
+        'destination_address': 'Rua B, 20',
+        'detected_at_epoch_ms': nowMs - 400,
+        'offer_legs': {
+          'pickup_km': 2.2,
+          'pickup_minutes': 6,
+          'trip_km': 4.4,
+          'trip_minutes': 12,
+        },
+      }),
+      isTrue,
+    );
+    expect(
+      await invoke('onRaceDetected', {
+        'platform_name': 'Uber',
+        'local_offer_id': 'live-uber-2',
+        'valor_bruto': r'R$ 22,50',
+        'km_total': 7.2,
+        'minutos_total': 19,
+        'origin_address': 'Rua C, 30',
+        'destination_address': 'Rua D, 40',
+        'detected_at_epoch_ms': nowMs - 300,
+        'offer_legs': {
+          'pickup_km': 2.2,
+          'pickup_minutes': 6,
+          'trip_km': 5.0,
+          'trip_minutes': 13,
+        },
+      }),
+      isTrue,
+    );
+    expect(
+      await invoke('onRaceDetected', {
+        'platform_name': '99',
+        'local_offer_id': 'live-99-1',
+        'valor_bruto': r'R$ 15,80',
+        'km_total': 6.5,
+        'minutos_total': 20,
+        'origin_address': 'Rua E, 50',
+        'destination_address': 'Rua F, 60',
+        'detected_at_epoch_ms': nowMs - 200,
+      }),
+      isTrue,
+    );
+    expect(
+      await invoke('onRaceDetected', {
+        'platform_name': 'MoveSj',
+        'local_offer_id': 'live-move-1',
+        'valor_bruto': r'R$ 12,50',
+        'km_total': 8.0,
+        'minutos_total': 25,
+        'passenger_name': 'Carlos',
+        'origin_address': 'Av. G, 70',
+        'destination_address': 'Rua H, 80',
+        'detected_at_epoch_ms': nowMs - 100,
+      }),
+      isTrue,
+    );
+
+    final pending = await local.getPendingRides();
+    expect(pending, hasLength(4));
+
+    final ambiguous = await invoke('onPickupNavigation', {
+      'platform': 'Uber',
+      'photo': false,
+      'minutes': 6,
+      'km': 2.2,
+    }) as Map;
+    final candidates = ambiguous['ambiguousOffers'] as List;
+    expect(candidates, hasLength(2));
+
+    final chosenId = (candidates.first as Map)['id'] as int;
+    final confirmed = await invoke('rideAction', {
+      'action': 'confirmManualMatch',
+      'id': chosenId,
+      'photo': false,
+    }) as Map;
+    expect(confirmed['id'], chosenId);
+    expect(removedCards, hasLength(1));
+  });
+
   test(
     'syncSettingsWithNative nao zera custos quando use case ainda nao foi registrado',
     () async {

@@ -14,6 +14,7 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
 
   Future<void> _showReaderStatus(BuildContext context) async {
     final reader = Get.find<AccessibilityController>();
+    var sequenceIntervalMs = 800;
     final updates = Stream.periodic(const Duration(seconds: 2))
         .asyncMap((_) => reader.readerStatus())
         .distinct();
@@ -21,45 +22,123 @@ class TrafficLightSettingsView extends GetView<TrafficLightSettingsController> {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Diagnóstico do leitor'),
-        scrollable: true,
-        content: StreamBuilder<String>(
-          stream: updates,
-          initialData: first,
-          builder: (_, snapshot) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SelectableText(snapshot.requireData),
-              if (reader.canResetPickupDetection)
-                TextButton(
-                  onPressed: () {
-                    reader.resetPickupDetection();
-                    Navigator.of(dialog).pop();
-                  },
-                  child: const Text('Limpar identificação e cache sem excluir corridas'),
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Diagnóstico do leitor'),
+          scrollable: true,
+          content: StreamBuilder<String>(
+            stream: updates,
+            initialData: first,
+            builder: (_, snapshot) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SelectableText(snapshot.requireData),
+                const SizedBox(height: 12),
+                const Text(
+                  'Simulação isolada (sem receita real)',
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-            ],
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final ms in [400, 800, 1500])
+                      ChoiceChip(
+                        label: Text('${ms}ms'),
+                        selected: sequenceIntervalMs == ms,
+                        onSelected: (_) =>
+                            setDialogState(() => sequenceIntervalMs = ms),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final scenario in const [
+                      ('uber_99', 'Uber + 99'),
+                      ('99_movesj', '99 + MoveSJ'),
+                      ('uber_99_movesj', '3 ofertas'),
+                      ('two_uber', '2 Uber'),
+                      ('repeat_same', 'Repetir Uber'),
+                    ])
+                      ActionChip(
+                        label: Text(scenario.$2),
+                        onPressed: () async {
+                          final msg = await reader.runSimulationScenario(
+                            scenario.$1,
+                          );
+                          if (msg == null || !dialog.mounted) return;
+                          ScaffoldMessenger.of(dialog).showSnackBar(
+                            SnackBar(content: Text(msg)),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  icon: const Icon(Icons.restart_alt_rounded),
+                  label: const Text('Limpar indicadores'),
+                  onPressed: () async {
+                    await reader.clearDiagnostics();
+                    if (!dialog.mounted) return;
+                    ScaffoldMessenger.of(dialog).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Indicadores limpos sem excluir corridas ou transações.',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                if (reader.canResetPickupDetection)
+                  TextButton(
+                    onPressed: () {
+                      reader.resetPickupDetection();
+                      Navigator.of(dialog).pop();
+                    },
+                    child: const Text(
+                      'Limpar identificação e cache sem excluir corridas',
+                    ),
+                  ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton.icon(
+              icon: const Icon(Icons.photo_outlined),
+              label: const Text('Testar print'),
+              onPressed: () async {
+                final message = await reader.testOfferImage();
+                if (message == null || !dialog.mounted) return;
+                ScaffoldMessenger.of(dialog).showSnackBar(
+                  SnackBar(content: Text(message)),
+                );
+              },
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.burst_mode_outlined),
+              label: const Text('Sequência'),
+              onPressed: () async {
+                final message = await reader.testOfferImageSequence(
+                  intervalMs: sequenceIntervalMs,
+                );
+                if (message == null || !dialog.mounted) return;
+                ScaffoldMessenger.of(dialog).showSnackBar(
+                  SnackBar(content: Text(message)),
+                );
+              },
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(),
+              child: const Text('Fechar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.photo_outlined),
-            label: const Text('Testar print'),
-            onPressed: () async {
-              final message = await reader.testOfferImage();
-              if (message == null || !dialog.mounted) return;
-              ScaffoldMessenger.of(dialog).showSnackBar(
-                SnackBar(content: Text(message)),
-              );
-            },
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text('Fechar'),
-          ),
-        ],
       ),
     );
   }

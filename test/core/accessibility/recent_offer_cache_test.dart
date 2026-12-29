@@ -59,9 +59,13 @@ void main() {
     cache.remember(-1, draft('Uber', age: 90), legs);
     cache.remember(-2, draft('Uber', age: -5), legs);
     cache.remember(2, draft('Uber'), legs);
-    cache.remember(-3, draft('MoveSj'), legs);
+    cache.remember(-3, draft('OutroApp'), legs);
     expect(cache.recent('Uber'), isEmpty);
-    expect(cache.recent('MoveSj'), isEmpty);
+    expect(cache.recent('OutroApp'), isEmpty);
+    cache.remember(-4, draft('MoveSj'), legs);
+    cache.remember(-5, draft('MeLevaSJ'), legs);
+    expect(cache.recent('MoveSj').single.id, -4);
+    expect(cache.recent('MeLevaSJ').single.id, -5);
   });
 
   test('metadados inválidos não impedem guardar a oferta', () {
