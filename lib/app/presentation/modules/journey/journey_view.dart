@@ -109,12 +109,6 @@ class _JourneyViewState extends State<JourneyView>
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: const CustomAppBar(
-        title: 'Jornada',
-        subtitle: 'Controle de turnos e corridas',
-        leadingIcon: AppIcons.workHistory,
-        showBackButton: false,
-      ),
       body: PageContent(
         child: SafeArea(
           child: Obx(() {
@@ -125,140 +119,149 @@ class _JourneyViewState extends State<JourneyView>
               );
             }
 
-            return Column(
-              children: [
-                const JourneyStatusBanner(),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: Responsive.hp(context, 4.0).clamp(16.0, 24.0),
-                    vertical: Responsive.vp(context, 1.5).clamp(12.0, 20.0),
-                  ),
-                  child: Container(
-                    height: Responsive.vp(context, 6.0).clamp(48.0, 56.0),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceSubtle,
-                      borderRadius: AppRadius.pillAll,
-                      border: Border.all(
-                        color: colors.borderSubtle,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4.0),
-                      child: TabBar(
-                        controller: _tabController,
-                        onTap: controller.selectJourneyTab,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: colors.transparent,
-                        indicator: BoxDecoration(
-                          color: colors.primary,
-                          borderRadius: AppRadius.pillAll,
-                        ),
-                        labelColor: colors.onPrimary,
-                        labelStyle: textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: Responsive.sp(
-                            context,
-                            14,
-                          ).clamp(12.0, 15.0),
-                        ),
-                        unselectedLabelColor: colors.textSecondary,
-                        unselectedLabelStyle: textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          fontSize: Responsive.sp(
-                            context,
-                            14,
-                          ).clamp(12.0, 15.0),
-                        ),
-                        splashBorderRadius: AppRadius.pillAll,
-                        tabs: [
-                          Tab(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AppIcon(
-                                  AppIcons.work,
-                                  size: Responsive.sp(
-                                    context,
-                                    18,
-                                  ).clamp(16.0, 20.0),
-                                ),
-                                SizedBox(
-                                  width: Responsive.hp(
-                                    context,
-                                    1.5,
-                                  ).clamp(6.0, 10.0),
-                                ),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: const Text('Turnos'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Tab(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AppIcon(
-                                  AppIcons.car,
-                                  size: Responsive.sp(
-                                    context,
-                                    18,
-                                  ).clamp(16.0, 20.0),
-                                ),
-                                SizedBox(
-                                  width: Responsive.hp(
-                                    context,
-                                    1.5,
-                                  ).clamp(6.0, 10.0),
-                                ),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: const Text('Corridas'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Tab(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AppIcon(
-                                  AppIcons.videocam,
-                                  size: Responsive.sp(
-                                    context,
-                                    18,
-                                  ).clamp(16.0, 20.0),
-                                ),
-                                SizedBox(
-                                  width: Responsive.hp(
-                                    context,
-                                    1.5,
-                                  ).clamp(6.0, 10.0),
-                                ),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: const Text('Gravacoes'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+            return NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverToBoxAdapter(
+                  child: const CustomAppBar(
+                    title: 'Jornada',
+                    subtitle: 'Controle de turnos e corridas',
+                    leadingIcon: AppIcons.workHistory,
+                    showBackButton: false,
+                    primary: false,
                   ),
                 ),
-                Expanded(
-                  child: _JourneyTabsBody(tabController: _tabController),
+                const SliverToBoxAdapter(child: JourneyStatusBanner()),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.hp(context, 4.0).clamp(16.0, 24.0),
+                      vertical: Responsive.vp(context, 1.5).clamp(12.0, 20.0),
+                    ),
+                    child: Container(
+                      height: Responsive.vp(context, 6.0).clamp(48.0, 56.0),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceSubtle,
+                        borderRadius: AppRadius.mdAll,
+                        border: Border.all(
+                          color: colors.borderSubtle,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4.0),
+                        child: TabBar(
+                          controller: _tabController,
+                          onTap: controller.selectJourneyTab,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          dividerColor: colors.transparent,
+                          indicator: BoxDecoration(
+                            color: colors.primary,
+                            borderRadius: AppRadius.smAll,
+                          ),
+                          labelColor: colors.onPrimary,
+                          labelStyle: textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: Responsive.sp(
+                              context,
+                              14,
+                            ).clamp(12.0, 15.0),
+                          ),
+                          unselectedLabelColor: colors.textSecondary,
+                          unselectedLabelStyle: textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            fontSize: Responsive.sp(
+                              context,
+                              14,
+                            ).clamp(12.0, 15.0),
+                          ),
+                          splashBorderRadius: AppRadius.smAll,
+                          tabs: [
+                            Tab(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AppIcon(
+                                    AppIcons.work,
+                                    size: Responsive.sp(
+                                      context,
+                                      18,
+                                    ).clamp(16.0, 20.0),
+                                  ),
+                                  SizedBox(
+                                    width: Responsive.hp(
+                                      context,
+                                      1.5,
+                                    ).clamp(6.0, 10.0),
+                                  ),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: const Text('Turnos'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Tab(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AppIcon(
+                                    AppIcons.car,
+                                    size: Responsive.sp(
+                                      context,
+                                      18,
+                                    ).clamp(16.0, 20.0),
+                                  ),
+                                  SizedBox(
+                                    width: Responsive.hp(
+                                      context,
+                                      1.5,
+                                    ).clamp(6.0, 10.0),
+                                  ),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: const Text('Corridas'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Tab(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AppIcon(
+                                    AppIcons.videocam,
+                                    size: Responsive.sp(
+                                      context,
+                                      18,
+                                    ).clamp(16.0, 20.0),
+                                  ),
+                                  SizedBox(
+                                    width: Responsive.hp(
+                                      context,
+                                      1.5,
+                                    ).clamp(6.0, 10.0),
+                                  ),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: const Text('Gravacoes'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
+              body: _JourneyTabsBody(tabController: _tabController),
             );
           }),
         ),

@@ -1,17 +1,17 @@
 # Graph Report - direcao_financeira_mobile  (2026-12-29)
 
 ## Corpus Check
-- 562 files · ~247,555 words
+- 562 files · ~247,556 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 37 file(s) not represented in the graph (top: .xml 21, .ttf 5, .pptx 4)
 
 ## Summary
-- 9568 nodes · 14760 edges · 343 communities (275 shown, 68 thin omitted)
+- 9569 nodes · 14761 edges · 352 communities (284 shown, 68 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8988dda4`
+- Built from commit: `4938f931`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -38,7 +38,7 @@
 - portfolio_shared_widgets.dart
 - traffic_light_settings_controller.dart
 - settings_view_test.dart
-- ../../../core/theme/app_radius.dart
+- Color
 - shift_lifecycle_coordinator_test.dart
 - settings_controller_test.dart
 - traffic_light_settings_view.dart
@@ -48,7 +48,7 @@
 - import_ride_photo_controller.dart
 - goal_form_sheet.dart
 - transaction_form_fields.dart
-- location_tracking_status_entity.dart
+- String?
 - simultaneous_offers_integration_test.dart
 - OfferCaptureQueue
 - goals_controller.dart
@@ -76,10 +76,10 @@
 - categories_view.dart
 - journey_repository_impl.dart
 - shift_history_panels.dart
-- transactions_card_recurring_section.dart
+- add_ride_view.dart
 - app_color_tokens.dart
 - State
-- _
+- global_update_banner_overlay.dart
 - invoice_notification_use_cases.dart
 - ../../domain/entities/bank_account_entity.dart
 - app_colors.dart
@@ -93,7 +93,7 @@
 - goals_controller_test.dart
 - VoidCallback
 - OfferComparisonEvaluator
-- Color
+- costs_gains_wizard_view.dart
 - app_loading_indicator.dart
 - invoice_notification_use_cases_test.dart
 - dependencies
@@ -111,7 +111,7 @@
 - accessibility_controller_test.dart
 - fuel_consumption_view.dart
 - test_entities.dart
-- premium_access_guard.dart
+- shift_lifecycle_coordinator.dart
 - credit_card_form_sheet.dart
 - presentation/widgets/premium_access_guard_test.dart
 - transaction_form_view.dart
@@ -133,7 +133,7 @@
 - MoveSjParserTest
 - category_repository.dart
 - recording_settings.dart
-- subscription_entity.dart
+- plan_entity.dart
 - app_radius.dart
 - supabase_realtime_client.dart
 - auto_ride_screenshot_parser.dart
@@ -156,10 +156,10 @@
 - dart:io
 - goal_entity.dart
 - filtered_data_loading_overlay.dart
-- bank_accounts_view.dart
+- help_video_datasource.dart
 - api_request_logger.dart
 - credit_cards_content.dart
-- package:direcao_financeira_mobile/app/core/errors/failures.dart
+- recording_use_cases.dart
 - 20260629000100_referrals_pix_withdrawals.sql
 - auto_ride_screenshot_parser_test.dart
 - DateTime
@@ -172,12 +172,12 @@
 - subscription_repository.dart
 - credit_card_invoices.dart
 - journey_statistics_entity.dart
-- transaction_use_cases.dart
+- manual_shift_form_sheet.dart
 - recent_offer_cache.dart
 - referral_history_section.dart
 - transaction_form_theme.dart
-- nest_ride_remote_datasource.dart
 - supabase_ride_remote_datasource.dart
+- login_controller.dart
 - journey_local_datasource.dart
 - _
 - app_spacing.dart
@@ -185,16 +185,16 @@
 - GooglePhotosOfferReaderTest
 - ninety_nine_screenshot_parser_test.dart
 - location_tracking_datasource.dart
-- recording_settings_controller.dart
+- journey_controller_test_builders.dart
 - app_update_controller_test.dart
 - ride_local_datasource.dart
 - ride_entity.dart
 - traffic_light_settings_entity.dart
 - List
-- .format
+- session_coordinator.dart
 - recording_repository_impl.dart
-- active_shift_entity.dart
-- movesj_history_screenshot_parser_test.dart
+- costs_gains_wizard_step_content.dart
+- package:get_storage/get_storage.dart
 - costs_gains_settings_result_tab.dart
 - pending_finished_shift_model.dart
 - i_subscription_repository.dart
@@ -202,10 +202,10 @@
 - invoice_notification_dedupe_service_test.dart
 - MeLevaSjParser
 - traffic_light_settings_use_cases.dart
-- String?
-- store_purchase_event_entity.dart
+- int?
+- bank_account_repository.dart
 - local_invoice_notification_scheduler.dart
-- api_error_mapper_test.dart
+- transactions_summary_cards.dart
 - RecordingForegroundService.kt
 - costs_gains_settings_entity.dart
 - ride_import_entity.dart
@@ -221,7 +221,7 @@
 - supabase_fuel_measurement_repository.dart
 - String?
 - journey_sync_service.dart
-- recording_settings_binding.dart
+- referral_repository.dart
 - costs_gains_wizard_presentation.dart
 - .classify
 - recording_entity.dart
@@ -229,20 +229,20 @@
 - transaction_draft_entity.dart
 - _
 - session_coordinator.dart
-- goals_binding.dart
+- subscription_entity.dart
 - tracked_route_point_model.dart
 - ride_state_machine.dart
 - recording_local_datasource.dart
-- category_entity.dart
-- bool get
+- invoice_notification_candidate_builder.dart
+- resolved_google_api_key_service.dart
 - recording_settings_controller_test.dart
 - add_ride_view.dart
 - bank_account_entity.dart
 - help_video_entity.dart
 - get_storage_user_cache.dart
 - RideNavigation
-- i_ride_datasource.dart
-- IBankAccountRepository
+- ICreditCardRepository
+- supabase_transaction_remote_datasource_test.dart
 - subscription_use_cases.dart
 - exceptions.dart
 - supabase_user_scope.dart
@@ -254,16 +254,16 @@
 - package:flutter/widgets.dart
 - _
 - dart:async
-- ../../../core/feedback/app_snackbar.dart
-- i_goal_repository.dart
+- package:get/get.dart
+- .read
 - i_transaction_repository.dart
-- double get
+- ../../../domain/usecases/costs_gains_settings_use_cases.dart
 - OfferCaptureSource
-- .extract
+- subscription_store_datasource.dart
 - GetxController
 - fuel_measurement_history_view.dart
-- SessionStore
-- i_category_repository.dart
+- _
+- recording_model.dart
 - address_autocomplete_service.dart
 - app_theme.dart
 - _
@@ -273,13 +273,13 @@
 - GooglePhotosOfferReader
 - app_motion.dart
 - _
-- home_tab_navigation.dart
+- traffic_light_settings_model.dart
 - DriverApplication.kt
 - ScreenReaderService
-- DashboardRefreshNotifier
-- uber_screenshot_parser_test.dart
+- goal_datasource.dart
+- i_invoice_notification_repository.dart
 - AppBubbleService
-- IRideDataSource
+- fuel_measurement.dart
 - supabase_transaction_remote_datasource.dart
 - CustomPainter
 - initial_controller.dart
@@ -295,31 +295,40 @@
 - analysis_options.yaml
 - AppBubbleBootReceiver.kt
 - traffic_light_settings_binding.dart
+- scale_button.dart
 - journey_datetime_parser.dart
+- credit_cards_view.dart
+- Stream
 - SettingsManager
 - dev_dependencies
 - flutter_native_splash
+- class
 - _
 - app_snackbar.dart
 - RecordingConfig
-- home_binding.dart
+- credit_cards_controller.dart
 - public.fuel_measurements
 - finish_shift_result_entity.dart
 - 20260629000400_referral_remote_settings.sql
+- referral_settings_model.dart
+- _
 - flutter
 - flutter_localizations
+- SettingsController
 - .bold
 - presentation/modules/initial/initial_view_test.dart
-- Bindings
-- costs_gains_settings_datasource.dart
+- AutoRideParser
+- package:dartz/dartz.dart
+- costs_gains_repository.dart
+- invoice_notification_platform.dart
+- AppClock
 - recording_settings_view.dart
-- journeyLocationTrackingServiceOnStart
 - AppThemeContext
 
 ## God Nodes (most connected - your core abstractions)
 1. `ScreenReaderService` - 80 edges
-2. `_` - 68 edges
-3. `MoveSjParser` - 68 edges
+2. `MoveSjParser` - 68 edges
+3. `_` - 68 edges
 4. `FloatingOverlay` - 47 edges
 5. `_` - 47 edges
 6. `AppBubbleService` - 44 edges
@@ -343,7 +352,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (343 total, 68 thin omitted)
+## Communities (352 total, 68 thin omitted)
 
 ### Community 0 - "journey_controller.dart"
 Cohesion: 0.01
@@ -358,12 +367,12 @@ Cohesion: 0.07
 Nodes (24): CategoryModel, CategoryEntity, amountController, build, _cardDetails, controller, createState, CreditCardFormView (+16 more)
 
 ### Community 3 - "MoveSjParser"
-Cohesion: 0.08
-Nodes (8): AutoRideParser, MoveSjOcrRegions, MoveSjOfferMetrics, MoveSjParsedOffer, MoveSjParser, MoveSjRouteAddresses, OcrLine, PriceCandidate
+Cohesion: 0.09
+Nodes (7): MoveSjOcrRegions, MoveSjOfferMetrics, MoveSjParsedOffer, MoveSjParser, MoveSjRouteAddresses, OcrLine, PriceCandidate
 
 ### Community 4 - "location_tracking_service.dart"
 Cohesion: 0.02
-Nodes (80): _accumulateStoppedIdle, accuracyStatus, _activeLocationInterval, activeShift, AndroidFlutterLocalNotificationsPlugin, _buildLocationSettings, _buildTrackingIssueMessage, _buildTrackingStatusPayload (+72 more)
+Nodes (81): _accumulateStoppedIdle, accuracyStatus, _activeLocationInterval, activeShift, AndroidFlutterLocalNotificationsPlugin, _buildLocationSettings, _buildTrackingIssueMessage, _buildTrackingStatusPayload (+73 more)
 
 ### Community 5 - "auth_repository_test.dart"
 Cohesion: 0.05
@@ -383,43 +392,43 @@ Nodes (31): AppPages, AppRoutes, bankAccounts, categories, costsGainsSettings, c
 
 ### Community 9 - "provider_binding.dart"
 Cohesion: 0.03
-Nodes (16): dependencies, environment, _registerGoogleApiConfigDependencies, _registerHelpDependencies, _registerInvoiceNotificationDependencies, _registerNestProvider, _registerRecordingUseCases, _registerSupabaseProvider (+8 more)
+Nodes (8): dependencies, environment, _registerGoogleApiConfigDependencies, _registerHelpDependencies, _registerInvoiceNotificationDependencies, _registerNestProvider, _registerRecordingUseCases, _registerSupabaseProvider
 
 ### Community 10 - "subscription_controller.dart"
 Cohesion: 0.03
 Nodes (71): _activeLoadFuture, activeSubscription, buyStoreProductUseCase, cancelSubscription, cancelSubscriptionUseCase, _canSyncRestoredPurchase, changePlan, changePlanUseCase (+63 more)
 
 ### Community 11 - "shift_route_content.dart"
-Cohesion: 0.04
-Nodes (39): actionLabel, borderColor, build, _calculateCenter, center, color, _formatTime, _FullScreenMapPage (+31 more)
+Cohesion: 0.06
+Nodes (28): actionLabel, borderColor, build, _calculateCenter, center, color, _formatTime, _FullScreenMapPage (+20 more)
 
 ### Community 12 - "settings_controller.dart"
 Cohesion: 0.03
-Nodes (66): accentColor, _appBubbleEnabledKey, appBubbleService, areNotificationsEnabled, canShowReferralEntryPoint, demoVideo, didChangeAppLifecycleState, footnote (+58 more)
+Nodes (72): _extractVideoUrl, _extractYoutubeVideoId, _extractYoutubeVideoIdFromValue, fromMap, HelpVideoModel, HelpVideoEntity, accentColor, _appBubbleEnabledKey (+64 more)
 
 ### Community 14 - "operational_metrics_section.dart"
 Cohesion: 0.06
 Nodes (60): accentColor, _buildInsuficienteAviso, _buildMetricCard, _buildSectionHeader, _buildSemCorridasAviso, _buildTurnoInativoAviso, _CostDetailGroupCard, _CostDetailRow (+52 more)
 
 ### Community 15 - "finance_repository_contract_test.dart"
-Cohesion: 0.04
-Nodes (31): main, main, accounts, _buildLogger, cards, categories, createBankAccount, createCategory (+23 more)
+Cohesion: 0.05
+Nodes (30): main, accounts, _buildLogger, cards, categories, createBankAccount, createCategory, createCreditCard (+22 more)
 
 ### Community 16 - "home_controller.dart"
 Cohesion: 0.03
-Nodes (64): _buildExpenseChartItems, _buildInvoicePaymentSuccessMessage, cartoes, changeTab, contas, createCategoryUseCase, createInvoicePaymentUseCase, currentTabIndex (+56 more)
+Nodes (69): _buildExpenseChartItems, _buildInvoicePaymentSuccessMessage, cartoes, changeTab, contas, createCategoryUseCase, createInvoicePaymentUseCase, currentTabIndex (+61 more)
 
 ### Community 17 - "transactions_controller.dart"
 Cohesion: 0.03
-Nodes (60): activeAccounts, activeCards, affectsBalance, balanceCents, _buildDisplayedTransactions, canEditOrDelete, _capitalize, cardRecurringVisibleTransactions (+52 more)
+Nodes (72): call, CreateImportedTransactionsUseCase, CreateInvoicePaymentUseCase, CreateTransactionUseCase, DeleteTransactionUseCase, GetBankAccountsUseCase, GetCategoriesUseCase, GetCreditCardsUseCase (+64 more)
 
 ### Community 18 - "NinetyNineOcrParser"
 Cohesion: 0.27
 Nodes (3): NinetyNineOcrParser, NinetyNineOcrRegions, OcrLine
 
 ### Community 19 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.04
-Nodes (18): main, main, main, main, main, main, main, main (+10 more)
+Cohesion: 0.03
+Nodes (24): main, main, main, main, main, main, main, main (+16 more)
 
 ### Community 20 - "portfolio_shared_widgets.dart"
 Cohesion: 0.03
@@ -433,13 +442,13 @@ Nodes (58): accessibilityService, _applyCostsGainsArgumentIfAny, cardDuration, _
 Cohesion: 0.04
 Nodes (44): accountChanges, accountId, accounts, changes, ensureVisible, entry, getStoredUser, getToken (+36 more)
 
-### Community 23 - "../../../core/theme/app_radius.dart"
-Cohesion: 0.03
-Nodes (68): build, completedGoals, GoalsSummaryHeader, overallProgressPercent, totalGoals, SettingsController, build, controller (+60 more)
+### Community 23 - "Color"
+Cohesion: 0.05
+Nodes (34): build, completedGoals, GoalsSummaryHeader, overallProgressPercent, totalGoals, backgroundColor, build, controller (+26 more)
 
 ### Community 24 - "shift_lifecycle_coordinator_test.dart"
-Cohesion: 0.04
-Nodes (38): JourneyRepositoryImpl, IJourneyRepository, _FakeJourneyRepository, addManualShift, deleteShift, ensureReadyForShiftStart, _FakeJourneyRepository, finishResult (+30 more)
+Cohesion: 0.06
+Nodes (26): JourneyRepositoryImpl, IJourneyRepository, _FakeJourneyRepository, addManualShift, deleteShift, ensureReadyForShiftStart, _FakeJourneyRepository, finishResult (+18 more)
 
 ### Community 25 - "settings_controller_test.dart"
 Cohesion: 0.04
@@ -451,7 +460,7 @@ Nodes (53): accent, backgroundColor, badController, badgeBackgroundColor, badgeT
 
 ### Community 27 - "ride_details_view.dart"
 Cohesion: 0.04
-Nodes (50): _addressAutocompleteService, _amountController, _animController, build, _cancelRide, _cancelRideUseCase, _canOpenAddress, controller (+42 more)
+Nodes (48): _addressAutocompleteService, _amountController, _animController, build, _cancelRide, _cancelRideUseCase, _canOpenAddress, controller (+40 more)
 
 ### Community 28 - "subscription_view.dart"
 Cohesion: 0.06
@@ -466,16 +475,16 @@ Cohesion: 0.04
 Nodes (47): amountController, _applyRide, availableRides, _calculateGainPerHourCents, _calculateGainPerKmCents, _clearMetrics, createFinishedRideUseCase, distanceKmController (+39 more)
 
 ### Community 31 - "goal_form_sheet.dart"
-Cohesion: 0.03
-Nodes (71): GoalModel, GoalEntity, InvoiceNotificationType, amountCents, bodyFor, cardName, _currencyFormat, InvoiceNotificationCandidateDraft (+63 more)
+Cohesion: 0.04
+Nodes (50): _animationController, build, children, _controller, createState, _currency, _currencyFormatter, currentAmountCents (+42 more)
 
 ### Community 32 - "transaction_form_fields.dart"
 Cohesion: 0.04
 Nodes (47): accent, border, build, child, containerColor, controller, _currency, fields (+39 more)
 
-### Community 33 - "location_tracking_status_entity.dart"
-Cohesion: 0.12
-Nodes (13): fromServiceEvent, LocationTrackingStatusModel, canTrackFully, hasBackgroundPermission, hasForegroundPermission, idleTimeSeconds, isLocationServiceEnabled, isPaused (+5 more)
+### Community 33 - "String?"
+Cohesion: 0.06
+Nodes (28): GoogleApiConfigEntity, googleApiKey, updatedAt, HelpSupportContactEntity, initialMessage, isConfigured, toUri, whatsappPhone (+20 more)
 
 ### Community 34 - "simultaneous_offers_integration_test.dart"
 Cohesion: 0.04
@@ -486,8 +495,8 @@ Cohesion: 0.12
 Nodes (5): CaptureTask, EnqueueResult, OfferCaptureQueue, OfferCaptureQueueTest, OfferProcessingCoordinatorTest
 
 ### Community 36 - "goals_controller.dart"
-Cohesion: 0.08
-Nodes (23): activeGoals, archivedGoals, archiveGoal, archiveGoalUseCase, completedGoals, completeGoal, completeGoalUseCase, confirmArchiveGoal (+15 more)
+Cohesion: 0.05
+Nodes (39): DashboardRefreshNotifier, DefaultDashboardRefreshNotifier, refreshTick, requestRefresh, GoalRepository, IGoalRepository, ArchiveGoalUseCase, call (+31 more)
 
 ### Community 37 - "costs_gains_wizard_controller.dart"
 Cohesion: 0.04
@@ -510,32 +519,32 @@ Cohesion: 0.03
 Nodes (70): _ActionButton, build, _canConfirm, color, compact, createState, _customController, dispose (+62 more)
 
 ### Community 43 - "supabase_subscription_remote_datasource.dart"
-Cohesion: 0.07
-Nodes (26): ISubscriptionRemoteDataSource, fromEntity, fromJson, toJson, cancelSubscription, changePlan, dio, _extractActiveSubscription (+18 more)
+Cohesion: 0.08
+Nodes (23): ISubscriptionRemoteDataSource, cancelSubscription, changePlan, dio, _extractActiveSubscription, getAvailablePlans, getMySubscription, getSubscriptionHistory (+15 more)
 
 ### Community 44 - "supabase_journey_remote_datasource.dart"
 Cohesion: 0.06
-Nodes (36): deleteShift, getActiveShift, getDailyStatistics, getShiftHistory, getShiftRoute, IJourneyDataSource, syncFinishedShift, ShiftModel (+28 more)
+Nodes (34): deleteShift, getActiveShift, getDailyStatistics, getShiftHistory, getShiftRoute, IJourneyDataSource, syncFinishedShift, deleteShift (+26 more)
 
 ### Community 45 - "import_ride_photo_controller_test.dart"
 Cohesion: 0.08
 Nodes (14): cancelRide, createDetectedRide, createFinishedRide, deleteRide, finishRide, getImportableRides, getRides, lastFinishedRide (+6 more)
 
 ### Community 46 - "categories_controller.dart"
-Cohesion: 0.03
-Nodes (88): CategoryRepository, ICategoryRepository, call, color, CreateCategoryUseCase, DeactivateCategoryUseCase, defaultCategories, DefaultCategorySeed (+80 more)
+Cohesion: 0.04
+Nodes (53): CategoryRepository, createCategory, deactivateCategory, getCategories, ICategoryRepository, reactivateCategory, updateCategory, call (+45 more)
 
 ### Community 47 - "journey_runtime_coordinator.dart"
-Cohesion: 0.06
-Nodes (30): dependencies, JourneyBinding, accessibilityService, _accessibilityWorker, appBubbleService, bind, _connectionWorker, getActiveRecordingUseCase (+22 more)
+Cohesion: 0.04
+Nodes (37): DefaultJourneyRealtimeBridge, JourneyRealtimeBridge, GetShiftRouteUseCase, dependencies, JourneyBinding, accessibilityService, _accessibilityWorker, appBubbleService (+29 more)
 
 ### Community 48 - "journey_period_filter_sheet.dart"
-Cohesion: 0.10
-Nodes (20): build, choice, color, icon, initialRange, isSelected, _JourneyCustomRangeSheet, _JourneyPeriodChoice (+12 more)
+Cohesion: 0.05
+Nodes (36): build, choice, color, icon, initialRange, isSelected, _JourneyCustomRangeSheet, _JourneyPeriodChoice (+28 more)
 
 ### Community 49 - "bank_accounts_controller.dart"
-Cohesion: 0.07
-Nodes (31): call, CreateBankAccountUseCase, DeactivateBankAccountUseCase, LoadBankAccountsUseCase, ReactivateBankAccountUseCase, _repository, UpdateBankAccountUseCase, BankAccountsBinding (+23 more)
+Cohesion: 0.04
+Nodes (54): BankAccountRepository, createBankAccount, deactivateBankAccount, getBankAccounts, IBankAccountRepository, reactivateBankAccount, updateBankAccount, call (+46 more)
 
 ### Community 50 - "credit_card_invoice_calculator.dart"
 Cohesion: 0.05
@@ -558,16 +567,16 @@ Cohesion: 0.02
 Nodes (156): accentColor, account, accountCount, accounts, _AccountsEmpty, _AccountsHero, _AccountSpotlightCard, _AccountsSection (+148 more)
 
 ### Community 55 - "i_ride_repository.dart"
-Cohesion: 0.05
-Nodes (35): RideRepositoryImpl, deleteRecording, getActiveRecording, getRecordings, openRecording, startRecording, stopRecording, cancelRide (+27 more)
+Cohesion: 0.06
+Nodes (29): RideRepositoryImpl, cancelRide, createDetectedRide, createFinishedRide, deleteRide, finishRide, getImportableRides, getRides (+21 more)
 
 ### Community 56 - "package:flutter/material.dart"
 Cohesion: 0.02
-Nodes (78): AppScrollBehavior, getScrollPhysics, build, GoalsEmptyState, onCreate, build, GoalsErrorState, message (+70 more)
+Nodes (89): AppScrollBehavior, getScrollPhysics, build, GoalsEmptyState, onCreate, build, GoalsErrorState, message (+81 more)
 
 ### Community 58 - "categories_view.dart"
-Cohesion: 0.05
-Nodes (33): accentColor, build, categories, category, _CategorySection, _CategoryTile, controller, createState (+25 more)
+Cohesion: 0.04
+Nodes (39): accentColor, build, categories, category, _CategorySection, _CategoryTile, controller, createState (+31 more)
 
 ### Community 59 - "journey_repository_impl.dart"
 Cohesion: 0.05
@@ -577,25 +586,25 @@ Nodes (31): addManualShift, apiErrorMapper, apiRequestLogger, deleteShift, ensur
 Cohesion: 0.05
 Nodes (36): accentColor, activeColor, assistant, build, color, _CompactToggleContent, controller, createState (+28 more)
 
-### Community 61 - "transactions_card_recurring_section.dart"
-Cohesion: 0.07
-Nodes (25): TransactionsFilter, amountFormat, build, groups, isExpanded, onToggleExpanded, onTransactionTap, transactionCount (+17 more)
+### Community 61 - "add_ride_view.dart"
+Cohesion: 0.06
+Nodes (29): build, child, _ChoiceColorRole, _ChoiceOption, color, colorRole, controller, _EstimateCard (+21 more)
 
 ### Community 62 - "app_color_tokens.dart"
 Cohesion: 0.03
 Nodes (56): accentInfo, accentInfoSoft, appTextTheme, appTheme, background, borderStrong, borderSubtle, brightness (+48 more)
 
 ### Community 63 - "State"
-Cohesion: 0.09
-Nodes (34): BankAccountsView, _BankAccountsViewState, _CategoryFormSheet, _CategoryFormSheetState, GoalFormSheet, _GoalFormSheetState, CreditCardsSection, _CreditCardsSectionState (+26 more)
+Cohesion: 0.10
+Nodes (30): BankAccountsView, _BankAccountsViewState, _CategoryFormSheet, _CategoryFormSheetState, GoalFormSheet, _GoalFormSheetState, CreditCardsSection, _CreditCardsSectionState (+22 more)
 
-### Community 64 - "_"
-Cohesion: 0.05
-Nodes (44): _, add, build, buildFrom, _buildTab, color, controller, date (+36 more)
+### Community 64 - "global_update_banner_overlay.dart"
+Cohesion: 0.07
+Nodes (23): AdaptiveColumns, build, child, first, maxWidth, PageContent, second, spacing (+15 more)
 
 ### Community 65 - "invoice_notification_use_cases.dart"
-Cohesion: 0.03
-Nodes (49): CreditCardRepository, InvoiceNotificationRepository, createCreditCard, deactivateCreditCard, getCreditCards, ICreditCardRepository, reactivateCreditCard, updateCreditCard (+41 more)
+Cohesion: 0.10
+Nodes (15): call, CancelInvoiceNotificationsUseCase, _cancelUseCase, _candidateBuilder, _clock, _creditCardRepository, _dedupeService, invoiceNotificationsEnabledPreferenceKey (+7 more)
 
 ### Community 66 - "../../domain/entities/bank_account_entity.dart"
 Cohesion: 0.06
@@ -614,12 +623,12 @@ Cohesion: 0.06
 Nodes (29): createCategory, deactivateCategory, getCategories, ICategoryDataSource, reactivateCategory, updateCategory, _, CategoryTypeCodec (+21 more)
 
 ### Community 70 - "register_controller.dart"
-Cohesion: 0.06
-Nodes (31): EnsureDefaultCategoriesUseCase, dependencies, RegisterBinding, acceptedSensitiveDataConsent, confirmPasswordController, emailController, ensureDefaultCategoriesUseCase, getReferralSettingsUseCase (+23 more)
+Cohesion: 0.07
+Nodes (28): acceptedSensitiveDataConsent, confirmPasswordController, emailController, ensureDefaultCategoriesUseCase, getReferralSettingsUseCase, hasLowercase, hasMinLength, hasSpecial (+20 more)
 
 ### Community 71 - "journey_use_cases.dart"
-Cohesion: 0.04
-Nodes (44): addManualShift, deleteShift, ensureReadyForShiftStart, finishShift, getActiveShift, getDailyStatistics, getLocationTrackingStatus, getShiftHistory (+36 more)
+Cohesion: 0.07
+Nodes (25): addManualShift, deleteShift, ensureReadyForShiftStart, finishShift, getActiveShift, getDailyStatistics, getLocationTrackingStatus, getShiftHistory (+17 more)
 
 ### Community 72 - "costs_gains_draft.dart"
 Cohesion: 0.06
@@ -630,24 +639,24 @@ Cohesion: 0.13
 Nodes (6): FloatingOverlay, OverlayIndicator, GAIN_PER_HOUR, GAIN_PER_KM, PROFIT_PER_HOUR, RATING
 
 ### Community 74 - "supabase_goal_remote_datasource.dart"
-Cohesion: 0.05
-Nodes (33): archiveGoal, completeGoal, createGoal, getGoals, IGoalDataSource, updateGoal, getReferrals, getSummary (+25 more)
+Cohesion: 0.07
+Nodes (26): getReferrals, getSummary, getWithdrawals, IReferralRemoteDataSource, requestPixWithdrawal, client, getCurrentUserSettings, hasCurrentUserSettings (+18 more)
 
 ### Community 75 - "goals_controller_test.dart"
-Cohesion: 0.10
-Nodes (16): GoalsController, GoalsView, archiveGoal, completeGoal, controller, createGoal, failure, getGoals (+8 more)
+Cohesion: 0.07
+Nodes (24): AuthFailure, DatabaseFailure, Failure, message, NetworkFailure, ServerFailure, ValidationFailure, main (+16 more)
 
 ### Community 76 - "VoidCallback"
 Cohesion: 0.03
-Nodes (51): build, HelpVideoCard, isSelected, onTap, video, build, HelpWhatsAppFab, onPressed (+43 more)
+Nodes (47): build, _HelpErrorState, message, onRetry, build, HelpVideoCard, isSelected, onTap (+39 more)
 
 ### Community 77 - "OfferComparisonEvaluator"
 Cohesion: 0.12
 Nodes (13): EvaluatedOffer, EvaluatedSignal, BAD, GOOD, MEDIUM, OfferComparisonEvaluator, OfferComparisonSnapshot, OfferEvaluationConfig (+5 more)
 
-### Community 78 - "Color"
-Cohesion: 0.06
-Nodes (29): CostsGainsWizardStep, accentColor, build, isFirstStep, isLastStep, isSubmitting, onBack, onContinue (+21 more)
+### Community 78 - "costs_gains_wizard_view.dart"
+Cohesion: 0.09
+Nodes (19): SaveCostsGainsSettingsUseCase, CostsGainsWizardBinding, dependencies, CostsGainsWizardController, accentColor, build, CostsGainsWizardView, isFirstStep (+11 more)
 
 ### Community 79 - "app_loading_indicator.dart"
 Cohesion: 0.06
@@ -666,8 +675,8 @@ Cohesion: 0.06
 Nodes (17): build, _defaultLocale, environment, hasAuthenticatedSession, init, initializeDateFormatting, initializeLocationTrackingService, initialRoute (+9 more)
 
 ### Community 83 - "package:supabase_flutter/supabase_flutter.dart"
-Cohesion: 0.08
-Nodes (24): AppEnvironment, client, CompanySettingsLoader, getConfig, IGoogleApiConfigDataSource, _loadCompanySettings, SupabaseGoogleApiConfigDataSource, environment (+16 more)
+Cohesion: 0.13
+Nodes (13): client, CompanySettingsLoader, getConfig, IGoogleApiConfigDataSource, _loadCompanySettings, SupabaseGoogleApiConfigDataSource, client, companySettingsLoader (+5 more)
 
 ### Community 84 - "supabase_auth_remote_datasource.dart"
 Cohesion: 0.07
@@ -691,11 +700,11 @@ Nodes (31): accent, addLabel, build, child, container, createState, didChangeDep
 
 ### Community 89 - "core_binding.dart"
 Cohesion: 0.06
-Nodes (11): dependencies, environment, _restoreSessionAndSyncNativeSettings, storage, dependencies, environment, storage, InvoiceNotificationScheduler (+3 more)
+Nodes (8): dependencies, environment, _restoreSessionAndSyncNativeSettings, storage, dependencies, environment, storage, RefreshInvoiceNotificationsUseCase
 
 ### Community 90 - "add_ride_controller.dart"
-Cohesion: 0.05
-Nodes (35): AddRideBinding, dependencies, _resolveGoogleMapsApiKey, addressAutocompleteService, AddRideController, addStop, amountController, _calculateGainPerHourCents (+27 more)
+Cohesion: 0.06
+Nodes (30): addressAutocompleteService, addStop, amountController, _calculateGainPerHourCents, _calculateGainPerKmCents, _composeDestination, createDetectedRideUseCase, destinationController (+22 more)
 
 ### Community 91 - "transactions_design.dart"
 Cohesion: 0.06
@@ -706,8 +715,8 @@ Cohesion: 0.05
 Nodes (31): _activateJourneyShortcut, AppBubbleActionController, _consumePendingAction, _handleAction, _handleMethodCall, onInit, _openJourney, _platform (+23 more)
 
 ### Community 93 - "accessibility_controller_test.dart"
-Cohesion: 0.08
-Nodes (17): accessibilityChannel, config, getConfig, getCurrentUserSettings, hasCurrentUserSettings, main, nativeSettingsPayloads, pathProviderChannel (+9 more)
+Cohesion: 0.06
+Nodes (24): GoogleApiConfigRepository, IGoogleApiConfigRepository, _FakeGoogleApiConfigRepository, getConfig, main, result, accessibilityChannel, config (+16 more)
 
 ### Community 94 - "fuel_consumption_view.dart"
 Cohesion: 0.07
@@ -715,18 +724,18 @@ Nodes (26): accountId, build, _calculate, consumption, createState, _decimalPatt
 
 ### Community 95 - "test_entities.dart"
 Cohesion: 0.04
-Nodes (42): main, assetType, bankAccountId, buildActiveShift, buildBankAccount, buildCategory, buildCreditCard, buildJourneyStatistics (+34 more)
+Nodes (43): main, main, assetType, bankAccountId, buildActiveShift, buildBankAccount, buildCategory, buildCreditCard (+35 more)
 
-### Community 96 - "premium_access_guard.dart"
-Cohesion: 0.06
-Nodes (23): fromJson, _parseDate, toJson, SubscriptionController, SubscriptionView, _findPlanByCode, _getMySubscriptionUseCase, _isCachedSubscriptionAllowed (+15 more)
+### Community 96 - "shift_lifecycle_coordinator.dart"
+Cohesion: 0.08
+Nodes (22): fromServiceEvent, LocationTrackingStatusModel, LocationTrackingStatusEntity, EnsureReadyForShiftStartUseCase, PauseShiftUseCase, ResumeShiftUseCase, StartShiftUseCase, ensureReadyForShiftStartUseCase (+14 more)
 
 ### Community 97 - "credit_card_form_sheet.dart"
-Cohesion: 0.07
-Nodes (24): CreditCardsController, build, CreditCardsView, _openForm, _brand, _brands, build, card (+16 more)
+Cohesion: 0.10
+Nodes (20): _brand, _brands, build, card, _closing, _color, controller, createState (+12 more)
 
 ### Community 98 - "presentation/widgets/premium_access_guard_test.dart"
-Cohesion: 0.06
+Cohesion: 0.05
 Nodes (31): main, _subscription, main, _subscription, activeSubscription, buyProduct, cancelSubscription, changePlan (+23 more)
 
 ### Community 99 - "transaction_form_view.dart"
@@ -734,8 +743,8 @@ Cohesion: 0.07
 Nodes (26): TransactionsController, TransactionsView, amountController, build, controller, createState, descriptionController, dispose (+18 more)
 
 ### Community 100 - "play_store_subscription_store_datasource.dart"
-Cohesion: 0.04
-Nodes (34): buyProduct, completePurchase, dispose, getProductsByIds, isAvailable, purchaseUpdates, restorePurchases, _buildPurchaseParam (+26 more)
+Cohesion: 0.07
+Nodes (23): _buildPurchaseParam, buyProduct, completePurchase, _daysFromBillingPeriod, dispose, _formatTrialLabel, getProductsByIds, _inAppPurchase (+15 more)
 
 ### Community 101 - "offer_models.dart"
 Cohesion: 0.07
@@ -747,27 +756,27 @@ Nodes (24): cancelSubscription, changePlan, getAvailablePlans, getMySubscription
 
 ### Community 103 - "recordings_list_section.dart"
 Cohesion: 0.02
-Nodes (83): build, build, _openForm, build, _HelpErrorState, message, onRetry, dependencies (+75 more)
+Nodes (98): build, _openForm, DailyStatisticsView, JourneyController, build, _buildFuelEstimateCard, _buildStatCard, DailyStatisticsSection (+90 more)
 
 ### Community 104 - "widgets/widgets/premium_access_guard_test.dart"
 Cohesion: 0.06
 Nodes (33): UserCache, GetStorageUserCache, _FakeUserCache, _FakeUserCache, _FakeUserCache, activeSubscription, buyProduct, cancelSubscription (+25 more)
 
 ### Community 105 - "provider_binding_test.dart"
-Cohesion: 0.07
-Nodes (20): AccessibilityController, ISubscriptionStoreDataSource, PlayStoreSubscriptionStoreDataSource, buyProduct, checkServiceStatus, completePurchase, dispose, _emptyStream (+12 more)
+Cohesion: 0.06
+Nodes (25): ISubscriptionStoreDataSource, PlayStoreSubscriptionStoreDataSource, SubscriptionRepository, ISubscriptionRepository, _FakeSubscriptionRepository, buyProduct, checkServiceStatus, completePurchase (+17 more)
 
 ### Community 106 - "journey_route_local_datasource.dart"
 Cohesion: 0.07
 Nodes (22): appendPoint, assignRemoteShiftId, _buildRouteFromColumn, _database, _databaseName, deleteRoute, ensureRoute, _getPoints (+14 more)
 
 ### Community 107 - "costs_gains_settings_controller.dart"
-Cohesion: 0.08
-Nodes (23): CostsGainsSettingsBinding, dependencies, applyToTrafficLight, CostsGainsSettingsController, dailyTarget, draft, estimatedFuel, fixedMonthlyCosts (+15 more)
+Cohesion: 0.09
+Nodes (19): applyToTrafficLight, dailyTarget, draft, estimatedFuel, fixedMonthlyCosts, getCostsGainsSettingsUseCase, isLoading, _loadSettings (+11 more)
 
 ### Community 108 - "goals_content.dart"
-Cohesion: 0.07
-Nodes (27): accentColor, activeGoals, archivedGoals, build, completedGoals, _currency, _dateFormat, goal (+19 more)
+Cohesion: 0.04
+Nodes (46): InvoiceNotificationType, amountCents, bodyFor, cardName, _currencyFormat, InvoiceNotificationCandidateDraft, titleFor, type (+38 more)
 
 ### Community 109 - "credit_card_entity.dart"
 Cohesion: 0.07
@@ -778,12 +787,12 @@ Cohesion: 0.07
 Nodes (27): _addressAfterRouteStats, _area, _buildRegions, cardLines, _collectAddressContinuationParts, _currencyToCents, _extractAddresses, _extractMainValueCents (+19 more)
 
 ### Community 111 - "referrals_controller.dart"
-Cohesion: 0.04
-Nodes (50): ReferralRepository, ReferralSettingsRepository, getReferrals, getSummary, getWithdrawals, IReferralRepository, requestPixWithdrawal, IReferralSettingsRepository (+42 more)
+Cohesion: 0.05
+Nodes (44): ReferralSettingsRepository, IReferralSettingsRepository, call, GetReferralSettingsUseCase, repository, call, _formatMoney, GetPixWithdrawalsUseCase (+36 more)
 
 ### Community 112 - "help_controller.dart"
-Cohesion: 0.07
-Nodes (28): HelpRepository, HelpSupportContactEntity, getSupportContact, getVideos, IHelpRepository, openSupportContact, call, GetHelpSupportContactUseCase (+20 more)
+Cohesion: 0.04
+Nodes (45): HelpRepository, getSupportContact, getVideos, IHelpRepository, openSupportContact, call, GetHelpSupportContactUseCase, LoadFeaturedHelpVideoUseCase (+37 more)
 
 ### Community 113 - "movesj_history_screenshot_parser.dart"
 Cohesion: 0.07
@@ -794,16 +803,16 @@ Cohesion: 0.10
 Nodes (16): cleanupBefore, getRecords, IInvoiceNotificationLocalDataSource, InvoiceNotificationLocalDataSource, removeRecordsByKeys, saveRecords, storage, _storageKey (+8 more)
 
 ### Community 116 - "category_repository.dart"
-Cohesion: 0.02
-Nodes (91): ApiErrorMapper, ApiRequestLogger, apiErrorMapper, apiRequestLogger, createBankAccount, dataSource, deactivateBankAccount, _ensureLegacyWalletAccount (+83 more)
+Cohesion: 0.03
+Nodes (64): ApiErrorMapper, apiErrorMapper, ApiRequestLogger, enabled, logError, logInfo, logRepositoryFailure, logRequest (+56 more)
 
 ### Community 117 - "recording_settings.dart"
 Cohesion: 0.08
 Nodes (22): audioEnabled, audioEnabledKey, bitrateMultiplier, cameraFacing, cameraFacingKey, compressionProfile, compressionProfileKey, defaults (+14 more)
 
-### Community 118 - "subscription_entity.dart"
-Cohesion: 0.08
-Nodes (23): PlanModel, code, color, createdAt, description, durationDays, id, isActive (+15 more)
+### Community 118 - "plan_entity.dart"
+Cohesion: 0.11
+Nodes (15): fromJson, _parseDate, PlanModel, toJson, code, color, createdAt, description (+7 more)
 
 ### Community 119 - "app_radius.dart"
 Cohesion: 0.12
@@ -818,28 +827,28 @@ Cohesion: 0.08
 Nodes (23): AutoRideScreenshotParser, _cleanAddressValue, _cleanPassengerName, _containsLabel, _currencyMatches, _currencyMatchToCents, _extractDetectedAt, _extractPassenger (+15 more)
 
 ### Community 122 - "recording_repository_impl_test.dart"
-Cohesion: 0.07
-Nodes (24): RecordingRepositoryImpl, IRecordingRepository, deletedIds, deleteRecording, getActiveRecording, getRecordingById, getRecordings, isRecording (+16 more)
+Cohesion: 0.08
+Nodes (20): deletedIds, deleteRecording, getActiveRecording, getRecordingById, getRecordings, isRecording, localDataSource, main (+12 more)
 
 ### Community 123 - "session_coordinator_test.dart"
-Cohesion: 0.07
-Nodes (21): _buildUser, clearCalled, clearToken, clearUser, connect, connectedToken, disconnect, disconnectCalled (+13 more)
+Cohesion: 0.06
+Nodes (28): clearToken, getToken, saveToken, SessionStore, GetStorageSessionStore, _buildUser, clearCalled, clearToken (+20 more)
 
 ### Community 125 - "journey_realtime_bridge.dart"
 Cohesion: 0.04
-Nodes (41): AccessibilityService, isServiceEnabled, persistedTrafficLightActive, requestAccessibilityPermission, setJourneyActive, setTrafficLightActive, syncSettingsWithNative, bind (+33 more)
+Nodes (47): isServiceEnabled, persistedTrafficLightActive, requestAccessibilityPermission, setJourneyActive, setTrafficLightActive, syncSettingsWithNative, bind, _handleRideEvent (+39 more)
 
 ### Community 126 - "ride_repository_impl.dart"
 Cohesion: 0.08
 Nodes (21): apiErrorMapper, apiRequestLogger, cancelRide, _createdAtFromLocalRideId, createDetectedRide, createFinishedRide, deleteRide, endExclusive (+13 more)
 
 ### Community 127 - "transactions_day_group_section.dart"
-Cohesion: 0.08
-Nodes (23): DisplayedTransactionEntry, TransactionsDayGroup, amountFormat, _badge, build, compact, dateLabel, day (+15 more)
+Cohesion: 0.05
+Nodes (38): DisplayedTransactionEntry, TransactionsDayGroup, TransactionsFilter, amountFormat, build, groups, isExpanded, onToggleExpanded (+30 more)
 
 ### Community 129 - "initial_view.dart"
-Cohesion: 0.20
-Nodes (3): build, _buildScreenForIndex, InitialView
+Cohesion: 0.15
+Nodes (5): dependencies, InitialBinding, build, _buildScreenForIndex, InitialView
 
 ### Community 130 - "transactions_view.dart"
 Cohesion: 0.07
@@ -862,20 +871,20 @@ Cohesion: 0.08
 Nodes (21): _addressAfterRouteStats, _area, _buildRegions, cardLines, _collectNextAddress, _currencyToCents, _extractAddresses, _extractMainValueCents (+13 more)
 
 ### Community 135 - "invoice_notification_entity.dart"
-Cohesion: 0.08
-Nodes (23): InvoiceNotificationDispatchModel, amountCents, body, cardId, cardName, copyWith, cycleKey, _dateKey (+15 more)
+Cohesion: 0.09
+Nodes (21): amountCents, body, cardId, cardName, copyWith, cycleKey, _dateKey, dedupeKey (+13 more)
 
 ### Community 136 - "invoice_payment_sheet.dart"
 Cohesion: 0.08
 Nodes (23): accounts, activeAccounts, amountCents, _amountController, _amountFormatter, bankAccount, build, card (+15 more)
 
 ### Community 137 - "../../../../domain/entities/transaction_entity.dart"
-Cohesion: 0.06
-Nodes (29): createImportedTransactions, createInvoicePayment, createTransaction, deleteTransaction, getTransaction, getTransactions, ITransactionDataSource, updateTransaction (+21 more)
+Cohesion: 0.08
+Nodes (22): createImportedTransactions, createInvoicePayment, createTransaction, deleteTransaction, getTransaction, getTransactions, ITransactionDataSource, updateTransaction (+14 more)
 
 ### Community 138 - "dart:io"
-Cohesion: 0.06
-Nodes (23): main, pathProviderChannel, _record, storageName, cleanupBefore, getRecords, main, _record (+15 more)
+Cohesion: 0.11
+Nodes (12): dartFiles, findViolations, libDir, main, normalize, dioBadResponse, dioConnectionError, dioTimeout (+4 more)
 
 ### Community 139 - "goal_entity.dart"
 Cohesion: 0.09
@@ -885,41 +894,41 @@ Nodes (21): archived, cappedProgressPercent, completedAt, createdAt, currentAmou
 Cohesion: 0.09
 Nodes (17): alignment, borderRadius, build, child, _controller, createState, dispose, FilteredDataLoadingOverlay (+9 more)
 
-### Community 141 - "bank_accounts_view.dart"
-Cohesion: 0.11
-Nodes (15): account, _AccountRow, _AccountSummary, active, balance, build, _controller, createState (+7 more)
+### Community 141 - "help_video_datasource.dart"
+Cohesion: 0.09
+Nodes (14): AppEnvironment, environment, getSupportContact, getVideos, HelpVideoDataSource, IHelpVideoDataSource, _loadCompanyPhoneFromSupabaseRpc, _loadCompanyPhoneFromSupabaseUserTable (+6 more)
 
 ### Community 142 - "api_request_logger.dart"
-Cohesion: 0.10
-Nodes (15): apiErrorMapper, enabled, logError, logInfo, logRepositoryFailure, logRequest, logResponse, _androidPackageId (+7 more)
+Cohesion: 0.18
+Nodes (8): _androidPackageId, AppUpdateService, hasUpdateAvailable, _marketUri, openStorePage, PlayStoreUpdateService, _webUri, _FakeAppUpdateService
 
 ### Community 143 - "credit_cards_content.dart"
 Cohesion: 0.10
 Nodes (17): CreditCardModel, fromJson, _intFromJson, _stringFromJson, toJson, CreditCardEntity, activeCards, build (+9 more)
 
-### Community 144 - "package:direcao_financeira_mobile/app/core/errors/failures.dart"
+### Community 144 - "recording_use_cases.dart"
 Cohesion: 0.09
-Nodes (10): main, getConfig, main, result, getSupportContact, getVideos, main, openSupportContact (+2 more)
+Nodes (18): RecordingRepositoryImpl, deleteRecording, getActiveRecording, getRecordings, IRecordingRepository, openRecording, startRecording, stopRecording (+10 more)
 
 ### Community 145 - "20260629000100_referrals_pix_withdrawals.sql"
 Cohesion: 0.12
 Nodes (15): goal_user_created_idx, goal_user_status_idx, public."Goal", public.get_company_support_phone(), pix_withdrawal_status_idx, pix_withdrawal_user_idx, public.approve_referral_on_paid_subscription(), public."PixWithdrawalRequest" (+7 more)
 
 ### Community 146 - "auto_ride_screenshot_parser_test.dart"
-Cohesion: 0.09
-Nodes (15): 7min, Carolina, Castro, Destino, Independentes, Ipanema, km, main (+7 more)
+Cohesion: 0.05
+Nodes (26): 7min, Carolina, Castro, Destino, Independentes, Ipanema, km, main (+18 more)
 
 ### Community 147 - "DateTime"
-Cohesion: 0.08
-Nodes (22): _, endExclusive, _parseDate, resolve, start, SupabaseTimeFilter, SupabaseTimeRange, createdAt (+14 more)
+Cohesion: 0.06
+Nodes (26): _, endExclusive, _parseDate, resolve, start, SupabaseTimeFilter, SupabaseTimeRange, CategoryType (+18 more)
 
 ### Community 149 - "shift_route_entity.dart"
 Cohesion: 0.10
-Nodes (15): fromDb, fromRemoteJson, ShiftRouteModel, toRouteDb, endedAt, hasPoints, isFinished, localShiftId (+7 more)
+Nodes (17): endedAt, hasPoints, isFinished, localShiftId, pointCount, points, remoteShiftId, startedAt (+9 more)
 
 ### Community 151 - "traffic_light_settings_controller_test.dart"
-Cohesion: 0.06
-Nodes (24): _attachRegisteredHandlers, _attachSocketLifecycleHandlers, baseUrl, connect, disconnect, dispose, enableRealtime, _isOnline (+16 more)
+Cohesion: 0.10
+Nodes (14): AccessibilityService, _FakeAccessibilityService, getSettings, isServiceEnabled, main, persistedTrafficLightActive, requestAccessibilityPermission, saveCalled (+6 more)
 
 ### Community 152 - "help_video_fullscreen_view.dart"
 Cohesion: 0.10
@@ -930,8 +939,8 @@ Cohesion: 0.11
 Nodes (17): account, _balance, _bank, BankAccountFormSheet, _BankAccountFormSheetState, build, _color, controller (+9 more)
 
 ### Community 154 - "shift_route_controller.dart"
-Cohesion: 0.12
-Nodes (13): GetShiftRouteUseCase, dependencies, ShiftRouteBinding, errorMessage, getShiftRouteUseCase, isLoading, loadRoute, onInit (+5 more)
+Cohesion: 0.10
+Nodes (16): fromJson, ShiftModel, toJson, fromDb, fromRemoteJson, ShiftRouteModel, toRouteDb, ShiftEntity (+8 more)
 
 ### Community 155 - "subscription_repository.dart"
 Cohesion: 0.10
@@ -945,9 +954,9 @@ Nodes (14): build, card, cards, createState, CreditCardInvoices, _CreditCardInvo
 Cohesion: 0.10
 Nodes (18): fromJson, JourneyStatisticsModel, RideStatisticsModel, toJson, averageTime, drivenKm, grossEarningsCents, JourneyStatisticsEntity (+10 more)
 
-### Community 158 - "transaction_use_cases.dart"
-Cohesion: 0.16
-Nodes (12): call, CreateImportedTransactionsUseCase, CreateInvoicePaymentUseCase, CreateTransactionUseCase, DeleteTransactionUseCase, GetBankAccountsUseCase, GetCategoriesUseCase, GetCreditCardsUseCase (+4 more)
+### Community 158 - "manual_shift_form_sheet.dart"
+Cohesion: 0.09
+Nodes (20): build, controller, createState, dispose, _endTime, _formKey, icon, _kmController (+12 more)
 
 ### Community 159 - "recent_offer_cache.dart"
 Cohesion: 0.06
@@ -961,13 +970,13 @@ Nodes (36): ReferralsController, build, controller, _PixWithdrawalSheet, Referra
 Cohesion: 0.11
 Nodes (13): accent, container, formBackdrop, formFieldSurface, formSheetSurface, icon, title, _tokens (+5 more)
 
-### Community 162 - "nest_ride_remote_datasource.dart"
-Cohesion: 0.11
-Nodes (15): fromDetectedRideDraft, fromJson, RideModel, toDetectedRideDraft, toJson, cancelRide, createDetectedRide, createRideWithStatus (+7 more)
+### Community 162 - "supabase_ride_remote_datasource.dart"
+Cohesion: 0.05
+Nodes (43): cancelRide, createDetectedRide, createRideWithStatus, deleteRide, finishRide, getRides, IRideDataSource, updateFinishedRide (+35 more)
 
-### Community 163 - "supabase_ride_remote_datasource.dart"
-Cohesion: 0.12
-Nodes (15): _buildRideQuery, cancelRide, client, createDetectedRide, createRideWithStatus, deleteRide, finishRide, _formatLocalTimestamp (+7 more)
+### Community 163 - "login_controller.dart"
+Cohesion: 0.11
+Nodes (16): emailController, isLoading, isPasswordVisible, isRecoveringPassword, login, LoginController, loginUseCase, onClose (+8 more)
 
 ### Community 164 - "journey_local_datasource.dart"
 Cohesion: 0.11
@@ -993,9 +1002,9 @@ Nodes (12): Dinheiro, 3min, 5min, 7min, Ipanema, Madalena, main, parada (+4 more
 Cohesion: 0.11
 Nodes (15): _activeShiftKey, _buildIssueMessage, ensureReadyForShiftStart, getCurrentStatus, ILocationTrackingDataSource, LocationTrackingDataSourceImpl, pauseTracking, _readActiveShift (+7 more)
 
-### Community 171 - "recording_settings_controller.dart"
+### Community 171 - "journey_controller_test_builders.dart"
 Cohesion: 0.11
-Nodes (16): currentSettings, isAudioEnabled, isLoading, _loadSettings, onInit, preferences, saveSettings, selectedCameraFacing (+8 more)
+Nodes (12): buildJourneyRideVariant, buildJourneyShiftVariant, buildJourneyStatisticsVariant, buildJourneyTrackingIssue, durationMinutes, false, grossValueCents, hasBackgroundPermission (+4 more)
 
 ### Community 172 - "app_update_controller_test.dart"
 Cohesion: 0.13
@@ -1014,64 +1023,64 @@ Cohesion: 0.11
 Nodes (17): cardDuration, colorBlindMode, fontSize, gainPerHourBad, gainPerHourGood, gainPerKmBad, gainPerKmGood, indicators (+9 more)
 
 ### Community 176 - "List"
-Cohesion: 0.03
-Nodes (58): batchId, encode, kRideImportDescriptionPrefix, rideIds, RideImportBatchEntity, tryParse, build, icon (+50 more)
+Cohesion: 0.04
+Nodes (40): batchId, encode, kRideImportDescriptionPrefix, rideIds, RideImportBatchEntity, tryParse, build, icon (+32 more)
 
-### Community 177 - ".format"
-Cohesion: 0.10
-Nodes (5): Counts, ReaderDiagnostics, RideOfferNotificationContent, RideOfferNotificationFormatter, RideOfferNotificationFormatterTest
+### Community 177 - "session_coordinator.dart"
+Cohesion: 0.12
+Nodes (11): _clearLocalSession, DefaultSessionCoordinator, expireSession, handleAuthenticatedSession, logout, realtimeClient, restoreSession, SessionCoordinator (+3 more)
 
 ### Community 178 - "recording_repository_impl.dart"
 Cohesion: 0.11
 Nodes (15): deleteRecording, endExclusive, getActiveRecording, getRecordings, localDataSource, nativeDataSource, openRecording, _parseDate (+7 more)
 
-### Community 179 - "active_shift_entity.dart"
-Cohesion: 0.13
-Nodes (14): ActiveShiftModel, ActiveShiftEntity, copyWith, createdAt, currentDrivenKm, id, idleTimeSeconds, isLocalOnly (+6 more)
-
-### Community 180 - "movesj_history_screenshot_parser_test.dart"
+### Community 179 - "costs_gains_wizard_step_content.dart"
 Cohesion: 0.12
-Nodes (8): Carolina, Destino, main, Motorista, Origem, Pagamento, Status, Total
+Nodes (15): CostsGainsWizardStep, accent, build, _buildFields, controller, CostsGainsWizardStepContent, _FeeTypeButton, icon (+7 more)
+
+### Community 180 - "package:get_storage/get_storage.dart"
+Cohesion: 0.12
+Nodes (11): main, pathProviderChannel, _record, storageName, cleanupBefore, getRecords, main, _record (+3 more)
 
 ### Community 181 - "costs_gains_settings_result_tab.dart"
 Cohesion: 0.10
 Nodes (17): distanceInMeters, LocationMath, _toRadians, accent, build, controller, CostsGainsSettingsResultTab, _currency (+9 more)
 
 ### Community 182 - "pending_finished_shift_model.dart"
-Cohesion: 0.11
-Nodes (14): createdAt, endTime, fromJson, idleTimeSeconds, localId, maxDatabaseInt, PendingFinishedShiftModel, remoteShiftId (+6 more)
+Cohesion: 0.14
+Nodes (12): createdAt, endTime, fromJson, idleTimeSeconds, localId, maxDatabaseInt, PendingFinishedShiftModel, remoteShiftId (+4 more)
 
 ### Community 183 - "i_subscription_repository.dart"
-Cohesion: 0.07
-Nodes (23): buyProduct, cancelSubscription, changePlan, completePurchase, getAvailablePlans, getMySubscription, getStoreProducts, getSubscriptionHistory (+15 more)
+Cohesion: 0.11
+Nodes (14): buyProduct, cancelSubscription, changePlan, completePurchase, getAvailablePlans, getMySubscription, getStoreProducts, getSubscriptionHistory (+6 more)
 
 ### Community 184 - "referral_entity.dart"
 Cohesion: 0.07
 Nodes (26): fromJson, _parseDate, PixWithdrawalModel, ReferralModel, ReferralSummaryModel, tryParse, amountCents, approvedAt (+18 more)
 
 ### Community 185 - "invoice_notification_dedupe_service_test.dart"
-Cohesion: 0.29
-Nodes (4): _candidate, main, _record, service
+Cohesion: 0.17
+Nodes (7): filterPending, InvoiceNotificationDedupeService, _priority, _candidate, main, _record, service
 
 ### Community 188 - "traffic_light_settings_use_cases.dart"
 Cohesion: 0.17
 Nodes (9): TrafficLightRepositoryImpl, getSettings, ITrafficLightRepository, saveSettings, call, GetTrafficLightSettingsUseCase, repository, SaveTrafficLightSettingsUseCase (+1 more)
 
-### Community 189 - "String?"
-Cohesion: 0.06
-Nodes (27): initialMessage, isConfigured, toUri, whatsappPhone, whatsappUrl, destinationAddress, detectedAt, grossValueCents (+19 more)
+### Community 189 - "int?"
+Cohesion: 0.07
+Nodes (24): copyWith, createdAt, currentDrivenKm, id, idleTimeSeconds, isLocalOnly, isPaused, lastMotionIdleCheckpointAt (+16 more)
 
-### Community 190 - "store_purchase_event_entity.dart"
-Cohesion: 0.20
-Nodes (9): errorMessage, pendingCompletePurchase, productId, purchaseId, status, StorePurchaseEventEntity, StorePurchaseStatus, verificationData (+1 more)
+### Community 190 - "bank_account_repository.dart"
+Cohesion: 0.13
+Nodes (14): apiErrorMapper, apiRequestLogger, createBankAccount, dataSource, deactivateBankAccount, _ensureLegacyWalletAccount, getBankAccounts, _legacyWalletBankName (+6 more)
 
 ### Community 191 - "local_invoice_notification_scheduler.dart"
-Cohesion: 0.07
-Nodes (19): _channel, getLocalTimeZoneName, InvoiceNotificationPlatform, NativeInvoiceNotificationPlatform, cancel, cancelMany, initialize, schedule (+11 more)
+Cohesion: 0.08
+Nodes (18): cancel, cancelMany, initialize, InvoiceNotificationScheduler, schedule, cancel, cancelMany, _channelDescription (+10 more)
 
-### Community 192 - "api_error_mapper_test.dart"
-Cohesion: 0.24
-Nodes (9): AuthFailure, DatabaseFailure, Failure, message, NetworkFailure, ServerFailure, ValidationFailure, main (+1 more)
+### Community 192 - "transactions_summary_cards.dart"
+Cohesion: 0.14
+Nodes (13): build, color, expenseAmount, fill, hasExpense, hasIncome, icon, incomeAmount (+5 more)
 
 ### Community 194 - "costs_gains_settings_entity.dart"
 Cohesion: 0.12
@@ -1082,20 +1091,20 @@ Cohesion: 0.07
 Nodes (26): historicalEarningsCents, historicalHourlyCents, historicalOnlineTimeSeconds, hourlyDeltaCents, improvesHistoricalAverage, offeredRideHourlyCents, OnlineHourlyProjectionEntity, projectedEarningsCents (+18 more)
 
 ### Community 196 - "GetStorage"
-Cohesion: 0.09
-Nodes (15): getSettings, ITrafficLightLocalDataSource, _key, saveSettings, storage, TrafficLightLocalDataSourceImpl, _defaultMonitoredApps, fromEntity (+7 more)
+Cohesion: 0.15
+Nodes (9): getSettings, ITrafficLightLocalDataSource, _key, saveSettings, storage, TrafficLightLocalDataSourceImpl, getSettings, localDataSource (+1 more)
 
 ### Community 197 - "RidePanel"
-Cohesion: 0.11
-Nodes (5): ActiveRideOverlay, Result, RidePanel, View, View
+Cohesion: 0.05
+Nodes (10): ActiveRideOverlay, Result, Counts, ReaderDiagnostics, RideOfferNotificationContent, RideOfferNotificationFormatter, RidePanel, View (+2 more)
 
 ### Community 198 - "invoice_notification_candidate_builder_test.dart"
 Cohesion: 0.12
 Nodes (13): builder, _card, closingDay, dueDay, id, isActive, isInvoiceDueToday, isInvoiceOverdue (+5 more)
 
 ### Community 199 - "home_binding.dart"
-Cohesion: 0.04
-Nodes (48): AuthRepository, getStoredUser, getToken, IAuthRepository, login, logout, register, saveToken (+40 more)
+Cohesion: 0.03
+Nodes (50): AppBinding, CoreBinding, ProviderBinding, AuthRepository, getStoredUser, getToken, IAuthRepository, login (+42 more)
 
 ### Community 200 - "app_environment.dart"
 Cohesion: 0.12
@@ -1122,28 +1131,28 @@ Cohesion: 0.15
 Nodes (10): accountChanges, accountId, _client, history, _requireAccount, save, SupabaseFuelMeasurementRepository, _table (+2 more)
 
 ### Community 206 - "String?"
-Cohesion: 0.12
-Nodes (15): destinationAddress, detectedAt, DetectedRideDraftEntity, gainPerHourCents, gainPerKmCents, grossValueCents, netProfitCents, originAddress (+7 more)
+Cohesion: 0.07
+Nodes (25): destinationAddress, detectedAt, DetectedRideDraftEntity, gainPerHourCents, gainPerKmCents, grossValueCents, netProfitCents, originAddress (+17 more)
 
 ### Community 207 - "journey_sync_service.dart"
 Cohesion: 0.13
 Nodes (13): _debugLog, enrichLocalActiveShift, getPendingShiftHistoryEntities, JourneySyncService, localDataSource, mergePendingShiftHistory, _performPendingShiftSync, realtimeClient (+5 more)
 
-### Community 208 - "recording_settings_binding.dart"
-Cohesion: 0.29
-Nodes (4): dependencies, RecordingSettingsBinding, RecordingSettingsController, RecordingSettingsView
+### Community 208 - "referral_repository.dart"
+Cohesion: 0.15
+Nodes (10): apiErrorMapper, apiRequestLogger, getReferrals, getSummary, getWithdrawals, _mapFailure, ReferralRepository, remoteDataSource (+2 more)
 
 ### Community 209 - "costs_gains_wizard_presentation.dart"
 Cohesion: 0.17
 Nodes (10): accent, cardSubtitle, cardTitle, CostsGainsWizardStepPresentation, icon, subtitle, title, wizardStepAccent (+2 more)
 
 ### Community 211 - "recording_entity.dart"
-Cohesion: 0.08
-Nodes (21): fromEntity, fromJson, fromNativeStart, mergeNativeStop, RecordingModel, toJson, completed, copyWith (+13 more)
+Cohesion: 0.13
+Nodes (14): completed, copyWith, durationSeconds, errorMessage, failed, filePath, fileSizeBytes, finishedAt (+6 more)
 
 ### Community 212 - "store_product_entity.dart"
-Cohesion: 0.13
-Nodes (14): basePlanId, currencyCode, description, hasFreeTrial, offerId, offerToken, priceLabel, productId (+6 more)
+Cohesion: 0.07
+Nodes (24): hasMore, items, limit, offset, PagedResultEntity, totalCount, isAvailable, ResolvedGoogleApiKeySource (+16 more)
 
 ### Community 213 - "transaction_draft_entity.dart"
 Cohesion: 0.13
@@ -1154,16 +1163,16 @@ Cohesion: 0.12
 Nodes (16): _, amountCents, bankAccountId, creditCardId, errorMessage, invalid, InvoicePaymentChoice, InvoicePaymentMode (+8 more)
 
 ### Community 215 - "session_coordinator.dart"
-Cohesion: 0.06
-Nodes (27): _clearLocalSession, DefaultSessionCoordinator, expireSession, handleAuthenticatedSession, logout, realtimeClient, restoreSession, SessionCoordinator (+19 more)
+Cohesion: 0.11
+Nodes (16): apiErrorMapper, apiRequestLogger, getStoredUser, getToken, login, logout, register, remoteDataSource (+8 more)
 
-### Community 217 - "goals_binding.dart"
-Cohesion: 0.23
-Nodes (8): ArchiveGoalUseCase, call, CompleteGoalUseCase, CreateGoalUseCase, LoadGoalsUseCase, _repository, UpdateGoalUseCase, dependencies
+### Community 217 - "subscription_entity.dart"
+Cohesion: 0.15
+Nodes (11): autoRenew, canceledAt, createdAt, endDate, googlePlayProductId, googlePlayPurchaseToken, id, plan (+3 more)
 
 ### Community 218 - "tracked_route_point_model.dart"
-Cohesion: 0.11
-Nodes (13): copyWith, fromJson, toJson, fromDb, fromJson, toDb, toJson, TrackedRoutePointModel (+5 more)
+Cohesion: 0.12
+Nodes (11): ActiveShiftModel, copyWith, fromJson, toJson, fromDb, fromJson, toDb, toJson (+3 more)
 
 ### Community 219 - "ride_state_machine.dart"
 Cohesion: 0.17
@@ -1173,29 +1182,29 @@ Nodes (10): assertTransition, canTransition, fromStoredStatus, RideDisplayStatus
 Cohesion: 0.18
 Nodes (10): deleteRecording, getActiveRecording, getRecordingById, getRecordings, IRecordingLocalDataSource, RecordingLocalDataSourceImpl, _recordingsKey, storage (+2 more)
 
-### Community 221 - "category_entity.dart"
-Cohesion: 0.15
-Nodes (11): CategoryType, color, createdAt, expense, icon, id, isActive, name (+3 more)
+### Community 221 - "invoice_notification_candidate_builder.dart"
+Cohesion: 0.17
+Nodes (10): buildCandidates, _candidate, _dateForConfiguredDay, _formatter, InvoiceNotificationCandidateBuilder, _isOverdue, _isSameDay, _nextScheduleAt (+2 more)
 
-### Community 222 - "bool get"
-Cohesion: 0.08
-Nodes (18): hasMore, items, limit, offset, PagedResultEntity, totalCount, isAvailable, ResolvedGoogleApiKeyEntity (+10 more)
+### Community 222 - "resolved_google_api_key_service.dart"
+Cohesion: 0.18
+Nodes (8): ResolvedGoogleApiKeyEntity, _cached, currentValue, _fallbackGoogleMapsApiKey, _normalize, repository, resolve, ResolvedGoogleApiKeyService
 
 ### Community 223 - "recording_settings_controller_test.dart"
 Cohesion: 0.06
 Nodes (26): AppPreferences, GetStorageAppPreferences, readBool, readDouble, readInt, readString, storage, writeBool (+18 more)
 
 ### Community 224 - "add_ride_view.dart"
-Cohesion: 0.03
-Nodes (73): build, child, _ChoiceColorRole, _ChoiceOption, color, colorRole, controller, _EstimateCard (+65 more)
+Cohesion: 0.04
+Nodes (48): AddressAutocompleteField, _AddressAutocompleteFieldState, build, controller, createState, dispose, _focusNode, hint (+40 more)
 
 ### Community 225 - "bank_account_entity.dart"
 Cohesion: 0.13
 Nodes (13): BankAccountModel, AccountType, BankAccountEntity, bankName, color, currentBalance, currentBalanceCents, id (+5 more)
 
 ### Community 226 - "help_video_entity.dart"
-Cohesion: 0.10
-Nodes (17): _extractVideoUrl, _extractYoutubeVideoId, _extractYoutubeVideoIdFromValue, fromMap, HelpVideoModel, category, description, durationLabel (+9 more)
+Cohesion: 0.17
+Nodes (11): category, description, durationLabel, id, isFeatured, isYoutubeVideo, sortOrder, thumbnailUrl (+3 more)
 
 ### Community 227 - "get_storage_user_cache.dart"
 Cohesion: 0.10
@@ -1205,17 +1214,17 @@ Nodes (14): token, user, clearUser, getUser, saveUser, syncUserSubscription, fro
 Cohesion: 0.33
 Nodes (3): RideNavigation, MAPS, WAZE
 
-### Community 229 - "i_ride_datasource.dart"
+### Community 229 - "ICreditCardRepository"
 Cohesion: 0.18
-Nodes (8): cancelRide, createDetectedRide, createRideWithStatus, deleteRide, finishRide, getRides, updateFinishedRide, updateRideDetails
+Nodes (9): CreditCardRepository, createCreditCard, deactivateCreditCard, getCreditCards, ICreditCardRepository, reactivateCreditCard, updateCreditCard, _FakeCreditCardRepository (+1 more)
 
-### Community 230 - "IBankAccountRepository"
+### Community 230 - "supabase_transaction_remote_datasource_test.dart"
 Cohesion: 0.18
-Nodes (9): BankAccountRepository, createBankAccount, deactivateBankAccount, getBankAccounts, IBankAccountRepository, reactivateBankAccount, updateBankAccount, _FakeBankAccountRepository (+1 more)
+Nodes (8): SupabaseTransactionQueryGateway, capturedEndExclusive, capturedStart, enrichTransactions, fetchTransactionsForMonth, getCurrentUserId, main, _SpySupabaseTransactionQueryGateway
 
 ### Community 231 - "subscription_use_cases.dart"
-Cohesion: 0.17
-Nodes (15): BuyStoreProductUseCase, call, CancelSubscriptionUseCase, ChangePlanUseCase, CompletePurchaseUseCase, GetAvailablePlansUseCase, GetStoreProductsUseCase, GetSubscriptionHistoryUseCase (+7 more)
+Cohesion: 0.15
+Nodes (19): BuyStoreProductUseCase, call, CancelSubscriptionUseCase, ChangePlanUseCase, CompletePurchaseUseCase, GetAvailablePlansUseCase, GetMySubscriptionUseCase, GetStoreProductsUseCase (+11 more)
 
 ### Community 232 - "exceptions.dart"
 Cohesion: 0.24
@@ -1232,6 +1241,10 @@ Nodes (12): _decimal, _distance, distances, _duration, minutes, null, parseRideS
 ### Community 235 - "UberOcrParser"
 Cohesion: 0.31
 Nodes (3): OcrLine, UberOcrParser, UberOcrRegions
+
+### Community 236 - "assertequals"
+Cohesion: 0.12
+Nodes (4): OfferLegs, OfferLegsTest, MeLevaSjParserTest, UberOcrParserTest
 
 ### Community 237 - "auth_sensitive_data_consent_sheet.dart"
 Cohesion: 0.17
@@ -1253,41 +1266,41 @@ Nodes (33): _, _active, _ambiguous, ambiguousCount, cache, candidates, _checking
 Cohesion: 0.08
 Nodes (18): PickupTracker, RecentOfferCache, baseTime, draft, main, cache, footer, main (+10 more)
 
-### Community 242 - "../../../core/feedback/app_snackbar.dart"
-Cohesion: 0.07
-Nodes (23): CostsGainsDraft, CostsGainsFlowCoordinator, CostsGainsWizardArguments, draft, hasRegisteredCosts, openEntry, openResult, openWizard (+15 more)
-
-### Community 243 - "i_goal_repository.dart"
-Cohesion: 0.20
-Nodes (8): GoalRepository, archiveGoal, completeGoal, createGoal, getGoals, IGoalRepository, updateGoal, _FakeGoalRepository
+### Community 242 - "package:get/get.dart"
+Cohesion: 0.04
+Nodes (43): CostsGainsDraft, CostsGainsFlowCoordinator, CostsGainsWizardArguments, draft, hasRegisteredCosts, openEntry, openResult, openWizard (+35 more)
 
 ### Community 244 - "i_transaction_repository.dart"
 Cohesion: 0.20
 Nodes (7): createImportedTransactions, createInvoicePayment, createTransaction, deleteTransaction, getTransaction, getTransactions, updateTransaction
 
-### Community 245 - "double get"
+### Community 245 - "../../../domain/usecases/costs_gains_settings_use_cases.dart"
 Cohesion: 0.22
-Nodes (7): amount, amountCents, categoryId, categoryLabel, color, HomeExpenseChartItem, percentage
+Nodes (5): CostsGainsSettingsBinding, dependencies, CostsGainsSettingsController, build, CostsGainsSettingsView
 
 ### Community 246 - "OfferCaptureSource"
 Cohesion: 0.12
 Nodes (9): OfferCaptureSource, GOOGLE_PHOTOS, LIVE, SIMULATION, OfferIdentity, OfferPriceParser, OfferRecord, ProcessedOffer (+1 more)
 
+### Community 247 - "subscription_store_datasource.dart"
+Cohesion: 0.20
+Nodes (7): buyProduct, completePurchase, dispose, getProductsByIds, isAvailable, purchaseUpdates, restorePurchases
+
 ### Community 248 - "GetxController"
-Cohesion: 0.16
-Nodes (20): HomeController, HomeView, BalanceCard, ExpensesChartSection, GoalsSection, MonthSelector, RegisterController, RegisterView (+12 more)
+Cohesion: 0.14
+Nodes (23): HomeController, HomeView, BalanceCard, ExpensesChartSection, GoalsSection, MonthSelector, ShiftRouteController, ShiftRouteView (+15 more)
 
 ### Community 249 - "fuel_measurement_history_view.dart"
 Cohesion: 0.16
 Nodes (12): _accountChanges, _AccountHistory, _AccountHistoryState, accountId, build, createState, FuelMeasurementHistoryView, _FuelMeasurementHistoryViewState (+4 more)
 
-### Community 250 - "SessionStore"
-Cohesion: 0.25
-Nodes (7): clearToken, getToken, saveToken, SessionStore, GetStorageSessionStore, _FakeSessionStore, _FakeSessionStore
+### Community 250 - "_"
+Cohesion: 0.20
+Nodes (9): _, allowed, blocked, evaluate, isAllowed, PremiumAccessBlockReason, PremiumAccessDecision, PremiumAccessPolicy (+1 more)
 
-### Community 252 - "i_category_repository.dart"
-Cohesion: 0.29
-Nodes (5): createCategory, deactivateCategory, getCategories, reactivateCategory, updateCategory
+### Community 252 - "recording_model.dart"
+Cohesion: 0.22
+Nodes (7): fromEntity, fromJson, fromNativeStart, mergeNativeStop, RecordingModel, toJson, RecordingEntity
 
 ### Community 254 - "address_autocomplete_service.dart"
 Cohesion: 0.18
@@ -1298,8 +1311,8 @@ Cohesion: 0.20
 Nodes (4): AppTheme, _build, dark, light
 
 ### Community 256 - "_"
-Cohesion: 0.20
-Nodes (9): _, _asInt, decode, encode, fromJson, GoalStatusCodec, _nullableTrimmed, _parseDate (+1 more)
+Cohesion: 0.17
+Nodes (11): _, _asInt, decode, encode, fromJson, GoalModel, GoalStatusCodec, _nullableTrimmed (+3 more)
 
 ### Community 257 - ".detect"
 Cohesion: 0.19
@@ -1321,29 +1334,29 @@ Nodes (8): AppMotion, emphasized, fast, instant, normal, pulse, sheet, standard
 Cohesion: 0.20
 Nodes (10): _, averageTime, compose, drivenKm, formatHms, JourneyStatisticsDisplayComposer, JourneyStatisticsDisplayData, parseHmsToSeconds (+2 more)
 
-### Community 269 - "home_tab_navigation.dart"
-Cohesion: 0.33
-Nodes (5): GetHomeTabNavigation, HomeTabNavigation, openTransactionsTab, _FakeHomeTabNavigation, _FakeHomeTabNavigation
+### Community 269 - "traffic_light_settings_model.dart"
+Cohesion: 0.22
+Nodes (6): _defaultMonitoredApps, fromEntity, fromJson, toJson, TrafficLightSettingsModel, TrafficLightSettingsEntity
 
-### Community 272 - "DashboardRefreshNotifier"
-Cohesion: 0.33
-Nodes (4): DashboardRefreshNotifier, DefaultDashboardRefreshNotifier, refreshTick, requestRefresh
+### Community 272 - "goal_datasource.dart"
+Cohesion: 0.22
+Nodes (7): archiveGoal, completeGoal, createGoal, getGoals, IGoalDataSource, updateGoal, SupabaseGoalRemoteDataSource
 
-### Community 273 - "uber_screenshot_parser_test.dart"
-Cohesion: 0.33
-Nodes (3): main, min, minutos
+### Community 273 - "i_invoice_notification_repository.dart"
+Cohesion: 0.22
+Nodes (8): InvoiceNotificationRepository, cleanupBefore, getRecords, IInvoiceNotificationRepository, removeRecordsByKeys, saveRecord, saveRecords, _FakeInvoiceNotificationRepository
 
 ### Community 274 - "AppBubbleService"
 Cohesion: 0.33
 Nodes (5): NativeAppBubbleController, _FakeAppBubbleService, _FakeAppBubbleService, _FakeAppBubbleService, _FakeAppBubbleService
 
-### Community 275 - "IRideDataSource"
-Cohesion: 0.40
-Nodes (5): IRideDataSource, NestRideRemoteDataSource, SupabaseRideRemoteDataSource, _UnusedRemote, _UnusedRemote
+### Community 275 - "fuel_measurement.dart"
+Cohesion: 0.22
+Nodes (8): createdAt, distanceKm, FuelMeasurement, FuelMeasurementMethod, id, kmPerLiter, liters, method
 
 ### Community 276 - "supabase_transaction_remote_datasource.dart"
-Cohesion: 0.06
-Nodes (33): client, createImportedTransactions, createInvoicePayment, createTransaction, deleteTransaction, enrichTransactions, _enrichTransactions, fetchTransactionsForMonth (+25 more)
+Cohesion: 0.08
+Nodes (25): client, createImportedTransactions, createInvoicePayment, createTransaction, deleteTransaction, enrichTransactions, _enrichTransactions, fetchTransactionsForMonth (+17 more)
 
 ### Community 277 - "CustomPainter"
 Cohesion: 0.50
@@ -1354,8 +1367,8 @@ Cohesion: 0.18
 Nodes (6): changeTab, currentIndex, _ensureTabDependencies, isTabLoaded, onInit, visitedIndexes
 
 ### Community 279 - "Test"
-Cohesion: 0.09
-Nodes (5): OverlayThemeTest, RideNavigationTest, RideOfferDuplicateGuardTest, TripSignalsTest, UberOfferFieldsTest
+Cohesion: 0.12
+Nodes (4): OverlayThemeTest, RideNavigationTest, RideOfferDuplicateGuardTest, TripSignalsTest
 
 ### Community 280 - "responsive.dart"
 Cohesion: 0.20
@@ -1366,8 +1379,8 @@ Cohesion: 0.25
 Nodes (6): CostsGainsSettingsModel, fromEntity, fromMap, _platformFeeTypeFromString, toMap, CostsGainsSettingsEntity
 
 ### Community 287 - "referral_settings_entity.dart"
-Cohesion: 0.12
-Nodes (14): _bool, fromCompanyRow, _positiveInt, ReferralSettingsModel, canShowEntryPoint, canShowRegisterInput, enabled, minimumWithdrawalCents (+6 more)
+Cohesion: 0.20
+Nodes (9): canShowEntryPoint, canShowRegisterInput, enabled, minimumWithdrawalCents, requiresPaidSubscription, rewardCents, showEntryPoint, showRegisterInput (+1 more)
 
 ### Community 289 - "app_bubble_service.dart"
 Cohesion: 0.29
@@ -1393,9 +1406,17 @@ Nodes (7): flutter_launcher_icons, adaptive_icon_background, adaptive_icon_foreg
 Cohesion: 0.33
 Nodes (5): analyzer, exclude, include, linter, rules
 
+### Community 298 - "scale_button.dart"
+Cohesion: 0.25
+Nodes (8): build, child, createState, enableHaptic, _isPressed, onTap, ScaleButton, _ScaleButtonState
+
 ### Community 299 - "journey_datetime_parser.dart"
 Cohesion: 0.33
 Nodes (5): hasTimezone, normalized, parsed, parseJourneyDateTimeToLocal, toLocal
+
+### Community 301 - "Stream"
+Cohesion: 0.25
+Nodes (4): accountChanges, accountId, history, save
 
 ### Community 303 - "dev_dependencies"
 Cohesion: 0.33
@@ -1404,6 +1425,10 @@ Nodes (6): dev_dependencies, flutter_launcher_icons, flutter_lints, flutter_nati
 ### Community 304 - "flutter_native_splash"
 Cohesion: 0.33
 Nodes (6): flutter_native_splash, android, color, image, ios, web
+
+### Community 305 - "class"
+Cohesion: 0.29
+Nodes (5): fromEntity, fromJson, InvoiceNotificationDispatchModel, toJson, InvoiceNotificationDispatchRecord
 
 ### Community 306 - "_"
 Cohesion: 0.40
@@ -1417,53 +1442,73 @@ Nodes (10): AppSnackbar, AppSnackbarTone, defaultDuration, error, info, show, su
 Cohesion: 0.13
 Nodes (12): RecordingCameraFacing, BACK, FRONT, RecordingCompressionProfile, BALANCED, ECONOMICAL, HIGH, RecordingConfig (+4 more)
 
-### Community 309 - "home_binding.dart"
-Cohesion: 0.10
-Nodes (16): SubscriptionRepository, ISubscriptionRepository, call, GetStoredUserUseCase, LogoutUseCase, _repository, UpdateProfilePhotoUseCase, GetMySubscriptionUseCase (+8 more)
+### Community 309 - "credit_cards_controller.dart"
+Cohesion: 0.05
+Nodes (45): call, CreateCreditCardUseCase, DeactivateCreditCardUseCase, LoadCreditCardsUseCase, ReactivateCreditCardUseCase, _repository, UpdateCreditCardUseCase, dependencies (+37 more)
 
 ### Community 311 - "finish_shift_result_entity.dart"
 Cohesion: 0.50
 Nodes (3): FinishShiftResultEntity, pendingSyncCount, synced
+
+### Community 313 - "referral_settings_model.dart"
+Cohesion: 0.29
+Nodes (5): _bool, fromCompanyRow, _positiveInt, ReferralSettingsModel, ReferralSettingsEntity
+
+### Community 314 - "_"
+Cohesion: 0.29
+Nodes (7): _, AssetTypeCodec, decode, encode, TransactionMutationScopeCodec, TransactionStatusCodec, TransactionTypeCodec
+
+### Community 334 - "SettingsController"
+Cohesion: 0.33
+Nodes (4): AccessibilityController, SettingsController, SettingsView, _FakeAccessibilityController
 
 ### Community 335 - ".bold"
 Cohesion: 0.24
 Nodes (3): OfferPalette, OverlayColors, OverlayTheme
 
 ### Community 338 - "presentation/modules/initial/initial_view_test.dart"
-Cohesion: 0.10
-Nodes (16): GetxController, CostsGainsWizardController, CostsGainsWizardView, HelpController, HelpView, InitialController, ImportRidePhotoController, ImportRidePhotoView (+8 more)
+Cohesion: 0.08
+Nodes (22): GetxController, GoalsController, GoalsView, HelpController, HelpView, InitialController, AddRideController, AddRideView (+14 more)
 
-### Community 341 - "Bindings"
+### Community 341 - "package:dartz/dartz.dart"
 Cohesion: 0.07
-Nodes (24): AppBinding, CoreBinding, ProviderBinding, CostsGainsRepository, getCurrentUserSettings, hasCurrentUserSettings, ICostsGainsRepository, saveCurrentUserSettings (+16 more)
+Nodes (21): CostsGainsRepository, getCurrentUserSettings, hasCurrentUserSettings, ICostsGainsRepository, saveCurrentUserSettings, archiveGoal, completeGoal, createGoal (+13 more)
 
-### Community 342 - "costs_gains_settings_datasource.dart"
-Cohesion: 0.29
-Nodes (5): getCurrentUserSettings, hasCurrentUserSettings, ICostsGainsSettingsDataSource, saveCurrentUserSettings, SupabaseCostsGainsRemoteDataSource
+### Community 342 - "costs_gains_repository.dart"
+Cohesion: 0.14
+Nodes (11): getCurrentUserSettings, hasCurrentUserSettings, ICostsGainsSettingsDataSource, saveCurrentUserSettings, SupabaseCostsGainsRemoteDataSource, apiErrorMapper, apiRequestLogger, dataSource (+3 more)
+
+### Community 343 - "invoice_notification_platform.dart"
+Cohesion: 0.50
+Nodes (4): _channel, getLocalTimeZoneName, InvoiceNotificationPlatform, NativeInvoiceNotificationPlatform
+
+### Community 344 - "AppClock"
+Cohesion: 0.50
+Nodes (4): AppClock, now, SystemAppClock, _FixedClock
 
 ### Community 354 - "recording_settings_view.dart"
-Cohesion: 0.06
-Nodes (31): _AdviceCard, build, child, controller, icon, items, label, message (+23 more)
+Cohesion: 0.04
+Nodes (34): build, build, controller, createState, dispose, _handleSelectedJourneyTabChanged, _handleTabControllerChanged, initState (+26 more)
 
 ## Knowledge Gaps
-- **6074 isolated node(s):** `controller`, `_tabController`, `_selectedTabIndex`, `_tabIndexWorker`, `createState` (+6069 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 6805 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **6075 isolated node(s):** `controller`, `_tabController`, `_selectedTabIndex`, `_tabIndexWorker`, `createState` (+6070 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 6806 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **68 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `FloatingOverlay` connect `FloatingOverlay` to `FloatingOverlay.kt`, `ScreenReaderService`, `OfferComparisonEvaluator`, `.bold`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+  _High betweenness centrality (0.121) - this node is a cross-community bridge._
 - **What connects `controller`, `_tabController`, `_selectedTabIndex` to the rest of the system?**
-  _6074 weakly-connected nodes found - possible missing edges._
+  _6075 weakly-connected nodes found - possible missing edges._
 - **Should `journey_controller.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.007042253521126761 - nodes in this community are weakly interconnected._
-- **Why does `ScreenReaderService` connect `ScreenReaderService` to `RecordingForegroundService.kt`, `OfferCaptureQueue`, `OfferProcessingCoordinator`, `RidePanel`, `MoveSjParser`, `FloatingOverlay`, `GooglePhotosOfferReader`, `UberOcrParser`, `RideOfferDuplicateGuard`, `SettingsManager`, `.format`, `NinetyNineOcrParser`, `OfferCaptureSource`, `.configureFlutterEngine`, `MethodChannel`, `MeLevaSjParser`, `ScreenReaderService.kt`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+- **Why does `ScreenReaderService` connect `ScreenReaderService` to `RecordingForegroundService.kt`, `OfferCaptureQueue`, `OfferProcessingCoordinator`, `RidePanel`, `MoveSjParser`, `FloatingOverlay`, `GooglePhotosOfferReader`, `UberOcrParser`, `RideOfferDuplicateGuard`, `SettingsManager`, `NinetyNineOcrParser`, `OfferCaptureSource`, `.configureFlutterEngine`, `MethodChannel`, `MeLevaSjParser`, `ScreenReaderService.kt`?**
+  _High betweenness centrality (0.095) - this node is a cross-community bridge._
 - **Should `controller_contract_test.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.013422818791946308 - nodes in this community are weakly interconnected._
-- **Why does `_` connect `_` to `nest_ride_remote_datasource.dart`, `recordings_list_section.dart`, `ride_details_atoms.dart`, `VoidCallback`, `List`, `DateTime`, `../../../core/theme/app_radius.dart`, `package:flutter/material.dart`, `String?`, `bool get`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Why does `_` connect `recordings_list_section.dart` to `String?`, `recording_settings_view.dart`, `supabase_ride_remote_datasource.dart`, `ride_details_atoms.dart`, `VoidCallback`, `journey_period_filter_sheet.dart`, `package:get/get.dart`, `DateTime`, `store_product_entity.dart`, `Color`, `package:flutter/material.dart`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `credit_card_form_view.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._

@@ -16,6 +16,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBackButton = true,
     this.actions,
     this.bottom,
+    this.primary = true,
   });
 
   final String title;
@@ -24,6 +25,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBackButton;
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     final iconSize = Responsive.sp(context, 20).clamp(18.0, 22.0);
 
     return AppBar(
+      primary: primary,
       toolbarHeight: 72,
       leadingWidth: showBackButton ? 52 : 0,
       titleSpacing: AppSpacing.lg,

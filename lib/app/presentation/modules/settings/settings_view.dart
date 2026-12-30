@@ -21,12 +21,6 @@ class SettingsView extends GetView<SettingsController> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: const CustomAppBar(
-        title: 'Ajustes',
-        subtitle: 'Configuracoes do app',
-        leadingIcon: AppIcons.settings,
-        showBackButton: false,
-      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -40,49 +34,64 @@ class SettingsView extends GetView<SettingsController> {
             width: double.infinity,
             color: colors.background,
             child: SafeArea(
-              top: false,
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  8,
-                  horizontalPadding,
-                  32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1080),
-                    child: AdaptiveColumns(
-                      spacing: 20,
-                      first: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SettingsProfileCard(controller: controller),
-                          const SizedBox(height: 22),
-                          _DemoVideoCard(controller: controller),
-                        ],
+                child: Column(
+                  children: [
+                    const CustomAppBar(
+                      title: 'Ajustes',
+                      subtitle: 'Configuracoes do app',
+                      leadingIcon: AppIcons.settings,
+                      showBackButton: false,
+                      primary: false,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        8,
+                        horizontalPadding,
+                        32,
                       ),
-                      second: Column(
-                        children: [
-                          for (final section in controller.sections)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 20),
-                              child: SettingsSectionCard(
-                                title: section.title,
-                                items: section.items,
-                                onItemTap: (item) => _openSettingItem(item),
-                              ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1080),
+                          child: AdaptiveColumns(
+                            spacing: 20,
+                            first: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SettingsProfileCard(controller: controller),
+                                const SizedBox(height: 22),
+                                _DemoVideoCard(controller: controller),
+                              ],
                             ),
-                          const SizedBox(height: 4),
-                          SettingsSwitchTile(controller: controller),
-                          const SizedBox(height: 16),
-                          _NotificationPermissionCard(controller: controller),
-                          const SizedBox(height: 24),
-                          _LogoutCard(controller: controller),
-                        ],
+                            second: Column(
+                              children: [
+                                for (final section in controller.sections)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 20),
+                                    child: SettingsSectionCard(
+                                      title: section.title,
+                                      items: section.items,
+                                      onItemTap: (item) =>
+                                          _openSettingItem(item),
+                                    ),
+                                  ),
+                                const SizedBox(height: 4),
+                                SettingsSwitchTile(controller: controller),
+                                const SizedBox(height: 16),
+                                _NotificationPermissionCard(
+                                  controller: controller,
+                                ),
+                                const SizedBox(height: 24),
+                                _LogoutCard(controller: controller),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),

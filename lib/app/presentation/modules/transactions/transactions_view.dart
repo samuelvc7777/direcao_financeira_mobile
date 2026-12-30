@@ -56,114 +56,92 @@ class TransactionsView extends GetView<TransactionsController> {
             constraints: const BoxConstraints(maxWidth: 720),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppSpacing.lg,
-                      bottom: AppSpacing.md,
-                    ),
-                    child: Obx(() {
-                      final loading =
-                          controller.isLoading.value ||
-                          controller.isMonthDataLoading.value;
-                      return TransactionsHeader(
-                        monthLabel: toBeginningOfSentenceCase(
-                          _monthFormat.format(controller.selectedMonth.value),
-                        ),
-                        onPrevious: loading
-                            ? null
-                            : controller.goToPreviousMonth,
-                        onNext: loading ? null : controller.goToNextMonth,
-                      );
-                    }),
-                  ),
-                  Expanded(
-                    child: Obx(() {
-                      final isLoading =
-                          controller.isLoading.value ||
-                          controller.isMonthDataLoading.value;
-                      final selectedFilter = controller.selectedFilter.value;
-                      final groups = isLoading
-                          ? const <TransactionsDayGroup>[]
-                          : controller.groupedVisibleTransactions;
-                      final hasMonthTransactions =
-                          !isLoading && controller.monthTransactions.isNotEmpty;
-                      final income = isLoading
-                          ? 0
-                          : controller.totalIncomeCents;
-                      final expense = isLoading
-                          ? 0
-                          : controller.totalExpenseCents;
+              child: Obx(() {
+                final isLoading =
+                    controller.isLoading.value ||
+                    controller.isMonthDataLoading.value;
+                final selectedFilter = controller.selectedFilter.value;
+                final groups = isLoading
+                    ? const <TransactionsDayGroup>[]
+                    : controller.groupedVisibleTransactions;
+                final hasMonthTransactions =
+                    !isLoading && controller.monthTransactions.isNotEmpty;
+                final income = isLoading ? 0 : controller.totalIncomeCents;
+                final expense = isLoading ? 0 : controller.totalExpenseCents;
 
-                      return CustomScrollView(
-                        key: ValueKey((
-                          controller.selectedMonth.value,
-                          selectedFilter,
-                        )),
-                        semanticChildCount: groups.length,
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: TransactionsSummaryCards(
-                              incomeAmount: _amountFormat.format(income / 100),
-                              expenseAmount: _amountFormat.format(
-                                expense / 100,
-                              ),
-                              hasIncome: income != 0,
-                              hasExpense: expense != 0,
-                              isLoading: isLoading,
+                return CustomScrollView(
+                  key: ValueKey((
+                    controller.selectedMonth.value,
+                    selectedFilter,
+                  )),
+                  semanticChildCount: groups.length,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.lg,
+                          bottom: AppSpacing.md,
+                        ),
+                        child: TransactionsHeader(
+                          monthLabel: toBeginningOfSentenceCase(
+                            _monthFormat.format(controller.selectedMonth.value),
+                          ),
+                          onPrevious: isLoading
+                              ? null
+                              : controller.goToPreviousMonth,
+                          onNext: isLoading ? null : controller.goToNextMonth,
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: TransactionsSummaryCards(
+                        incomeAmount: _amountFormat.format(income / 100),
+                        expenseAmount: _amountFormat.format(expense / 100),
+                        hasIncome: income != 0,
+                        hasExpense: expense != 0,
+                        isLoading: isLoading,
+                      ),
+                    ),
+                    if (hasMonthTransactions || isLoading)
+                      SliverPadding(
+                        padding: const EdgeInsets.only(top: AppSpacing.lg),
+                        sliver: SliverToBoxAdapter(
+                          child: TransactionsFilterTabs(
+                            selectedFilter: selectedFilter,
+                            onFilterChanged: controller.changeFilter,
+                            isLoading: isLoading,
+                          ),
+                        ),
+                      ),
+                    if (groups.isEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.only(top: AppSpacing.lg),
+                        sliver: SliverToBoxAdapter(
+                          child: isLoading
+                              ? const _TransactionsListSkeleton()
+                              : TransactionsEmptyState(
+                                  isFiltered: hasMonthTransactions,
+                                ),
+                        ),
+                      )
+                    else
+                      SliverList.builder(
+                        itemCount: groups.length,
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.lg),
+                          child: TransactionsDayGroupSection(
+                            group: groups[index],
+                            amountFormat: _amountFormat,
+                            onTransactionTap: (entry) => unawaited(
+                              _showTransactionActions(context, entry),
                             ),
                           ),
-                          if (hasMonthTransactions || isLoading)
-                            SliverPadding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.lg,
-                              ),
-                              sliver: SliverToBoxAdapter(
-                                child: TransactionsFilterTabs(
-                                  selectedFilter: selectedFilter,
-                                  onFilterChanged: controller.changeFilter,
-                                  isLoading: isLoading,
-                                ),
-                              ),
-                            ),
-                          if (groups.isEmpty)
-                            SliverPadding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.lg,
-                              ),
-                              sliver: SliverToBoxAdapter(
-                                child: isLoading
-                                    ? const _TransactionsListSkeleton()
-                                    : TransactionsEmptyState(
-                                        isFiltered: hasMonthTransactions,
-                                      ),
-                              ),
-                            )
-                          else
-                            SliverList.builder(
-                              itemCount: groups.length,
-                              itemBuilder: (context, index) => Padding(
-                                padding: const EdgeInsets.only(
-                                  top: AppSpacing.lg,
-                                ),
-                                child: TransactionsDayGroupSection(
-                                  group: groups[index],
-                                  amountFormat: _amountFormat,
-                                  onTransactionTap: (entry) => unawaited(
-                                    _showTransactionActions(context, entry),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const SliverToBoxAdapter(child: SizedBox(height: 88)),
-                        ],
-                      );
-                    }),
-                  ),
-                ],
-              ),
+                        ),
+                      ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 88)),
+                  ],
+                );
+              }),
             ),
           ),
         ),
