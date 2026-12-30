@@ -100,7 +100,6 @@ class AppBubbleService : Service() {
                     setImageResource(R.mipmap.ic_launcher)
                 }
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                background = OverlayTheme.shape(context, OverlayColors.black, 28, OverlayColors.edge)
                 contentDescription = "Atalhos do Direção Financeira"
                 setPadding(5.dp, 5.dp, 5.dp, 5.dp)
                 layoutParams = WindowManager.LayoutParams(bubbleSize, bubbleSize)
