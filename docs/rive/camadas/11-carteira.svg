@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><title>Carteira</title>
+<rect x="230" y="135" width="260" height="167" rx="28" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="242" y="151" width="218" height="66" rx="10" fill="#A5FFDA" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 264 168 L 435 103 L 460 168 Z" fill="#36CD9C" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="230" y="168" width="260" height="148" rx="26" fill="#1744C1" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="230" y="163" width="260" height="141" rx="26" fill="#2459F5" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="396" y="204" width="103" height="57" rx="17" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="422" cy="232" rx="10" ry="10" fill="#FFCA48" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

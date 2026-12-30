@@ -6,8 +6,11 @@ import '../app_bubble/app_bubble_controller.dart';
 import '../app_bubble/app_bubble_action_controller.dart';
 import '../app_bubble/app_bubble_service.dart';
 import '../accessibility/accessibility_service.dart';
+import '../../data/datasources/onboarding_local_datasource.dart';
 import '../../data/local/get_storage_session_store.dart';
 import '../../data/local/get_storage_user_cache.dart';
+import '../../data/repositories/onboarding_repository_impl.dart';
+import '../../domain/repositories/i_onboarding_repository.dart';
 import '../../domain/services/premium_access_policy.dart';
 import '../accessibility/accessibility_controller.dart';
 import '../config/app_environment.dart';
@@ -59,6 +62,20 @@ class CoreBinding extends Bindings {
     if (!Get.isRegistered<UserCache>()) {
       Get.put<UserCache>(
         GetStorageUserCache(storage: storage),
+        permanent: true,
+      );
+    }
+    if (!Get.isRegistered<OnboardingLocalDataSource>()) {
+      Get.put<OnboardingLocalDataSource>(
+        OnboardingLocalDataSourceImpl(storage: storage),
+        permanent: true,
+      );
+    }
+    if (!Get.isRegistered<IOnboardingRepository>()) {
+      Get.put<IOnboardingRepository>(
+        OnboardingRepositoryImpl(
+          localDataSource: Get.find<OnboardingLocalDataSource>(),
+        ),
         permanent: true,
       );
     }

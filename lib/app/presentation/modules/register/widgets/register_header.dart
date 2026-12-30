@@ -16,7 +16,7 @@ class RegisterHeader extends StatelessWidget {
       children: [
         Center(
           child: Image.asset(
-            'assets/images/logo_direcao_financeira2.png.png',
+            'assets/images/logo_direcao_financeira.png',
             width: 128,
             height: 115,
             fit: BoxFit.contain,

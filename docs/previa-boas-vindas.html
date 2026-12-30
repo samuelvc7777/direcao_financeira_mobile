@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direção Financeira · Prévia de boas-vindas</title>
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/Inter-Regular.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(../assets/fonts/Inter-Bold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#03060d;color:white;font:16px Inter,sans-serif;display:grid;place-items:center;min-height:100dvh}
+main{width:min(100%,420px);min-height:min(810px,100dvh);display:flex;flex-direction:column;padding:24px;background:radial-gradient(ellipse at 75% 34%,#112e5b,transparent 54%),#090f1c;border-radius:28px}
+header,nav,.row{display:flex;align-items:center;gap:10px}
+header{font-size:14px;font-weight:700}
+img{width:38px;border-radius:12px}
+button{cursor:pointer;border:0;font:inherit;font-weight:700;color:inherit;background:transparent;padding:12px}
+header button{margin-left:auto;color:#a9cbff}
+nav{gap:5px;margin:18px 0}
+i{flex:1;height:3px;border-radius:5px;background:#ffffff26;overflow:hidden}
+i:after{content:"";display:block;height:100%;background:#76b2ff;transform:scaleX(var(--p,0));transform-origin:left}
+section{flex:1;display:flex;flex-direction:column;justify-content:center}
+small{font-size:11px;letter-spacing:2px;color:#86bcff;font-weight:700}
+h1{font-size:clamp(28px,8vw,36px);letter-spacing:-1.5px;line-height:1.12;margin:14px 0}
+p{color:#c0cde1;line-height:1.5;margin:0 0 20px}
+svg{width:100%;display:block}
+#amount{font-weight:700;font-size:42px;letter-spacing:-2px;margin:5px 0 0}
+#note{min-height:42px;color:#c0cde1;font-size:14px}
+#art{padding:16px 0 22px}
+.row{margin-top:12px}
+#next,.choice{background:#377dff;color:white;border-radius:16px;padding:18px;flex:1}
+.choice{flex:none;background:#18335b;margin:6px 0;text-align:left}
+.choice span{display:block;color:#c1d4ef;font-weight:400;font-size:14px;margin-top:6px}
+[hidden]{display:none!important}
+@media(max-width:450px){main{border-radius:0;min-height:100dvh}}
+</style>
+<main>
+<header><img src="../assets/images/simbolo_direcao_financeira.png" alt="">Direção Financeira<button id="skip">Pular</button></header>
+<nav aria-hidden="true"><i></i><i></i><i></i></nav>
+<section>
+<div id="copy" aria-live="polite"><small id="tag"></small><h1></h1><p></p></div>
+<div id="art">
+<small id="label"></small>
+<div id="amount"></div>
+<svg viewBox="0 0 340 166" aria-hidden="true">
+<defs><pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#ffffff20"/></pattern></defs>
+<rect width="340" height="166" fill="url(#grid)"/>
+<path id="line" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="halo" r="15" opacity=".22"/><circle id="dot" r="7" stroke="white" stroke-width="3"/>
+</svg>
+<div id="note"></div>
+</div>
+<button class="choice" hidden>Controle de trabalho →<span>Conheça a jornada e simule uma corrida.</span></button>
+<button class="choice" hidden>Gestão financeira →<span>Configure sua conta e veja como lançar despesas.</span></button>
+</section>
+<div class="row"><button id="pause">Pausar</button><button id="next"></button></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const scenes = [
+ ['BOAS-VINDAS','Bem-vindo, Samuel!','Quanto sobra de uma corrida depois de pagar o combustível?','CORRIDA DE EXEMPLO','8 km percorridos · 20 minutos'],
+ ['TRABALHO','Cada corrida conta.','Durante a jornada, acompanhe tempo, distância e ganhos. Veja o que muda ao registrar o combustível.','COMBUSTÍVEL DO TRAJETO','R$ 32,00 de ganho − R$ 8,00 de combustível'],
+ ['FINANÇAS','Sobraram R$ 24,00.','Agora você pode planejar o que fazer com esse dinheiro e acompanhar as despesas do mês.','APÓS O COMBUSTÍVEL','Exemplo simplificado, sem outros custos.'],
+ ['PRIMEIROS PASSOS','Por onde você quer começar?','Configure uma área para começar a usá-la. Você pode voltar para configurar a outra depois.']
+];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const route = [128,128,84,84,106,106,50,50,24], chart = [132,110,119,78,90,55,68,38,16];
+let index, elapsed, last, paused = reduce;
+function show(n){
+ index=n; elapsed=0; last=performance.now();
+ const end=n===3, scene=scenes[n];
+ ['#tag','h1','p','#label','#note'].forEach((key,i)=>$(key).textContent=scene[i]||'');
+ $('#art').hidden=$('#skip').hidden=$('#pause').hidden=end;
+ document.querySelectorAll('.choice').forEach(b=>b.hidden=!end);
+ $('#next').textContent=['Ver a jornada →','Ver o resultado →','Bora começar!','Rever apresentação'][n];
+ if(!reduce && !paused) $('#copy').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380});
+ paint();
+}
+function paint(){
+ const t=Math.min(1,elapsed/5200), k=reduce||paused?1:1-(1-Math.min(1,t*2.5))**3;
+ document.querySelectorAll('i').forEach((bar,i)=>bar.style.setProperty('--p',i<index?1:i===index?t:0));
+ $('#pause').textContent=paused?'Reproduzir':'Pausar';
+ if(index===3)return;
+ const color=['#67aaff','#ffbd57','#54e89d'][index];
+ const mix=index===0?0:index===1?k:1;
+ const path=$('#line');
+ path.setAttribute('d',route.map((y,i)=>(i?'L':'M')+(14+39*i)+' '+(y+(chart[i]-y)*mix)).join(' '));
+ const length=path.getTotalLength(), pos=length*(index===0?k:1);
+ path.style.stroke=color; path.style.strokeDasharray=pos+' '+(length+1);
+ const point=path.getPointAtLength(pos);
+ for(const el of [$('#dot'),$('#halo')]){el.setAttribute('cx',point.x);el.setAttribute('cy',point.y);el.style.fill=color}
+ $('#amount').style.color=color;
+ $('#amount').textContent=(index===1?'− ':'')+'R$ '+([32,8,24][index]*k).toFixed(2).replace('.',',');
+}
+function tick(now){
+ if(!paused && index<3 && !document.hidden){
+   elapsed+=Math.max(0,Math.min(100,now-last));
+   if(elapsed>=5200)show(index+1); else paint();
+ }
+ last=now;requestAnimationFrame(tick);
+}
+$('#skip').onclick=()=>show(3);
+$('#next').onclick=()=>{if(index===3)paused=reduce;show((index+1)%4)};
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Reproduzir':'Pausar'};
+document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+ $('h1').textContent=b.firstChild.textContent.replace(' →','');
+ $('p').textContent='Fim da prévia. No app, aqui começa a configuração escolhida.';
+});
+show(0);requestAnimationFrame(tick);
+</script>
+</html>

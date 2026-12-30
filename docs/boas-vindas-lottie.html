@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direção Financeira · Boas-vindas</title>
+<style>
+@font-face{font-family:Inter;src:url(../assets/fonts/Inter-Regular.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(../assets/fonts/Inter-Bold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#040c20;display:grid;place-items:center;min-height:100dvh;color:white;font:16px Inter,sans-serif}
+main{width:min(100%,412px);background:#122047;border-radius:28px;overflow:hidden}
+figure{margin:0;position:relative}
+img{display:block;width:100%;aspect-ratio:1}
+header{position:absolute;inset:5% 5% auto;display:flex;justify-content:space-between;align-items:center;color:#091738;font-weight:700;letter-spacing:-.5px}
+button{border:none;border-radius:14px;font:inherit;font-weight:700;cursor:pointer;padding:16px;background:#5cf1cc;color:#091738;width:100%}
+header button{width:auto;background:#fff7decc;padding:9px 14px;font-size:13px}
+section{padding:22px 26px 30px}
+small{color:#5cf1cc;letter-spacing:2px;font-size:11px;font-weight:700}
+h1{font-size:32px;line-height:1.08;letter-spacing:-1.4px;margin:14px 0}
+p{color:#d3dff8;line-height:1.5;margin:0 0 22px}
+#finance{background:#294078;color:white;margin-top:10px}
+@media(max-width:450px){main{min-height:100dvh;border-radius:0}}
+</style>
+<main>
+<figure>
+<img alt="Um carro atravessa a cidade ao pôr do sol. Moedas da corrida entram na carteira.">
+<header>Direção Financeira<button id="replay">Rever ↻</button></header>
+</figure>
+<section>
+<div aria-live="polite">
+<small>BOAS-VINDAS</small>
+<h1>Bem-vindo, Samuel!</h1>
+<p>Acompanhe suas corridas e descubra quanto sobra no fim do dia.</p>
+</div>
+<button id="work">Bora começar →</button>
+<button id="finance" hidden>Gestão financeira →</button>
+</section>
+</main>
+<script>
+const get=s=>document.querySelector(s);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timer;
+function copy(tag,title,body){
+ get('small').textContent=tag;
+ get('h1').textContent=title;
+ get('p').textContent=body;
+ if(!reduced)get('div').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:350});
+}
+function play(){
+ clearTimeout(timer);
+ get('img').src=reduced?'corrida-final.webp':'corrida-carteira.webp?play='+Date.now();
+ copy('BOAS-VINDAS','Bem-vindo, Samuel!','Acompanhe suas corridas e descubra quanto sobra no fim do dia.');
+ get('#finance').hidden=true;
+ get('#work').textContent='Bora começar →';
+ get('#work').onclick=choose;
+ if(!reduced)timer=setTimeout(()=>copy('GESTÃO FINANCEIRA','Do volante à carteira.','Organize o que recebeu, acompanhe suas despesas e planeje o mês.'),3950);
+}
+function choose(){
+ clearTimeout(timer);
+ get('img').src='corrida-final.webp';
+ copy('PRIMEIROS PASSOS','Por onde você quer começar?','Escolha uma área para configurar agora. A outra fica disponível para configurar depois.');
+ get('#finance').hidden=false;
+ get('#work').textContent='Controle de trabalho →';
+ get('#work').onclick=()=>copy('FIM DA PRÉVIA','Controle de trabalho','O próximo passo será iniciar uma jornada de demonstração.');
+ get('#finance').onclick=()=>copy('FIM DA PRÉVIA','Gestão financeira','O próximo passo será preparar sua primeira conta ou carteira.');
+}
+get('#replay').onclick=play;
+play();
+</script>
+</html>

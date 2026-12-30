@@ -28,7 +28,7 @@ import androidx.core.app.NotificationCompat
 import kotlin.math.abs
 
 class AppBubbleService : Service() {
-    private val bubbleAssetPath = "flutter_assets/assets/images/logo_direcao_financeira2.png.png"
+    private val bubbleAssetPath = "flutter_assets/assets/images/simbolo_direcao_financeira.png"
     private val trafficLightActiveAccentColor = OverlayColors.negative
     private val trafficLightInactiveAccentColor = OverlayColors.positive
 

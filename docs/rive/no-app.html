@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direção Financeira · Primeiros passos</title>
+<style>
+@font-face{font-family:Inter;font-weight:500;src:url(../../assets/fonts/Inter-Medium.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../assets/fonts/Inter-Bold.ttf)}
+@font-face{font-family:Inter;font-weight:800;src:url(../../assets/fonts/Inter-ExtraBold.ttf)}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#10192d}
+main{width:min(100vw,48.03dvh,450px);aspect-ratio:390/812;position:relative;overflow:hidden;background:white;border-radius:28px}
+img,canvas,button{position:absolute;width:100%;left:0;top:0}
+img{top:7.0197%}
+button{cursor:pointer;border:0;background:none;border-radius:16px}
+button:focus-visible{outline:3px solid #ffaa37;outline-offset:-4px}
+button:active{background:#07142f20}
+@media(max-width:460px){main{border-radius:0}}
+</style>
+<main>
+<img alt="">
+<canvas width="780" height="1624" aria-live="polite" role="img"></canvas>
+<nav aria-label="Primeiros passos"></nav>
+</main>
+<script src="primeiros-passos.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const nav=document.querySelector('nav'),car=document.querySelector('img');
+ctx.scale(2,2);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function imageFile(url){const img=new Image();img.src=url;return img.decode().then(()=>img)}
+Promise.all([imageFile('../../assets/images/simbolo_direcao_financeira.png'),
+ imageFile('cidade.png'),imageFile('carteira.png'),
+ ...[500,700,800].map(w=>document.fonts.load(w+' 16px Inter'))]).then(([logo,city,end])=>{
+ let frame;
+ function show(page){
+   cancelAnimationFrame(frame);
+   car.hidden=page!==0||reduced;
+   if(!car.hidden)car.src='fastback.webp?inicio='+Date.now();
+   const start=performance.now();
+   nav.replaceChildren();
+   canvas.setAttribute('aria-label',[
+    'Bem-vindo, Samuel! Acompanhe corridas, ganhos e despesas em um só lugar.',
+    'Por onde você quer começar? Configure uma área de cada vez.',
+    'Vamos simular uma jornada? Progresso de zero por cento.',
+    'Vamos preparar sua carteira? Progresso de zero por cento.'][page]);
+   function draw(){
+     const time=(performance.now()-start)/1000;
+     const scene=page?city:reduced||time>=7.96?end:null;
+     const buttons=paintWelcome(ctx,logo,scene,page,reduced?0:time);
+     if(!nav.childElementCount)for(const {name,to,x,y,w,h} of buttons){
+       const b=document.createElement('button');
+       b.setAttribute('aria-label',name);
+       Object.assign(b.style,{left:x/3.9+'%',top:y/8.12+'%',width:w/3.9+'%',height:h/8.12+'%'});
+       b.onclick=()=>show(to);
+       nav.append(b);
+     }
+     if(!scene)frame=requestAnimationFrame(draw);
+     else car.hidden=true;
+   }
+   draw();
+ }
+ show(0);
+});
+</script>
+</html>

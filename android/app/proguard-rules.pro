@@ -5,4 +5,5 @@
 -dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions$Builder
 -dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 -dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions$Builder
+-keep class app.rive.rive_native.** { *; }
 -dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions

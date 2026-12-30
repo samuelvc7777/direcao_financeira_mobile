@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../domain/repositories/i_onboarding_repository.dart';
 import '../../../domain/usecases/login_use_case.dart';
 import '../../../domain/usecases/send_password_reset_email_use_case.dart';
 import '../../../routes/app_pages.dart';
@@ -11,10 +12,12 @@ class LoginController extends GetxController {
   LoginController({
     required this.loginUseCase,
     required this.sendPasswordResetEmailUseCase,
+    this.onboardingRepository,
   });
 
   final LoginUseCase loginUseCase;
   final SendPasswordResetEmailUseCase sendPasswordResetEmailUseCase;
+  final IOnboardingRepository? onboardingRepository;
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final resetEmailController = TextEditingController();
@@ -53,6 +56,15 @@ class LoginController extends GetxController {
     result.fold((failure) => _showError('Erro no Login', failure.message), (
       user,
     ) {
+      final onboardingProgress = user.id > 0
+          ? onboardingRepository?.getProgressSync(user.id)
+          : null;
+      if (onboardingProgress != null &&
+          onboardingProgress.needsInitialOnboarding) {
+        Get.offAllNamed(AppRoutes.onboarding);
+        return;
+      }
+
       Get.offAllNamed(AppRoutes.initial);
       AppSnackbar.success('Sucesso', 'Bem-vindo(a), ${user.name}!');
     });

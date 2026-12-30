@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
+import '../../../domain/entities/onboarding_progress_entity.dart';
+import '../../../domain/repositories/i_onboarding_repository.dart';
 import '../../../domain/usecases/category_use_cases.dart';
 import '../../../domain/usecases/register_use_case.dart';
 import '../../../domain/usecases/referral_settings_use_cases.dart';
@@ -12,11 +14,13 @@ class RegisterController extends GetxController {
     required this.registerUseCase,
     required this.ensureDefaultCategoriesUseCase,
     this.getReferralSettingsUseCase,
+    this.onboardingRepository,
   });
 
   final RegisterUseCase registerUseCase;
   final EnsureDefaultCategoriesUseCase ensureDefaultCategoriesUseCase;
   final GetReferralSettingsUseCase? getReferralSettingsUseCase;
+  final IOnboardingRepository? onboardingRepository;
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final phoneController = TextEditingController();
@@ -121,21 +125,30 @@ class RegisterController extends GetxController {
         _showError('Erro no Cadastro', failure.message);
       },
       (user) async {
+        final onboardingRepo = onboardingRepository;
+        if (onboardingRepo != null && user.id > 0) {
+          final onboardingResult = await onboardingRepo.saveProgress(
+            OnboardingProgressEntity.initialForNewUser(user.id),
+          );
+          onboardingResult.fold(
+            (failure) => debugPrint(
+              '[RegisterController] Nao foi possivel salvar onboarding inicial: ${failure.message}',
+            ),
+            (_) {},
+          );
+        }
+
         final categoriesResult = await ensureDefaultCategoriesUseCase();
         categoriesResult.fold(
           (failure) {
-            Get.offAllNamed(AppRoutes.initial);
+            Get.offAllNamed(AppRoutes.onboarding);
             _showError(
               'Cadastro realizado',
               'Sua conta foi criada, mas nao foi possivel criar as categorias padrao: ${failure.message}',
             );
           },
           (_) {
-            Get.offAllNamed(AppRoutes.initial);
-            AppSnackbar.success(
-              'Bem-vindo(a)!',
-              'Cadastro realizado! Boas vindas, ${user.name}.',
-            );
+            Get.offAllNamed(AppRoutes.onboarding);
           },
         );
       },

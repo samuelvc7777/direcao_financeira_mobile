@@ -2,6 +2,7 @@ import 'package:direcao_financeira_mobile/app/domain/repositories/i_auth_reposit
 import 'package:get/get.dart';
 
 import '../../../domain/repositories/i_category_repository.dart';
+import '../../../domain/repositories/i_onboarding_repository.dart';
 import '../../../domain/usecases/category_use_cases.dart';
 import '../../../domain/usecases/register_use_case.dart';
 import '../../../domain/usecases/referral_settings_use_cases.dart';
@@ -32,6 +33,9 @@ class RegisterBinding extends Bindings {
         getReferralSettingsUseCase:
             Get.isRegistered<GetReferralSettingsUseCase>()
             ? Get.find<GetReferralSettingsUseCase>()
+            : null,
+        onboardingRepository: Get.isRegistered<IOnboardingRepository>()
+            ? Get.find<IOnboardingRepository>()
             : null,
       ),
       fenix: true,

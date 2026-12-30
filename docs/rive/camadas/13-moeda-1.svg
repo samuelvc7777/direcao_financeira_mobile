@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><title>Moeda 1</title>
+<ellipse cx="350" cy="195" rx="41" ry="41" fill="#BD6918" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="350" cy="190" rx="41" ry="41" fill="#FFCA48" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="350" cy="190" rx="33" ry="33" fill="#FFEB93" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="350" cy="190" rx="28" ry="28" fill="#F9AD22" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 361 177 L 341 177 L 336 183 L 339 188 L 360 193 L 364 199 L 359 204 L 338 204" fill="none" stroke="#FFF4B6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="347" y="168" width="6" height="44" rx="3" fill="#FFF4B6" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><title>Carro elétrico</title>
+<path d="M 91 553 L 97 480 L 111 460 L 184 445 L 254 383 L 285 373 L 413 373 L 448 388 L 526 446 L 599 463 L 633 489 L 642 551 L 621 573 L 110 573 Z" fill="#1746C8" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 97 480 L 185 445 L 254 383 L 285 373 L 413 373 L 448 388 L 526 446 L 599 463 L 630 488 L 516 466 L 232 473 Z" fill="#488BFF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 202 445 L 266 390 L 288 385 L 411 385 L 437 397 L 505 445 Z" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 222 439 L 274 396 L 288 393 L 323 393 L 323 439 Z" fill="#386399" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 343 393 L 410 393 L 430 403 L 480 439 L 343 439 Z" fill="#4678AB" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 361 393 L 391 393 L 427 439 L 396 439 Z" fill="#BAF4FF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 275 395 L 289 393 L 308 393 L 265 439 L 241 439 Z" fill="#8DE6FF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 102 482 L 411 481 L 589 466 L 627 492 L 605 511 L 256 540 L 107 529 Z" fill="#367CFF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 92 545 L 145 545 L 189 559 L 454 559 L 517 539 L 641 539 L 640 566 L 604 579 L 106 579 Z" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="429" width="40" height="19" rx="9" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="454" y="429" width="37" height="11" rx="5" fill="#2459F5" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="284" y="480" width="31" height="7" rx="4" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="407" y="480" width="31" height="7" rx="4" fill="#091738" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 564 477 L 614 480 L 632 498 L 588 495 Z" fill="#FFF7DE" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="97" y="482" width="41" height="15" rx="6" fill="#FF5466" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="97" y="482" width="33" height="6" rx="3" fill="#FFC3B1" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="267" y="548" width="185" height="4" rx="2" fill="#BAF4FF" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

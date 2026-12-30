@@ -14,7 +14,7 @@ class LoginHeader extends StatelessWidget {
     return Column(
       children: [
         Image.asset(
-          'assets/images/logo_direcao_financeira2.png.png',
+          'assets/images/logo_direcao_financeira.png',
           width: 161,
           height: 152,
           fit: BoxFit.contain,

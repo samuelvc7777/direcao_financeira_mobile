@@ -13,7 +13,9 @@ import 'app/core/notifications/notification_permission_service.dart';
 import 'app/core/update/app_update_controller.dart';
 import 'app/core/theme/app_scroll_behavior.dart';
 import 'app/core/theme/app_theme.dart';
+import 'app/data/datasources/onboarding_local_datasource.dart';
 import 'app/data/local/get_storage_session_store.dart';
+import 'app/data/local/get_storage_user_cache.dart';
 import 'app/presentation/widgets/global_update_banner_overlay.dart';
 import 'app/routes/app_pages.dart';
 
@@ -62,9 +64,24 @@ void main() async {
       environment.backendProvider == BackendProviderKind.supabase
       ? Supabase.instance.client.auth.currentSession != null
       : token != null && token.isNotEmpty;
-  final initialRoute = hasAuthenticatedSession
-      ? AppRoutes.initial
-      : AppRoutes.login;
+  var initialRoute = AppRoutes.login;
+  if (hasAuthenticatedSession) {
+    initialRoute = AppRoutes.initial;
+    try {
+      final cachedUser = GetStorageUserCache(storage: storage).getUser();
+      if (cachedUser != null && cachedUser.id > 0) {
+        final onboardingProgress = OnboardingLocalDataSourceImpl(
+          storage: storage,
+        ).readProgress(cachedUser.id);
+        if (onboardingProgress != null &&
+            onboardingProgress.needsInitialOnboarding) {
+          initialRoute = AppRoutes.onboarding;
+        }
+      }
+    } catch (error) {
+      debugPrint('[main] Falha ao consultar progresso de onboarding: $error');
+    }
+  }
 
   await initializeLocationTrackingService(storage);
   const notificationPermissionService = NotificationPermissionService();
