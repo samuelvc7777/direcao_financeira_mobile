@@ -203,7 +203,10 @@ void main() {
         controller.onInit();
 
         expect(controller.welcomeEyebrow, 'BEM-VINDO!');
-        expect(controller.welcomeEyebrow.toLowerCase(), isNot(contains('null')));
+        expect(
+          controller.welcomeEyebrow.toLowerCase(),
+          isNot(contains('null')),
+        );
         expect(controller.welcomeEyebrow, isNot(contains('@')));
       }
 
@@ -268,6 +271,43 @@ void main() {
   );
 
   test(
+    'goToAreaSelection exibe oferta de assinatura antes de ir para escolha de area',
+    () async {
+      final events = <String>[];
+      final gate = Completer<void>();
+      final localController = OnboardingController(
+        userCache: userCache,
+        onboardingRepository: repository,
+        navigateOffAll: (route, {arguments}) {},
+        playbackController: playbackController,
+        showSubscriptionOffer: () async {
+          events.add('offer_opened');
+          await gate.future;
+          events.add('offer_closed');
+        },
+      );
+      userCache.user = buildUser(id: 1, name: 'Samuel');
+      localController.onInit();
+
+      final future = localController.goToAreaSelection();
+      expect(events, ['offer_opened']);
+      expect(
+        localController.currentStep.value,
+        OnboardingScreenStep.welcome,
+      );
+
+      gate.complete();
+      await future;
+
+      expect(events, ['offer_opened', 'offer_closed']);
+      expect(
+        localController.currentStep.value,
+        OnboardingScreenStep.areaSelection,
+      );
+    },
+  );
+
+  test(
     'goToAreaSelection persiste presentationStatus completed e move para areaSelection',
     () async {
       userCache.user = buildUser(id: 1, name: 'Samuel');
@@ -322,7 +362,7 @@ void main() {
   );
 
   test(
-    'selectArea(work) salva primaryArea work, workTrackStatus inProgress e navega com initialIndex 2',
+    'selectArea(work) salva primaryArea work, workTrackStatus inProgress e abre a trilha de trabalho',
     () async {
       userCache.user = buildUser(id: 1, name: 'Samuel');
       controller.onInit();
@@ -335,8 +375,8 @@ void main() {
         OnboardingTrackStatus.inProgress,
       );
       expect(navigations, hasLength(1));
-      expect(navigations.single.route, AppRoutes.initial);
-      expect(navigations.single.arguments, {'initialIndex': 2});
+      expect(navigations.single.route, AppRoutes.workOnboarding);
+      expect(navigations.single.arguments, isNull);
     },
   );
 
@@ -373,8 +413,8 @@ void main() {
       await Future.wait([firstCall, secondCall]);
 
       expect(navigations, hasLength(1));
-      expect(navigations.single.route, AppRoutes.initial);
-      expect(navigations.single.arguments, {'initialIndex': 2});
+      expect(navigations.single.route, AppRoutes.workOnboarding);
+      expect(navigations.single.arguments, isNull);
     },
   );
 

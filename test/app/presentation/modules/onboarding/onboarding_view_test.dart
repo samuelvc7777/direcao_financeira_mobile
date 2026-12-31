@@ -1,3 +1,12 @@
+import 'package:direcao_financeira_mobile/app/domain/usecases/costs_gains_settings_use_cases.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/costs_gains_wizard/costs_gains_wizard_controller.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/costs_gains_wizard/costs_gains_wizard_binding.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/costs_gains_wizard/costs_gains_wizard_view.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:direcao_financeira_mobile/app/data/models/costs_gains_settings_model.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/costs_gains_settings/costs_gains_draft.dart';
+import 'package:direcao_financeira_mobile/app/presentation/modules/onboarding/work_onboarding_view.dart';
+import 'package:direcao_financeira_mobile/app/core/accessibility/accessibility_service.dart';
 import 'package:dartz/dartz.dart';
 import 'package:direcao_financeira_mobile/app/core/errors/failures.dart';
 import 'package:direcao_financeira_mobile/app/core/session/user_cache.dart';
@@ -76,7 +85,139 @@ Widget _fakeRiveSceneBuilder(
   return const SizedBox.expand(key: ValueKey('fake-rive-scene'));
 }
 
+class _SaveCosts extends Fake implements SaveCostsGainsSettingsUseCase {
+  CostsGainsSettingsEntity? saved;
+  @override
+  Future<Either<Failure, CostsGainsSettingsEntity>> call(
+    CostsGainsSettingsEntity entity,
+  ) async {
+    saved = entity;
+    return Right(entity);
+  }
+}
+
+class _Storage extends Fake implements GetStorage {
+  final List<String> removedKeys = [];
+
+  @override
+  Future<void> write(String key, dynamic value) async {
+    expect(key, 'work_setup_7');
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    removedKeys.add(key);
+  }
+
+  @override
+  T? read<T>(String key) => key == 'work_setup_7'
+      ? CostsGainsSettingsModel.fromEntity(
+              CostsGainsDraft.defaults().toEntity(userId: 7),
+            ).toMap()
+            as T
+      : null;
+}
+
+class _Permission extends Fake implements AccessibilityService {
+  @override
+  final isServiceEnabled = false.obs;
+  @override
+  Future<void> syncSettingsWithNative() async {}
+}
+
 void main() {
+  test('retoma etapas da trilha real e migra checkpoints antigos para tour', () {
+    final legacy = OnboardingProgressEntity.initialForNewUser(
+      7,
+    ).selectPrimaryArea(OnboardingArea.work);
+    expect(legacy.pendingWorkStage, isNull);
+
+    for (final stage in WorkStage.values) {
+      final saved = stage.apply(legacy);
+      expect(
+        OnboardingProgressEntity.fromJson(saved.toJson()).pendingWorkStage,
+        stage,
+      );
+    }
+
+    for (final oldCheckpoint in [
+      'work_demo_start',
+      'work_demo_pause',
+      'work_demo_resume',
+      'work_demo_offer',
+      'work_demo_ride',
+      'work_demo_finish',
+    ]) {
+      final migrated = legacy.copyWith(lastStep: oldCheckpoint);
+      expect(migrated.pendingWorkStage, WorkStage.tour);
+    }
+
+    final completed = WorkStage.completeWork(legacy);
+    expect(completed.isWorkCompleted, isTrue);
+    expect(completed.pendingWorkStage, isNull);
+    expect(completed.financeTrackStatus, OnboardingTrackStatus.notStarted);
+  });
+
+  testWidgets(
+    'após salvar custos e ganhos navega direto para a tela real de Jornada com tour',
+    (tester) async {
+      final repository = _FakeOnboardingRepository(
+        storedProgress: WorkStage.setup.apply(
+          OnboardingProgressEntity.initialForNewUser(
+            7,
+          ).selectPrimaryArea(OnboardingArea.work),
+        ),
+      );
+      final storage = _Storage();
+      final save = _SaveCosts();
+      Object? capturedArguments;
+
+      Get.put<IOnboardingRepository>(repository);
+      Get.put<UserCache>(_FakeUserCache(user: buildUser(id: 7)));
+      Get.put<GetStorage>(storage);
+      Get.put<AccessibilityService>(_Permission());
+      Get.put<SaveCostsGainsSettingsUseCase>(save);
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.light,
+          home: const WorkOnboardingView(),
+          getPages: [
+            GetPage(
+              name: AppRoutes.costsGainsWizard,
+              page: () => const CostsGainsWizardView(),
+              binding: CostsGainsWizardBinding(),
+            ),
+            GetPage(
+              name: AppRoutes.initial,
+              page: () {
+                capturedArguments = Get.arguments;
+                return const Scaffold(body: Text('JORNADA_REAL'));
+              },
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final wizard = Get.find<CostsGainsWizardController>();
+      for (final step in CostsGainsWizardStep.values) {
+        expect(wizard.activeStep, step);
+        await wizard.continueOrFinish();
+        await tester.pumpAndSettle();
+      }
+
+      expect(save.saved?.desiredMonthlyProfitCents, 400000);
+      expect(storage.removedKeys, contains('work_setup_7'));
+      expect(repository.storedProgress?.pendingWorkStage, WorkStage.tour);
+      expect(find.text('JORNADA_REAL'), findsOneWidget);
+      expect(
+        capturedArguments,
+        equals({'initialIndex': 2, 'startJourneyTour': true}),
+      );
+    },
+  );
+
   setUp(() {
     Get.testMode = true;
     Get.reset();
@@ -242,28 +383,29 @@ void main() {
       },
     );
 
-    testWidgets('5. botão Rever reinicia para o Momento 1 após atingir Momento 3', (
-      tester,
-    ) async {
-      final controller = createAndRegisterController(
-        user: buildUser(name: 'Samuel'),
-      );
+    testWidgets(
+      '5. botão Rever reinicia para o Momento 1 após atingir Momento 3',
+      (tester) async {
+        final controller = createAndRegisterController(
+          user: buildUser(name: 'Samuel'),
+        );
 
-      await tester.pumpWidget(buildOnboardingApp());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(buildOnboardingApp());
+        await tester.pumpAndSettle();
 
-      controller.handleElapsedChanged(controller.stage3StartSeconds + 0.1);
-      await tester.pumpAndSettle();
-      expect(find.text('GESTÃO FINANCEIRA'), findsOneWidget);
-      expect(controller.activeStage.value, 2);
+        controller.handleElapsedChanged(controller.stage3StartSeconds + 0.1);
+        await tester.pumpAndSettle();
+        expect(find.text('GESTÃO FINANCEIRA'), findsOneWidget);
+        expect(controller.activeStage.value, 2);
 
-      await tester.tap(find.text('Rever'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Rever'));
+        await tester.pumpAndSettle();
 
-      expect(controller.activeStage.value, 0);
-      expect(find.text('BEM-VINDO, SAMUEL!'), findsOneWidget);
-      expect(find.text('Seu trabalho,\nsuas finanças.'), findsOneWidget);
-    });
+        expect(controller.activeStage.value, 0);
+        expect(find.text('BEM-VINDO, SAMUEL!'), findsOneWidget);
+        expect(find.text('Seu trabalho,\nsuas finanças.'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       '6. Bora começar transiciona para seleção de área sem exibir Ambos',
@@ -310,7 +452,7 @@ void main() {
     });
 
     testWidgets(
-      '8. tocar em Controle de trabalho navega para AppRoutes.initial com initialIndex 2',
+      '8. tocar em Controle de trabalho navega para AppRoutes.workOnboarding',
       (tester) async {
         String? capturedRoute;
         Object? capturedArguments;
@@ -332,8 +474,8 @@ void main() {
         await tester.tap(find.text('Controle de trabalho'));
         await tester.pumpAndSettle();
 
-        expect(capturedRoute, AppRoutes.initial);
-        expect(capturedArguments, {'initialIndex': 2});
+        expect(capturedRoute, AppRoutes.workOnboarding);
+        expect(capturedArguments, isNull);
       },
     );
 
@@ -470,8 +612,8 @@ void main() {
         await tester.tap(find.text('Controle de trabalho'));
         await tester.pumpAndSettle();
 
-        expect(capturedRoute, AppRoutes.initial);
-        expect(capturedArguments, {'initialIndex': 2});
+        expect(capturedRoute, AppRoutes.workOnboarding);
+        expect(capturedArguments, isNull);
       },
     );
 

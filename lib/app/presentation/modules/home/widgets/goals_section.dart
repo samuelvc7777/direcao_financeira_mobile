@@ -9,6 +9,7 @@ import '../../../../domain/entities/goal_entity.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
+import 'finance_tour.dart';
 
 class GoalsSection extends GetView<HomeController> {
   const GoalsSection({super.key});
@@ -34,6 +35,7 @@ class GoalsSection extends GetView<HomeController> {
         children: [
           HomeSectionHeading(
             'Minhas metas',
+            key: FinanceTourScope.maybeOf(context)?.targets.goals,
             dot: colors.warning,
             onPressed: () => PremiumAccessGuard().run(controller.openGoals),
           ),

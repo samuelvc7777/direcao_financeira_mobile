@@ -7,10 +7,19 @@ import '../../../routes/app_pages.dart';
 import 'costs_gains_draft.dart';
 
 class CostsGainsWizardArguments {
-  const CostsGainsWizardArguments({this.draft, this.returnResult = false});
+  const CostsGainsWizardArguments({
+    this.draft,
+    this.returnResult = false,
+    this.initialStep = 0,
+    this.allowOwnedVehicle = false,
+    this.onChanged,
+  });
 
   final CostsGainsDraft? draft;
   final bool returnResult;
+  final int initialStep;
+  final bool allowOwnedVehicle;
+  final void Function(int, CostsGainsDraft)? onChanged;
 }
 
 abstract final class CostsGainsFlowCoordinator {
@@ -36,12 +45,18 @@ abstract final class CostsGainsFlowCoordinator {
   static Future<CostsGainsDraft?> openWizard(
     CostsGainsDraft? draft, {
     bool returnResult = false,
+    int initialStep = 0,
+    bool allowOwnedVehicle = false,
+    void Function(int, CostsGainsDraft)? onChanged,
   }) async {
     final result = await Get.toNamed(
       AppRoutes.costsGainsWizard,
       arguments: CostsGainsWizardArguments(
         draft: draft,
         returnResult: returnResult,
+        initialStep: initialStep,
+        allowOwnedVehicle: allowOwnedVehicle,
+        onChanged: onChanged,
       ),
     );
     return result is CostsGainsDraft ? result : null;

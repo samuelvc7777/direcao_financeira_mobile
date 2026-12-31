@@ -7,23 +7,26 @@ import '../transactions/transactions_view.dart';
 import '../settings/settings_view.dart';
 import '../../widgets/custom_bottom_nav_bar.dart';
 import 'initial_controller.dart';
+import 'finance_tour_host.dart';
 
 class InitialView extends GetView<InitialController> {
   const InitialView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Obx(
-        () => IndexedStack(
-          index: controller.currentIndex.value,
-          children: List.generate(4, _buildScreenForIndex),
+    return FinanceTourHost(
+      child: Scaffold(
+        body: Obx(
+          () => IndexedStack(
+            index: controller.currentIndex.value,
+            children: List.generate(4, _buildScreenForIndex),
+          ),
         ),
-      ),
-      bottomNavigationBar: Obx(
-        () => CustomBottomNavBar(
-          currentIndex: controller.currentIndex.value,
-          onTap: controller.changeTab,
+        bottomNavigationBar: Obx(
+          () => CustomBottomNavBar(
+            currentIndex: controller.currentIndex.value,
+            onTap: controller.changeTab,
+          ),
         ),
       ),
     );

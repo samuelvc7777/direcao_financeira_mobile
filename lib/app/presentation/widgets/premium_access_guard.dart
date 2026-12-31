@@ -36,11 +36,21 @@ class PremiumAccessGuard {
 
   static bool _isShowingBanner = false;
 
+  /// Temporariamente desativado para permitir clicar e testar todas as opções
+  /// do app sem assinatura. Para reativar o bloqueio, mude para `true`.
+  static bool enforceSubscriptionPaywall = false;
+
   static void resetForTesting() {
     _isShowingBanner = false;
+    enforceSubscriptionPaywall = false;
   }
 
   Future<void> run(FutureOr<void> Function() action) async {
+    if (!enforceSubscriptionPaywall) {
+      await action();
+      return;
+    }
+
     if (_isCachedSubscriptionAllowed()) {
       await action();
       return;
@@ -80,7 +90,10 @@ class PremiumAccessGuard {
     });
   }
 
-  Future<void> showBlockedBanner() async {
+  Future<void> showBlockedBanner({
+    bool showContinueButton = false,
+    String continueLabel = 'Agora não, continuar',
+  }) async {
     if (_isShowingBanner || (Get.isBottomSheetOpen ?? false)) {
       return;
     }
@@ -116,6 +129,14 @@ class PremiumAccessGuard {
           onWatchDemoVideo: demoVideo == null
               ? null
               : () => _openDemoVideo(demoVideo),
+          onContinue: showContinueButton
+              ? () {
+                  if (Get.isBottomSheetOpen ?? false) {
+                    Get.back<void>();
+                  }
+                }
+              : null,
+          continueLabel: continueLabel,
         ),
         isScrollControlled: true,
         backgroundColor: tokens.transparent,
@@ -132,7 +153,7 @@ class PremiumAccessGuard {
           ? Get.find<LoadFeaturedHelpVideoUseCase>()
           : LoadFeaturedHelpVideoUseCase(Get.find<IHelpRepository>());
       final result = await useCase();
-      return result.fold((_) => null, (video) => video);
+      return result.fold<HelpVideoEntity?>((_) => null, (video) => video);
     } catch (error) {
       debugPrint(
         '[PremiumAccessGuard] video demonstrativo indisponivel: $error',

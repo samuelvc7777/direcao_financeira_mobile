@@ -9,6 +9,7 @@ import '../../../widgets/app_loading_indicator.dart';
 import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../journey_controller.dart';
 import 'journey_period_filter_sheet.dart';
+import 'journey_tour_targets.dart';
 import 'shift_card.dart';
 import 'shift_history_header.dart';
 import 'shift_history_panels.dart';
@@ -20,6 +21,7 @@ class ShiftHistorySection extends GetView<JourneyController> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = context.appTextTheme;
+    final tourTargets = JourneyTourScope.maybeOf(context);
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -49,6 +51,7 @@ class ShiftHistorySection extends GetView<JourneyController> {
                 children: [
                   Obx(
                     () => ShiftHistoryHeader(
+                      key: tourTargets?.shiftHeader,
                       onOpenMetrics: () =>
                           Get.toNamed('/journey/shift-metrics'),
                       onOpenFilter: controller.isCurrentPeriodTodayFilter
@@ -84,6 +87,7 @@ class ShiftHistorySection extends GetView<JourneyController> {
                     height: Responsive.vp(context, 2.0).clamp(12.0, 20.0),
                   ),
                   Padding(
+                    key: tourTargets?.recentHistoryHeader,
                     padding: EdgeInsets.symmetric(
                       horizontal: Responsive.hp(context, 5.0).clamp(16.0, 24.0),
                     ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color_tokens.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
+import 'onboarding_rive_scene.dart';
 
 class OnboardingHeader extends StatelessWidget {
   const OnboardingHeader({
@@ -37,19 +38,15 @@ class OnboardingHeader extends StatelessWidget {
         ? colors.onMediaDivider
         : colors.onMedia.withValues(alpha: 0.25);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: isDark
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  colors.scrim.withValues(alpha: 0.65),
-                  colors.transparent,
-                ],
-              )
-            : null,
-      ),
+    return CustomPaint(
+      painter: isDark
+          ? OnboardingScenePainter(
+              colors: [
+                colors.scrim.withValues(alpha: 0.65),
+                colors.transparent,
+              ],
+            )
+          : null,
       child: SafeArea(
         bottom: false,
         child: Padding(

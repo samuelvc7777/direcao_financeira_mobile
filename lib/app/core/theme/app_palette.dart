@@ -82,3 +82,13 @@ abstract final class AppPalette {
   static const String entityHexRed = '#E11900';
   static const String entityHexBlack = '#141414';
 }
+
+/// Cores de continuidade artística do cenário Rive aprovado (`boas-vindas-fastback.riv`).
+/// Isoladas aqui para manter o céu e o asfalto sem emendas ou barras nas bordas.
+abstract final class OnboardingScenePalette {
+  static const Color skyTop = Color(0xFFFFAC85);
+  static const Color skyHorizon = Color(0xFFFFC9A0);
+  static const Color roadBottom = Color(0xFF122047);
+  static const Color roadMid = Color(0xFF1D2F5E);
+  static const Color accentSun = Color(0xFFFFE5B8);
+}

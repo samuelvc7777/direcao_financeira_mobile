@@ -21,6 +21,7 @@ void main() {
     Get.testMode = true;
     Get.reset();
     PremiumAccessGuard.resetForTesting();
+    PremiumAccessGuard.enforceSubscriptionPaywall = true;
     Get.put<PremiumAccessPolicy>(const PremiumAccessPolicy());
   });
 
@@ -28,6 +29,28 @@ void main() {
     PremiumAccessGuard.resetForTesting();
     Get.reset();
   });
+
+  testWidgets(
+    'permite executar callback sem assinatura quando paywall esta desativado',
+    (tester) async {
+      PremiumAccessGuard.enforceSubscriptionPaywall = false;
+      var called = false;
+      Get.put<UserCache>(_FakeUserCache(_user(activeSubscription: null)));
+
+      await _pumpGuardApp(
+        tester,
+        onPressed: () => PremiumAccessGuard().run(() {
+          called = true;
+        }),
+      );
+
+      await tester.tap(find.text('Acao protegida'));
+      await tester.pumpAndSettle();
+
+      expect(called, isTrue);
+      expect(find.text('7 dias grátis'), findsNothing);
+    },
+  );
 
   testWidgets('bloqueia callback protegido quando nao ha assinatura', (
     tester,

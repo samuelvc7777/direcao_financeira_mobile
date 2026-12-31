@@ -8,6 +8,7 @@ import '../presentation/modules/home/home_binding.dart';
 import '../presentation/modules/register/register_view.dart';
 import '../presentation/modules/register/register_binding.dart';
 import '../presentation/modules/onboarding/onboarding_view.dart';
+import '../presentation/modules/onboarding/work_onboarding_view.dart';
 import '../presentation/modules/onboarding/onboarding_binding.dart';
 import '../presentation/modules/initial/initial_view.dart';
 import '../presentation/modules/initial/initial_binding.dart';
@@ -58,6 +59,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String resetPassword = '/reset-password';
   static const String register = '/register';
+  static const String workOnboarding = '/work-onboarding';
   static const String onboarding = '/onboarding';
   static const String dashboard = '/dashboard';
   static const String initial = '/initial';
@@ -101,6 +103,11 @@ class AppPages {
       binding: ResetPasswordBinding(),
       transition: Transition.fadeIn,
       transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: AppRoutes.workOnboarding,
+      page: () => const WorkOnboardingView(),
+      transition: Transition.fadeIn,
     ),
     GetPage(
       name: AppRoutes.onboarding,

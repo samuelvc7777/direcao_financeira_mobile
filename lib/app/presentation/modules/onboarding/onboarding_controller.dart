@@ -8,13 +8,16 @@ import '../../../domain/entities/onboarding_progress_entity.dart';
 import '../../../domain/entities/user_entity.dart';
 import '../../../domain/repositories/i_onboarding_repository.dart';
 import '../../../domain/services/onboarding_name_formatter.dart';
+import '../../../domain/services/premium_access_policy.dart';
 import '../../../routes/app_pages.dart';
+import '../../widgets/premium_access_guard.dart';
 import 'widgets/onboarding_rive_scene.dart';
 import 'widgets/onboarding_welcome_content.dart';
 
 enum OnboardingScreenStep { welcome, areaSelection }
 
 typedef OnboardingNavigator = void Function(String route, {Object? arguments});
+typedef OnboardingSubscriptionPresenter = Future<void> Function();
 
 class OnboardingController extends GetxController {
   OnboardingController({
@@ -22,6 +25,7 @@ class OnboardingController extends GetxController {
     required this.onboardingRepository,
     OnboardingNavigator? navigateOffAll,
     OnboardingRivePlaybackController? playbackController,
+    this.showSubscriptionOffer,
   }) : _navigateOffAll = navigateOffAll ?? _defaultNavigateOffAll,
        playbackController =
            playbackController ?? OnboardingRivePlaybackController();
@@ -39,6 +43,9 @@ class OnboardingController extends GetxController {
   final IOnboardingRepository onboardingRepository;
   final OnboardingNavigator _navigateOffAll;
   final OnboardingRivePlaybackController playbackController;
+  final OnboardingSubscriptionPresenter? showSubscriptionOffer;
+
+  bool _isShowingSubscriptionOffer = false;
 
   final Rx<OnboardingScreenStep> currentStep = OnboardingScreenStep.welcome.obs;
   final RxInt activeStage = 0.obs;
@@ -248,9 +255,11 @@ class OnboardingController extends GetxController {
       ..restart();
   }
 
-  void goToAreaSelection() {
-    if (isNavigating.value || isAreaSelection) return;
-    currentStep.value = OnboardingScreenStep.areaSelection;
+  Future<void> goToAreaSelection() async {
+    if (isNavigating.value || isAreaSelection || _isShowingSubscriptionOffer) {
+      return;
+    }
+
     playbackController
       ..setPaused(true)
       ..seekTo(stableCarFrameSeconds);
@@ -260,6 +269,42 @@ class OnboardingController extends GetxController {
       final base =
           _progress ?? OnboardingProgressEntity.initialForNewUser(userId);
       unawaited(_persistProgress(base.markPresentationCompleted()));
+    }
+
+    if (_shouldPresentSubscriptionOffer()) {
+      await _presentSubscriptionOffer();
+      if (isClosed) return;
+    }
+
+    currentStep.value = OnboardingScreenStep.areaSelection;
+  }
+
+  bool _shouldPresentSubscriptionOffer() {
+    if (_currentUser?.activeSubscription?.grantsAccess == true) {
+      return false;
+    }
+    return showSubscriptionOffer != null ||
+        Get.isRegistered<PremiumAccessPolicy>();
+  }
+
+  Future<void> _presentSubscriptionOffer() async {
+    _isShowingSubscriptionOffer = true;
+    try {
+      final customPresenter = showSubscriptionOffer;
+      if (customPresenter != null) {
+        await customPresenter();
+      } else {
+        await PremiumAccessGuard().showBlockedBanner(
+          showContinueButton: true,
+          continueLabel: 'Agora não, continuar',
+        );
+      }
+    } catch (error) {
+      debugPrint(
+        '[OnboardingController] Falha ao exibir oferta de assinatura: $error',
+      );
+    } finally {
+      _isShowingSubscriptionOffer = false;
     }
   }
 
@@ -277,7 +322,17 @@ class OnboardingController extends GetxController {
       if (userId != null && userId > 0) {
         final base =
             _progress ?? OnboardingProgressEntity.initialForNewUser(userId);
-        await _persistProgress(base.selectPrimaryArea(area));
+        final selected = base.selectPrimaryArea(area);
+        if (area == OnboardingArea.work && !selected.isWorkCompleted) {
+          final next = WorkStage.intro.apply(selected);
+          final result = await onboardingRepository.saveProgress(next);
+          if (result.isRight()) {
+            _progress = next;
+            _navigateOffAll(AppRoutes.workOnboarding);
+            return;
+          }
+        }
+        await _persistProgress(selected);
       }
 
       final initialTabIndex = area == OnboardingArea.work ? 2 : 0;

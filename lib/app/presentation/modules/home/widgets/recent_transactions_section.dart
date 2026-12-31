@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
+import 'finance_tour.dart';
 
 class RecentTransactionsSection extends GetView<HomeController> {
   const RecentTransactionsSection({
@@ -31,6 +32,7 @@ class RecentTransactionsSection extends GetView<HomeController> {
         children: [
           HomeSectionHeading(
             'Últimas transações',
+            key: FinanceTourScope.maybeOf(context)?.targets.recent,
             action: 'Ver todas',
             onPressed: onViewAllTransactions,
           ),

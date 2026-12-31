@@ -18,6 +18,8 @@ class PremiumAccessBanner extends StatefulWidget {
     this.onRestoreSubscription,
     this.demoVideo,
     this.onWatchDemoVideo,
+    this.onContinue,
+    this.continueLabel,
   });
 
   final VoidCallback onViewSubscription;
@@ -25,6 +27,8 @@ class PremiumAccessBanner extends StatefulWidget {
   final VoidCallback? onRestoreSubscription;
   final HelpVideoEntity? demoVideo;
   final VoidCallback? onWatchDemoVideo;
+  final VoidCallback? onContinue;
+  final String? continueLabel;
 
   @override
   State<PremiumAccessBanner> createState() => _PremiumAccessBannerState();
@@ -77,6 +81,8 @@ class _PremiumAccessBannerState extends State<PremiumAccessBanner> {
                       onRestoreSubscription: widget.onRestoreSubscription,
                       demoVideo: widget.demoVideo,
                       onWatchDemoVideo: widget.onWatchDemoVideo,
+                      onContinue: widget.onContinue,
+                      continueLabel: widget.continueLabel,
                     ),
                   ),
                 ),
@@ -98,6 +104,8 @@ class _PremiumTrialCard extends StatelessWidget {
     this.onRestoreSubscription,
     this.demoVideo,
     this.onWatchDemoVideo,
+    this.onContinue,
+    this.continueLabel,
   });
 
   final PremiumPlan selectedPlan;
@@ -107,6 +115,8 @@ class _PremiumTrialCard extends StatelessWidget {
   final VoidCallback? onRestoreSubscription;
   final HelpVideoEntity? demoVideo;
   final VoidCallback? onWatchDemoVideo;
+  final VoidCallback? onContinue;
+  final String? continueLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +173,13 @@ class _PremiumTrialCard extends StatelessWidget {
             onViewPlans: onViewPlans,
             onRestoreSubscription: onRestoreSubscription,
           ),
+          if (onContinue != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            TextButton(
+              onPressed: onContinue,
+              child: Text(continueLabel ?? 'Agora não, continuar'),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Text(
             'Usuários novos têm 7 dias grátis. Depois, continuam no plano escolhido: R\$ 24,99/mês ou R\$ 249,00/ano.',

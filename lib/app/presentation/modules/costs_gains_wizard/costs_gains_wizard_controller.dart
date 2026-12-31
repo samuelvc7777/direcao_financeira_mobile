@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:currency_text_input_formatter/currency_text_input_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +20,21 @@ class CostsGainsWizardController extends GetxController {
   final currentStep = 0.obs;
   final selectedPlatformFeeType = PlatformFeeType.fixed.obs;
   final isSubmitting = false.obs;
+  void Function(int, CostsGainsDraft)? _onChanged;
+  Timer? _pendingDraft;
+
+  void _scheduleCheckpoint() {
+    _pendingDraft?.cancel();
+    _pendingDraft = Timer(const Duration(milliseconds: 250), _checkpoint);
+  }
+
+  void _checkpoint() {
+    _pendingDraft?.cancel();
+    _pendingDraft = null;
+    _onChanged?.call(currentStep.value, buildDraft());
+  }
+
+  bool _allowOwnedVehicle = false;
   var _returnResultOnSave = false;
 
   late final TextEditingController desiredProfitController;
@@ -60,6 +77,8 @@ class CostsGainsWizardController extends GetxController {
     currencyFormatters = [currencyFormatter];
 
     final argument = Get.arguments;
+    _allowOwnedVehicle =
+        argument is CostsGainsWizardArguments && argument.allowOwnedVehicle;
     final draft = argument is CostsGainsWizardArguments
         ? argument.draft ?? CostsGainsDraft.empty()
         : argument is CostsGainsDraft
@@ -106,10 +125,30 @@ class CostsGainsWizardController extends GetxController {
           ? _formatCurrencyValue(draft.platformFeeValue)
           : _formatDecimal(draft.platformFeeValue),
     );
+    if (argument is CostsGainsWizardArguments && argument.onChanged != null) {
+      _onChanged = argument.onChanged;
+      currentStep.value = argument.initialStep.clamp(0, steps.length - 1);
+      for (final field in [
+        desiredProfitController,
+        workDaysController,
+        workHoursController,
+        kmPerDayController,
+        financeController,
+        insuranceController,
+        maintenanceController,
+        annualTaxesController,
+        fuelPriceController,
+        kmPerLiterController,
+        platformFeeController,
+      ]) {
+        field.addListener(_scheduleCheckpoint);
+      }
+    }
   }
 
   @override
   void onClose() {
+    if (_pendingDraft != null) _checkpoint();
     desiredProfitController.dispose();
     workDaysController.dispose();
     workHoursController.dispose();
@@ -141,21 +180,25 @@ class CostsGainsWizardController extends GetxController {
     }
 
     currentStep.value -= 1;
+    _checkpoint();
   }
 
   Future<void> continueOrFinish() async {
-    if (!_validateCurrentStep()) return;
+    if (isSubmitting.value || !_validateCurrentStep()) return;
 
     if (!isLastStep) {
       currentStep.value += 1;
+      _checkpoint();
       return;
     }
 
+    _checkpoint();
     isSubmitting.value = true;
     final draft = buildDraft();
     final result = await saveCostsGainsSettingsUseCase(
       draft.toEntity(userId: 0),
     );
+    if (isClosed) return;
     isSubmitting.value = false;
     result.fold(
       (failure) => AppSnackbar.show(
@@ -183,6 +226,7 @@ class CostsGainsWizardController extends GetxController {
     if (selectedPlatformFeeType.value == type) return;
     selectedPlatformFeeType.value = type;
     platformFeeController.clear();
+    _checkpoint();
   }
 
   CostsGainsDraft buildDraft() {
@@ -236,6 +280,7 @@ class CostsGainsWizardController extends GetxController {
           ),
         ]);
       case CostsGainsWizardStep.vehicle:
+        if (_allowOwnedVehicle) return true;
         return _validateRules([
           _ValidationRule(
             _parseCurrencyToCents(financeController.text) > 0,

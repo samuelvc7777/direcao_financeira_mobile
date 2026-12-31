@@ -10,6 +10,7 @@ import '../../../../routes/app_pages.dart';
 import '../../../widgets/app_loading_indicator.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../journey_controller.dart';
+import 'journey_tour_targets.dart';
 import 'manual_shift_form_sheet.dart';
 
 class ShiftStartPanel extends StatelessWidget {
@@ -21,6 +22,7 @@ class ShiftStartPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = context.appTextTheme;
+    final tourTargets = JourneyTourScope.maybeOf(context);
 
     return Container(
       width: double.infinity,
@@ -33,6 +35,7 @@ class ShiftStartPanel extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
+            key: tourTargets?.startShiftButton,
             width: double.infinity,
             height: Responsive.vp(context, 6.0).clamp(48.0, 56.0),
             child: Obx(
@@ -78,6 +81,7 @@ class ShiftStartPanel extends StatelessWidget {
           ),
           SizedBox(height: Responsive.vp(context, 1.0).clamp(6.0, 10.0)),
           SizedBox(
+            key: tourTargets?.manualShiftButton,
             width: double.infinity,
             height: Responsive.vp(context, 6.0).clamp(48.0, 56.0),
             child: Obx(
@@ -144,6 +148,51 @@ class ShiftActivePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tourTargets = JourneyTourScope.maybeOf(context);
+    return Column(
+      children: [
+        Obx(
+          () => ShiftControls(
+            key: tourTargets?.activeShiftPanel,
+            elapsed: controller.formattedElapsed,
+            km: controller.currentKm.value,
+            paused: controller.isShiftPaused,
+            startTime: controller.startTimeStr.value,
+            pausing: controller.isPauseShiftLoading.value,
+            finishing: controller.isFinishingShift.value,
+            onPause: controller.canPauseOrResumeShift
+                ? () => PremiumAccessGuard().run(controller.pauseShift)
+                : null,
+            onFinish: controller.canFinishShift
+                ? () => PremiumAccessGuard().run(controller.finishShift)
+                : null,
+          ),
+        ),
+        SizedBox(height: Responsive.vp(context, 1.2).clamp(8.0, 14.0)),
+        _ShiftQuickControlsPanel(controller: controller),
+      ],
+    );
+  }
+}
+
+class ShiftControls extends StatelessWidget {
+  const ShiftControls({
+    super.key,
+    required this.elapsed,
+    required this.km,
+    required this.paused,
+    required this.startTime,
+    required this.onPause,
+    required this.onFinish,
+    this.pausing = false,
+    this.finishing = false,
+  });
+  final String elapsed, startTime;
+  final double km;
+  final bool paused, pausing, finishing;
+  final VoidCallback? onPause, onFinish;
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = context.appTextTheme;
 
@@ -162,65 +211,54 @@ class ShiftActivePanel extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Obx(
-                () => Text(
-                  controller.formattedElapsed,
-                  style: textTheme.displayLarge?.copyWith(
-                    color: colors.onPositive,
-                    fontSize: Responsive.sp(context, 32).clamp(28.0, 36.0),
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
-                  ),
-                  textAlign: TextAlign.center,
+              Text(
+                elapsed,
+                style: textTheme.displayLarge?.copyWith(
+                  color: colors.onPositive,
+                  fontSize: Responsive.sp(context, 32).clamp(28.0, 36.0),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
                 ),
+                textAlign: TextAlign.center,
               ),
               SizedBox(height: Responsive.vp(context, 0.6).clamp(4.0, 8.0)),
-              Obx(
-                () => Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: Responsive.hp(context, 2.5).clamp(8.0, 14.0),
-                  runSpacing: Responsive.vp(context, 0.6).clamp(4.0, 8.0),
-                  children: [
-                    _ShiftMetricChip(
-                      icon: controller.isShiftPaused
-                          ? AppIcons.pauseCircle
-                          : AppIcons.playCircle,
-                      label: controller.startTimeStr.value,
-                    ),
-                    _ShiftMetricChip(
-                      icon: AppIcons.route,
-                      label:
-                          '${controller.currentKm.value.toStringAsFixed(1)} Km',
-                    ),
-                  ],
-                ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Responsive.hp(context, 2.5).clamp(8.0, 14.0),
+                runSpacing: Responsive.vp(context, 0.6).clamp(4.0, 8.0),
+                children: [
+                  _ShiftMetricChip(
+                    icon: paused ? AppIcons.pauseCircle : AppIcons.playCircle,
+                    label: startTime,
+                  ),
+                  _ShiftMetricChip(
+                    icon: AppIcons.route,
+                    label: '${km.toStringAsFixed(1)} Km',
+                  ),
+                ],
               ),
               SizedBox(height: Responsive.vp(context, 0.8).clamp(4.0, 8.0)),
-              Obx(
-                () => AnimatedOpacity(
-                  opacity: controller.isShiftPaused ? 1 : 0.75,
-                  duration: AppMotion.fast,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: Responsive.hp(context, 2.5).clamp(8.0, 12.0),
-                      vertical: Responsive.vp(context, 0.5).clamp(4.0, 6.0),
+              AnimatedOpacity(
+                opacity: paused ? 1 : 0.75,
+                duration: AppMotion.fast,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.hp(context, 2.5).clamp(8.0, 12.0),
+                    vertical: Responsive.vp(context, 0.5).clamp(4.0, 6.0),
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.onPositive.withValues(
+                      alpha: paused ? 0.18 : 0.10,
                     ),
-                    decoration: BoxDecoration(
-                      color: colors.onPositive.withValues(
-                        alpha: controller.isShiftPaused ? 0.18 : 0.10,
-                      ),
-                      borderRadius: AppRadius.pillAll,
-                    ),
-                    child: Text(
-                      controller.isShiftPaused
-                          ? 'Turno pausado'
-                          : 'Turno em andamento',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colors.onPositive,
-                        fontWeight: FontWeight.w700,
-                        fontSize: Responsive.sp(context, 11).clamp(10.0, 12.0),
-                      ),
+                    borderRadius: AppRadius.pillAll,
+                  ),
+                  child: Text(
+                    paused ? 'Turno pausado' : 'Turno em andamento',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.onPositive,
+                      fontWeight: FontWeight.w700,
+                      fontSize: Responsive.sp(context, 11).clamp(10.0, 12.0),
                     ),
                   ),
                 ),
@@ -232,42 +270,30 @@ class ShiftActivePanel extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Obx(
-                () => ShiftActionButton(
-                  onPressed: controller.canPauseOrResumeShift
-                      ? () => PremiumAccessGuard().run(controller.pauseShift)
-                      : null,
-                  icon: controller.isPauseShiftLoading.value
-                      ? AppIcons.hourglassTop
-                      : controller.isShiftPaused
-                      ? AppIcons.play
-                      : AppIcons.pauseCircle,
-                  label: controller.isShiftPaused ? 'Retomar' : 'Pausar',
-                  color: colors.warning,
-                  foregroundColor: colors.onWarning,
-                ),
+              child: ShiftActionButton(
+                onPressed: onPause,
+                icon: pausing
+                    ? AppIcons.hourglassTop
+                    : paused
+                    ? AppIcons.play
+                    : AppIcons.pauseCircle,
+                label: paused ? 'Retomar' : 'Pausar',
+                color: colors.warning,
+                foregroundColor: colors.onWarning,
               ),
             ),
             SizedBox(width: Responsive.hp(context, 2.5).clamp(8.0, 14.0)),
             Expanded(
-              child: Obx(
-                () => ShiftActionButton(
-                  onPressed: controller.canFinishShift
-                      ? () => PremiumAccessGuard().run(controller.finishShift)
-                      : null,
-                  icon: controller.isFinishingShift.value
-                      ? AppIcons.hourglassTop
-                      : AppIcons.stop,
-                  label: 'Parar',
-                  color: colors.negative,
-                  foregroundColor: colors.onNegative,
-                ),
+              child: ShiftActionButton(
+                onPressed: onFinish,
+                icon: finishing ? AppIcons.hourglassTop : AppIcons.stop,
+                label: 'Parar',
+                color: colors.negative,
+                foregroundColor: colors.onNegative,
               ),
             ),
           ],
         ),
-        SizedBox(height: Responsive.vp(context, 1.2).clamp(8.0, 14.0)),
-        _ShiftQuickControlsPanel(controller: controller),
       ],
     );
   }
@@ -339,6 +365,7 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final tourTargets = JourneyTourScope.maybeOf(context);
 
     return Column(
       children: [
@@ -346,12 +373,16 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
           children: [
             Expanded(
               child: ShiftQuickToggleButton.trafficLight(
+                key: tourTargets?.trafficLightToggle,
                 controller: controller,
               ),
             ),
             SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 10.0)),
             Expanded(
-              child: ShiftQuickToggleButton.assistant(controller: controller),
+              child: ShiftQuickToggleButton.assistant(
+                key: tourTargets?.assistantToggle,
+                controller: controller,
+              ),
             ),
           ],
         ),
@@ -360,6 +391,7 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
           children: [
             Expanded(
               child: _ShiftQuickNavigationButton(
+                key: tourTargets?.trafficLightSettingsButton,
                 icon: AppIcons.tune,
                 title: 'Configurar\nsemáforo',
                 accentColor: colors.primary,
@@ -372,6 +404,7 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
             SizedBox(width: Responsive.hp(context, 2.0).clamp(8.0, 10.0)),
             Expanded(
               child: _ShiftQuickNavigationButton(
+                key: tourTargets?.costsSettingsButton,
                 icon: AppIcons.fuel,
                 title: 'Configurar\ncustos',
                 accentColor: colors.onWarningSoft,
@@ -384,7 +417,10 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
           ],
         ),
         SizedBox(height: Responsive.vp(context, 1.0).clamp(8.0, 10.0)),
-        ShiftQuickToggleButton.recording(controller: controller),
+        ShiftQuickToggleButton.recording(
+          key: tourTargets?.recordingToggle,
+          controller: controller,
+        ),
       ],
     );
   }
@@ -392,6 +428,7 @@ class _ShiftQuickControlsPanel extends StatelessWidget {
 
 class _ShiftQuickNavigationButton extends StatelessWidget {
   const _ShiftQuickNavigationButton({
+    super.key,
     required this.icon,
     required this.title,
     required this.accentColor,
@@ -842,10 +879,8 @@ class _PulseIconState extends State<PulseIcon>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: AppMotion.pulse,
-    )..repeat(reverse: true);
+    _controller = AnimationController(vsync: this, duration: AppMotion.pulse)
+      ..repeat(reverse: true);
   }
 
   @override

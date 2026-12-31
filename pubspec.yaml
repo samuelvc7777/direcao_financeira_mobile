@@ -68,6 +68,7 @@ dependencies:
   google_mlkit_text_recognition: ^0.15.1
   material_symbols_icons: ^4.2960.0
   rive: ^0.15.0
+  just_audio: ^0.10.6
 
 dev_dependencies:
   flutter_test:
@@ -96,6 +97,7 @@ flutter:
     - assets/images/logo_direcao_financeira.png
     - assets/images/simbolo_direcao_financeira.png
     - assets/animations/
+    - assets/audio/capi/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

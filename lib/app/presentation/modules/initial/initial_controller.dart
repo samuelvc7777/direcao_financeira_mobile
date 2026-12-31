@@ -1,5 +1,9 @@
 import 'package:get/get.dart';
 
+import '../../../core/session/user_cache.dart';
+import '../../../domain/entities/onboarding_progress_entity.dart';
+import '../../../domain/repositories/i_onboarding_repository.dart';
+import '../../../routes/app_pages.dart';
 import '../home/home_binding.dart';
 import '../journey/journey_binding.dart';
 import '../settings/settings_binding.dart';
@@ -14,13 +18,36 @@ class InitialController extends GetxController {
   void onInit() {
     super.onInit();
     final args = Get.arguments;
-    final initialIndex = args is Map
-        ? (args['initialIndex'] as int? ?? 0).clamp(0, 3)
-        : 0;
+    final hasPendingJourneyTour = _hasPendingJourneyTour();
+    final initialIndex = args is Map && args['initialIndex'] is int
+        ? (args['initialIndex'] as int).clamp(0, 3)
+        : (hasPendingJourneyTour ? 2 : 0);
 
     _ensureTabDependencies(0);
     if (initialIndex != 0) {
       changeTab(initialIndex);
+    }
+  }
+
+  bool _hasPendingJourneyTour() {
+    if (!Get.isRegistered<UserCache>() ||
+        !Get.isRegistered<IOnboardingRepository>()) {
+      return false;
+    }
+    final userId = Get.find<UserCache>().getUser()?.id;
+    if (userId == null || userId <= 0) return false;
+    return Get.find<IOnboardingRepository>()
+            .getProgressSync(userId)
+            ?.pendingWorkStage ==
+        WorkStage.tour;
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    final args = Get.arguments;
+    if (args is Map && args['openBankAccounts'] == true) {
+      Get.toNamed(AppRoutes.bankAccounts);
     }
   }
 

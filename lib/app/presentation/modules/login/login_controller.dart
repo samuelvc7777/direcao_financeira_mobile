@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/feedback/app_snackbar.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../domain/entities/onboarding_progress_entity.dart';
 import '../../../domain/repositories/i_onboarding_repository.dart';
 import '../../../domain/usecases/login_use_case.dart';
 import '../../../domain/usecases/send_password_reset_email_use_case.dart';
@@ -62,6 +63,18 @@ class LoginController extends GetxController {
       if (onboardingProgress != null &&
           onboardingProgress.needsInitialOnboarding) {
         Get.offAllNamed(AppRoutes.onboarding);
+        return;
+      }
+      final pendingWorkStage = onboardingProgress?.pendingWorkStage;
+      if (pendingWorkStage == WorkStage.intro ||
+          pendingWorkStage == WorkStage.setup) {
+        Get.offAllNamed(AppRoutes.workOnboarding);
+        return;
+      } else if (pendingWorkStage == WorkStage.tour) {
+        Get.offAllNamed(
+          AppRoutes.initial,
+          arguments: {'initialIndex': 2, 'startJourneyTour': true},
+        );
         return;
       }
 

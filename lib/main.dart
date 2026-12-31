@@ -16,6 +16,7 @@ import 'app/core/theme/app_theme.dart';
 import 'app/data/datasources/onboarding_local_datasource.dart';
 import 'app/data/local/get_storage_session_store.dart';
 import 'app/data/local/get_storage_user_cache.dart';
+import 'app/domain/entities/onboarding_progress_entity.dart';
 import 'app/presentation/widgets/global_update_banner_overlay.dart';
 import 'app/routes/app_pages.dart';
 
@@ -76,6 +77,9 @@ void main() async {
         if (onboardingProgress != null &&
             onboardingProgress.needsInitialOnboarding) {
           initialRoute = AppRoutes.onboarding;
+        } else if (onboardingProgress?.pendingWorkStage == WorkStage.intro ||
+            onboardingProgress?.pendingWorkStage == WorkStage.setup) {
+          initialRoute = AppRoutes.workOnboarding;
         }
       }
     } catch (error) {

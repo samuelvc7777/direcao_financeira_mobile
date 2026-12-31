@@ -56,6 +56,43 @@ enum OnboardingTrackStatus {
   }
 }
 
+// Checkpoints that track work setup and the real Journey guided tour.
+// Legacy work_track_entry was also written for people who already use the app.
+enum WorkStage {
+  intro,
+  setup,
+  tour;
+
+  String get checkpoint => switch (this) {
+    WorkStage.intro => 'work_demo_intro',
+    WorkStage.setup => 'work_demo_setup',
+    WorkStage.tour => 'work_tour_journey',
+  };
+
+  static const Set<String> _legacyTourCheckpoints = {
+    'work_demo_start',
+    'work_demo_pause',
+    'work_demo_resume',
+    'work_demo_offer',
+    'work_demo_ride',
+    'work_demo_finish',
+  };
+
+  OnboardingProgressEntity apply(OnboardingProgressEntity progress) {
+    return progress.copyWith(lastStep: checkpoint, updatedAt: DateTime.now());
+  }
+
+  static OnboardingProgressEntity completeWork(
+    OnboardingProgressEntity progress, {
+    DateTime? now,
+  }) {
+    final timestamp = now ?? DateTime.now();
+    return progress
+        .completeStep(OnboardingSteps.workRideSimulation, now: timestamp)
+        .completeStep(OnboardingSteps.workShiftCloseSimulation, now: timestamp);
+  }
+}
+
 abstract final class OnboardingSteps {
   static const String presentation = 'presentation';
   static const String areaSelection = 'area_selection';
@@ -63,6 +100,7 @@ abstract final class OnboardingSteps {
   static const String workRideSimulation = 'work_ride_simulation';
   static const String workShiftCloseSimulation = 'work_shift_close_simulation';
   static const String financeTrackEntry = 'finance_track_entry';
+  static const String financeTourSeen = 'finance_tour_seen';
   static const String financeAccountSetup = 'finance_account_setup';
   static const String financeTransactionSimulation =
       'finance_transaction_simulation';
@@ -131,6 +169,27 @@ class OnboardingProgressEntity {
 
   bool get isFinanceCompleted =>
       financeTrackStatus == OnboardingTrackStatus.completed;
+
+  bool get pendingFinanceTour =>
+      isPresentationCompleted &&
+      financeTrackStatus == OnboardingTrackStatus.inProgress &&
+      lastStep == OnboardingSteps.financeTrackEntry &&
+      !completedSteps.contains(OnboardingSteps.financeTourSeen);
+
+  WorkStage? get pendingWorkStage {
+    if (primaryArea != OnboardingArea.work ||
+        !isPresentationCompleted ||
+        isWorkCompleted) {
+      return null;
+    }
+    if (lastStep == WorkStage.intro.checkpoint) return WorkStage.intro;
+    if (lastStep == WorkStage.setup.checkpoint) return WorkStage.setup;
+    if (lastStep == WorkStage.tour.checkpoint ||
+        WorkStage._legacyTourCheckpoints.contains(lastStep)) {
+      return WorkStage.tour;
+    }
+    return null;
+  }
 
   bool get needsInitialOnboarding =>
       !isPresentationCompleted || !isAreaSelectionCompleted;

@@ -1,6 +1,7 @@
 # Miscellaneous
 *.class
 *.apk
+/.agentboard/antigravity/runs/
 *.aab
 *.log
 *.pyc

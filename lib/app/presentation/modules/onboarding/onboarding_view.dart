@@ -9,6 +9,7 @@ import '../../../core/theme/app_color_tokens.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import 'onboarding_controller.dart';
+import '../journey/widgets/journey_tour_mascot.dart';
 import 'widgets/onboarding_area_selection.dart';
 import 'widgets/onboarding_header.dart';
 import 'widgets/onboarding_rive_scene.dart';
@@ -31,6 +32,7 @@ class _OnboardingViewState extends State<OnboardingView>
   static const double _panelCornerRadius = 28;
 
   late final OnboardingController _controller;
+  final _guide = GlobalKey<JourneyTourMascotState>();
   late final AnimationController _entranceController;
   late final Animation<double> _headerOpacity;
   late final Animation<double> _panelOpacity;
@@ -189,8 +191,13 @@ class _OnboardingViewState extends State<OnboardingView>
                             playbackController: _controller.playbackController,
                             onDurationResolved:
                                 _controller.handleDurationResolved,
-                            onElapsedChanged: _controller.handleElapsedChanged,
-                            onCompleted: _controller.handleAnimationCompleted,
+                            onElapsedChanged:
+                                widget.sceneBuilderOverride == null
+                                ? (_) {}
+                                : _controller.handleElapsedChanged,
+                            onCompleted: widget.sceneBuilderOverride == null
+                                ? () {}
+                                : _controller.handleAnimationCompleted,
                             reduceMotion: reduceMotion,
                             fit: rive.Fit.contain,
                             alignment: Alignment.bottomCenter,
@@ -210,12 +217,47 @@ class _OnboardingViewState extends State<OnboardingView>
                           actionSemanticLabel: isAreaSelection
                               ? 'Voltar para a apresentação'
                               : 'Rever apresentação',
-                          onActionPressed: _controller.handleHeaderAction,
+                          onActionPressed: () {
+                            if (!isAreaSelection && activeStage == 0) {
+                              _guide.currentState?.replay();
+                            }
+                            _controller.handleHeaderAction();
+                          },
                           reduceMotion: reduceMotion,
                           isActionEnabled: !isNavigating,
                         ),
                       ),
                     ),
+                    if (widget.sceneBuilderOverride == null)
+                      Positioned(
+                        left: 10,
+                        bottom: totalHeight - panelTop,
+                        child: JourneyTourMascot(
+                          key: _guide,
+                          size: (panelTop - headerReserve - 50).clamp(
+                            56.0,
+                            168.0,
+                          ),
+                          mood: JourneyMascotMood.welcome,
+                          clip: isNavigating
+                              ? null
+                              : isAreaSelection
+                              ? 'areas'
+                              : 'intro$activeStage',
+                          onEnd: () {
+                            if (!mounted ||
+                                isAreaSelection ||
+                                _controller.isAreaSelection ||
+                                _controller.activeStage.value != activeStage)
+                              return;
+                            if (activeStage < _controller.moments.length - 1) {
+                              _controller.selectStage(activeStage + 1);
+                            } else {
+                              _controller.handleAnimationCompleted();
+                            }
+                          },
+                        ),
+                      ),
                     AnimatedPositioned(
                       duration: transitionDuration,
                       curve: AppMotion.emphasized,
@@ -297,8 +339,10 @@ class _OnboardingViewState extends State<OnboardingView>
                                             isNavigating: isNavigating,
                                             onStepSelected:
                                                 _controller.selectStage,
-                                            onStartPressed:
-                                                _controller.goToAreaSelection,
+                                            onStartPressed: () {
+                                              _guide.currentState?.stop();
+                                              _controller.goToAreaSelection();
+                                            },
                                           ),
                                   ),
                                 ),

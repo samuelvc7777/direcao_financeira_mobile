@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,15 +9,8 @@ import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 
-/// Cores de continuidade artística do cenário Rive aprovado (`boas-vindas-fastback.riv`).
-/// Isoladas aqui para manter o céu e o asfalto sem emendas ou barras nas bordas.
-abstract final class OnboardingScenePalette {
-  static const Color skyTop = Color(0xFFFFAC85);
-  static const Color skyHorizon = Color(0xFFFFC9A0);
-  static const Color roadBottom = Color(0xFF122047);
-  static const Color roadMid = Color(0xFF1D2F5E);
-  static const Color accentSun = Color(0xFFFFE5B8);
-}
+import '../../../../core/theme/app_palette.dart';
+export '../../../../core/theme/app_palette.dart' show OnboardingScenePalette;
 
 typedef OnboardingSceneBuilder =
     Widget Function(
@@ -234,6 +228,8 @@ class OnboardingRiveScene extends StatefulWidget {
     this.fit = rive.Fit.contain,
     this.alignment = Alignment.bottomCenter,
     this.assetPath = defaultAssetPath,
+    this.transparent = false,
+    this.fallback,
     this.sceneBuilderOverride,
   });
 
@@ -252,6 +248,8 @@ class OnboardingRiveScene extends StatefulWidget {
   final rive.Fit fit;
   final Alignment alignment;
   final String assetPath;
+  final bool transparent;
+  final Widget? fallback;
 
   /// Permite isolar o renderizador nativo C++ em testes de widget sem remover
   /// a integração real com o Rive em produção.
@@ -473,8 +471,10 @@ class _OnboardingRiveSceneState extends State<OnboardingRiveScene> {
     final override = widget.sceneBuilderOverride;
     final content = switch ((override != null, _isLoading, _hasError)) {
       (true, _, _) => override!(context, widget.playbackController),
-      (false, true, _) => const _OnboardingScenePlaceholder(),
-      (false, false, true) => const _OnboardingSceneFallback(),
+      (false, true, _) => widget.transparent
+          ? const SizedBox.expand()
+          : const _OnboardingScenePlaceholder(),
+      (false, false, true) => widget.fallback ?? const _OnboardingSceneFallback(),
       (false, false, false) when _artboard != null && _painter != null =>
         RepaintBoundary(
           child: rive.RiveArtboardWidget(
@@ -485,23 +485,21 @@ class _OnboardingRiveSceneState extends State<OnboardingRiveScene> {
             drawOptimization: rive.DrawOptimization.alwaysDraw,
           ),
         ),
-      _ => const _OnboardingSceneFallback(),
+      _ => widget.fallback ?? const _OnboardingSceneFallback(),
     };
 
+    if (widget.transparent) return ExcludeSemantics(child: content);
+
     return ExcludeSemantics(
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.56, 0.56, 1.0],
-            colors: [
-              OnboardingScenePalette.skyTop,
-              OnboardingScenePalette.skyTop,
-              OnboardingScenePalette.roadBottom,
-              OnboardingScenePalette.roadBottom,
-            ],
-          ),
+      child: CustomPaint(
+        painter: const OnboardingScenePainter(
+          stops: [0.0, 0.56, 0.56, 1.0],
+          colors: [
+            OnboardingScenePalette.skyTop,
+            OnboardingScenePalette.skyTop,
+            OnboardingScenePalette.roadBottom,
+            OnboardingScenePalette.roadBottom,
+          ],
         ),
         child: content,
       ),
@@ -514,19 +512,15 @@ class _OnboardingScenePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            OnboardingScenePalette.skyTop,
-            OnboardingScenePalette.skyHorizon,
-            OnboardingScenePalette.roadMid,
-            OnboardingScenePalette.roadBottom,
-          ],
-          stops: [0.0, 0.56, 0.72, 1.0],
-        ),
+    return CustomPaint(
+      painter: const OnboardingScenePainter(
+        colors: [
+          OnboardingScenePalette.skyTop,
+          OnboardingScenePalette.skyHorizon,
+          OnboardingScenePalette.roadMid,
+          OnboardingScenePalette.roadBottom,
+        ],
+        stops: [0.0, 0.56, 0.72, 1.0],
       ),
       child: Center(
         child: SizedBox(
@@ -551,19 +545,15 @@ class _OnboardingSceneFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            OnboardingScenePalette.skyTop,
-            OnboardingScenePalette.skyHorizon,
-            OnboardingScenePalette.roadMid,
-            OnboardingScenePalette.roadBottom,
-          ],
-          stops: [0.0, 0.52, 0.68, 1.0],
-        ),
+    return CustomPaint(
+      painter: const OnboardingScenePainter(
+        colors: [
+          OnboardingScenePalette.skyTop,
+          OnboardingScenePalette.skyHorizon,
+          OnboardingScenePalette.roadMid,
+          OnboardingScenePalette.roadBottom,
+        ],
+        stops: [0.0, 0.52, 0.68, 1.0],
       ),
       child: Center(
         child: Padding(
@@ -628,4 +618,27 @@ class _FallbackBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Extends the Rive artwork to the viewport edges and paints its loading frame.
+class OnboardingScenePainter extends CustomPainter {
+  const OnboardingScenePainter({required this.colors, this.stops});
+  final List<Color> colors;
+  final List<double>? stops;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final paint = Paint()
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        Offset(0, size.height),
+        colors,
+        stops,
+      );
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  @override
+  bool shouldRepaint(OnboardingScenePainter oldDelegate) =>
+      oldDelegate.colors != colors || oldDelegate.stops != stops;
 }

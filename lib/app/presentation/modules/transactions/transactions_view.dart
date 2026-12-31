@@ -12,6 +12,7 @@ import '../../../domain/entities/transaction_entity.dart';
 import '../../../routes/app_pages.dart';
 import '../../widgets/filtered_data_loading_overlay.dart';
 import '../../widgets/premium_access_guard.dart';
+import '../home/widgets/finance_tour.dart';
 import 'transactions_controller.dart';
 import 'widgets/transaction_type_selector_sheet.dart';
 import 'widgets/transactions_day_group_section.dart';
@@ -33,10 +34,12 @@ class TransactionsView extends GetView<TransactionsController> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final targets = FinanceTourScope.maybeOf(context)?.targets;
 
     return Scaffold(
       backgroundColor: colors.background,
       floatingActionButton: FloatingActionButton(
+        key: targets?.add,
         tooltip: 'Nova transação',
         onPressed: () =>
             PremiumAccessGuard().run(() => _openCreateTransactionFlow(context)),
@@ -95,6 +98,7 @@ class TransactionsView extends GetView<TransactionsController> {
                     ),
                     SliverToBoxAdapter(
                       child: TransactionsSummaryCards(
+                        key: targets?.totals,
                         incomeAmount: _amountFormat.format(income / 100),
                         expenseAmount: _amountFormat.format(expense / 100),
                         hasIncome: income != 0,

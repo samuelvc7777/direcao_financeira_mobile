@@ -9,6 +9,7 @@ import '../../../../domain/entities/bank_account_entity.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
+import 'finance_tour.dart';
 
 class AccountsSection extends GetView<HomeController> {
   const AccountsSection({super.key});
@@ -29,6 +30,7 @@ class AccountsSection extends GetView<HomeController> {
         children: [
           HomeSectionHeading(
             'Minhas contas',
+            key: FinanceTourScope.maybeOf(context)?.targets.accounts,
             dot: colors.teal,
             onPressed: _manage,
           ),

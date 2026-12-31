@@ -12,6 +12,7 @@ import '../../../widgets/filtered_data_loading_overlay.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../journey_controller.dart';
 import 'journey_period_filter_sheet.dart';
+import 'journey_tour_targets.dart';
 
 class RecordingsListSection extends GetView<JourneyController> {
   const RecordingsListSection({super.key});
@@ -20,6 +21,7 @@ class RecordingsListSection extends GetView<JourneyController> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = context.appTextTheme;
+    final tourTargets = JourneyTourScope.maybeOf(context);
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -173,6 +175,7 @@ class RecordingsListSection extends GetView<JourneyController> {
                       horizontal: Responsive.hp(context, 4.0).clamp(12.0, 20.0),
                     ),
                     child: Container(
+                      key: tourTargets?.recordingsFiltersBar,
                       padding: EdgeInsets.all(
                         Responsive.sp(context, 4).clamp(2.0, 6.0),
                       ),

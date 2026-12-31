@@ -10,6 +10,7 @@ import '../../../../domain/entities/credit_card_entity.dart';
 import '../../../widgets/premium_access_guard.dart';
 import '../home_controller.dart';
 import 'home_design.dart';
+import 'finance_tour.dart';
 import 'invoice_payment_sheet.dart';
 
 class CreditCardsSection extends StatefulWidget {
@@ -42,6 +43,7 @@ class _CreditCardsSectionState extends State<CreditCardsSection> {
         children: [
           HomeSectionHeading(
             'Cartões de crédito',
+            key: FinanceTourScope.maybeOf(context)?.targets.cards,
             dot: colors.purple,
             onPressed: () =>
                 PremiumAccessGuard().run(() => Get.toNamed('/credit-cards')),

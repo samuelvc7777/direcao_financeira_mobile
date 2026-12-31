@@ -11,6 +11,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../home_controller.dart';
 import '../home_expense_chart_item.dart';
 import 'home_design.dart';
+import 'finance_tour.dart';
 
 List<Color> _chartPalette(AppColorTokens colors) => [
   colors.negative,
@@ -39,7 +40,10 @@ class ExpensesChartSection extends GetView<HomeController> {
           : '${expenses.length} categorias';
       return Container(
         padding: AppSpacing.cardInsets,
-        decoration: design.panel(radius: AppRadius.md, color: colors.surfaceSubtle),
+        decoration: design.panel(
+          radius: AppRadius.md,
+          color: colors.surfaceSubtle,
+        ),
         child: Column(
           spacing: AppSpacing.lg,
           children: [
@@ -50,7 +54,13 @@ class ExpensesChartSection extends GetView<HomeController> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Gastos por categoria', style: design.heading),
+                      Text(
+                        'Gastos por categoria',
+                        key: FinanceTourScope.maybeOf(
+                          context,
+                        )?.targets.expenses,
+                        style: design.heading,
+                      ),
                       Text(
                         'Distribuição das saídas em $capitalizedMonth',
                         style: design.body,

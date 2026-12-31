@@ -11,6 +11,7 @@ import 'widgets/accounts_section.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/credit_cards_section.dart';
 import 'widgets/expenses_chart_section.dart';
+import 'widgets/finance_tour.dart';
 import 'widgets/goals_section.dart';
 import 'widgets/home_design.dart';
 import 'widgets/month_selector.dart';
@@ -22,6 +23,7 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final design = HomeDesign(context);
+    final tour = FinanceTourScope.maybeOf(context);
     final colors = context.colors;
     return Scaffold(
       backgroundColor: colors.background,
@@ -66,10 +68,17 @@ class HomeView extends GetView<HomeController> {
                             ],
                           ),
                         ),
+                        if (tour != null)
+                          IconButton(
+                            key: tour.targets.help,
+                            tooltip: 'Rever tour de Finanças',
+                            onPressed: loading ? null : tour.onReplay,
+                            icon: AppIcon(AppIcons.help, color: colors.primary),
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    const MonthSelector(),
+                    MonthSelector(key: tour?.targets.month),
                     const SizedBox(height: AppSpacing.md),
                     if (loading)
                       const HomeBalanceSkeleton()
@@ -80,7 +89,7 @@ class HomeView extends GetView<HomeController> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: AppSpacing.xl,
                           children: [
-                            const BalanceCard(),
+                            BalanceCard(key: tour?.targets.balance),
                             const AccountsSection(),
                             CreditCardsSection(controller: controller),
                           ],
