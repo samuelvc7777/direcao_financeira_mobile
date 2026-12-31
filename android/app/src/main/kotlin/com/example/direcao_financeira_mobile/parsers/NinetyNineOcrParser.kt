@@ -1,5 +1,6 @@
 package com.example.direcao_financeira_mobile.parsers
 
+import com.example.direcao_financeira_mobile.DistanceFormat
 import java.text.Normalizer
 
 class NinetyNineOcrParser {
@@ -92,7 +93,7 @@ class NinetyNineOcrParser {
             put("platform_name", "99")
             put("valor_bruto", price)
             extractGainPerKm(rawText, lines)?.let { put("ganho_km", it) }
-            put("km_total", totalKm)
+            put("km_total", DistanceFormat.roundKm(totalKm))
             put("minutos_total", totalMinutes)
             put("avaliacao", extractRating(rawText, lines) ?: "5,00")
             put("corridas_total", extractRidesCount(rawText, lines) ?: 0)

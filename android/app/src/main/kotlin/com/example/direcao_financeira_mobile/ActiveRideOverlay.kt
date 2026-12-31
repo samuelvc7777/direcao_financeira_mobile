@@ -2,13 +2,19 @@ package com.example.direcao_financeira_mobile
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.view.*
 import android.widget.*
 import io.flutter.plugin.common.MethodChannel
 
-internal class ActiveRideOverlay(private val context: Context, private val channel: () -> MethodChannel?) {
+internal class ActiveRideOverlay(
+    private val context: Context,
+    private val onRideMatched: ((String) -> Unit)? = null,
+    private val channel: () -> MethodChannel?,
+) {
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var root: View? = null
+    @Volatile private var lastWindowBounds: Rect? = null
     private var ride: Map<*, *> = emptyMap<Any, Any>()
     @Volatile var trackingLive = false
         private set
@@ -35,7 +41,14 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
 
     private fun dp(n: Int) = (n * context.resources.displayMetrics.density).toInt()
     private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-    private fun remove() { root?.let { runCatching { wm.removeViewImmediate(it) } }; root = null }
+    private fun remove() { root?.let { runCatching { wm.removeViewImmediate(it) } }; root = null; lastWindowBounds = null }
+    fun currentWindowBounds(): Rect? = lastWindowBounds?.let { Rect(it) }
+    private fun syncWindowBounds(view: View) {
+        if (root !== view || view.width <= 0 || view.height <= 0) return
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        lastWindowBounds = Rect(loc[0], loc[1], loc[0] + view.width, loc[1] + view.height)
+    }
     fun hide() { handler.removeCallbacks(expirePreview); generation++; busy=false; trackingLive=false; remove(); ride = emptyMap<Any,Any>(); expanded = false }
     fun show(value: Map<*, *>?) {
         if (!SettingsManager.shouldShowTrafficLight() || value == null) { hide(); return }
@@ -67,7 +80,7 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
     fun navigation(signal: Map<String,Any>) {
         if (!SettingsManager.shouldShowTrafficLight()) return
         val platform = signal["platform"]?.toString() ?: return
-        if (platform == "Uber") {
+        if (platform == "Uber" || platform == "99") {
             if (ride["id"] != null) {
                 if (!attached) render(false)
                 // Always forward to Flutter so a next ride can be matched even during an active ride!
@@ -89,11 +102,6 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
         if (!busy) request("onPickupNavigation", signal)
     }
     fun restore() { if (!attached && !busy) action("restore") }
-    fun observe(source: String, text: String) {
-        if (busy || expanded || ride["id"] == null || ride["platform"] != "Uber" ||
-            (if (ride["photo"] == true) "GooglePhotos" else "Uber") != source) return
-        TripSignals.action(text, ride["phase"].toString())?.let { action(it) }
-    }
     private fun action(name: String, extra: Map<String,Any> = emptyMap()) {
         request("rideAction", mapOf("action" to name, "id" to ride["id"]) + extra)
     }
@@ -138,8 +146,19 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
                 if (ride["preview"] == true && value["id"] == null) return
                 if (value["message"] != null) toast(value["message"].toString())
                 if (!SettingsManager.shouldShowTrafficLight() || value["id"] == null) { hide(); return }
+                val prevId = ride["id"]
+                val prevNextId = (ride["nextRide"] as? Map<*, *>)?.get("id")
                 pendingAmbiguous = null
                 ride = value
+                if (method == "onPickupNavigation") {
+                    val newNext = value["nextRide"] as? Map<*, *>
+                    val matchedPlatform = when {
+                        prevId != null && prevId == value["id"] && newNext?.get("id") != prevNextId ->
+                            newNext?.get("platform")?.toString()
+                        else -> value["platform"]?.toString()
+                    }
+                    if (!matchedPlatform.isNullOrBlank()) onRideMatched?.invoke(matchedPlatform)
+                }
                 if(args["openPayment"]==true) {
                     render(true)
                     action("options")
@@ -217,16 +236,20 @@ internal class ActiveRideOverlay(private val context: Context, private val chann
                         moved=true
                         val limit=(metrics.heightPixels/2-dp(64)).coerceAtLeast(0)
                         position=(start+e.rawY.toInt()-down.toInt()).coerceIn(-limit,limit)
-                        params.y=position; wm.updateViewLayout(view,params)
+                        params.y=position; wm.updateViewLayout(view,params); syncWindowBounds(view)
                     }
                     MotionEvent.ACTION_UP->if(!moved)v.performClick()
                 }
                 true
             }
         }
+        view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            syncWindowBounds(v)
+        }
         runCatching {
             wm.addView(view, params)
             root = view
+            view.post { syncWindowBounds(view) }
         }.onFailure {
             android.util.Log.w("ActiveRideOverlay", "Falha ao abrir painel", it)
             toast("Não foi possível mostrar a corrida")

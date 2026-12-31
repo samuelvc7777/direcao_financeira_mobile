@@ -44,7 +44,7 @@ class FloatingOverlay(
     private var overlayView: View? = null
     private var currentLayoutParams: WindowManager.LayoutParams? = null
     @Volatile private var lastWindowBounds: Rect? = null
-    private var isShowing = false
+    @Volatile private var isShowing = false
     private var renderedMode: OfferOverlayMode = OfferOverlayMode.HIDDEN
     private var multiCollapsed = false
     private var layoutSignature: String? = null
@@ -911,6 +911,9 @@ class FloatingOverlay(
             y = initialPosition.second
         }
         currentLayoutParams = params
+        container.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            syncWindowBounds(view)
+        }
         runCatching {
             wm.addView(container, params)
             isShowing = true
@@ -920,11 +923,19 @@ class FloatingOverlay(
                 params.x + container.measuredWidth,
                 params.y + container.measuredHeight,
             )
+            container.post { syncWindowBounds(container) }
             debugLog("$lockLogPrefix overlay_add_view_success mode=$renderedMode")
         }.onFailure { error ->
             lastWindowBounds = null
             debugLog("$lockLogPrefix overlay_add_view_failure ${error.message}")
         }
+    }
+
+    private fun syncWindowBounds(view: View) {
+        if (!isShowing || view.width <= 0 || view.height <= 0) return
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        lastWindowBounds = Rect(loc[0], loc[1], loc[0] + view.width, loc[1] + view.height)
     }
 
     private fun applySingleVisualStyle(signalColor: Int) {
@@ -983,7 +994,7 @@ class FloatingOverlay(
         if (appIconCache.containsKey(platform)) return appIconCache[platform]
         val candidates = when (OfferIdentity.canonicalPlatform(platform)) {
             "Uber" -> listOf("com.ubercab.driver")
-            "99" -> listOf("com.app99.driver", "com.taxis99.driver", "com.nineninetaxis.driver", "com.taxis99")
+            "99" -> listOf("com.app99.driver", "com.taxis99.driver", "com.nineninetaxis.driver")
             "MoveSj" -> listOf("br.com.devbase.movesj.prestador")
             "MeLevaSJ" -> listOf("br.com.melevasj.taxi.drivermachine")
             else -> emptyList()
@@ -1088,6 +1099,7 @@ class FloatingOverlay(
                         params.y + overlay.height,
                     )
                     runCatching { windowManager?.updateViewLayout(overlay, params) }
+                    syncWindowBounds(overlay)
                     true
                 }
                 MotionEvent.ACTION_UP,

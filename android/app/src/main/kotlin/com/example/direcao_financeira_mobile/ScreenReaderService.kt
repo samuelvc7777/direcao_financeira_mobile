@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import com.example.direcao_financeira_mobile.parsers.MeLevaSjParser
 import com.example.direcao_financeira_mobile.parsers.MoveSjParser
@@ -45,14 +46,17 @@ class ScreenReaderService : AccessibilityService() {
         "com.app99.driver",
         "com.nineninetaxis.driver",
         "com.taxis99.driver",
-        "com.taxis99",
     )
     private val uberDriverPackages = setOf("com.ubercab.driver")
     private val moveSjDriverPackage = "br.com.devbase.movesj.prestador"
     private val meLevaSjDriverPackage = "br.com.melevasj.taxi.drivermachine"
     private val googlePhotosPackage = "com.google.android.apps.photos"
+    private val wazePackage = "com.waze"
+    private val googleMapsPackage = "com.google.android.apps.maps"
+    private val externalNavPackages = setOf(wazePackage, googleMapsPackage)
 
     private val minimumPlatformIntervalMs = 350L
+    private val externalNavIntervalMs = 1_000L
     // AOSP enforces a hard 333ms minimum between takeScreenshot calls.
     private val minimumScreenshotIntervalMs = 350L
     private val maxRetryAttempts = 3
@@ -93,7 +97,12 @@ class ScreenReaderService : AccessibilityService() {
     @Volatile private var lastPhotoNotice: String? = null
     @Volatile private var lastPhotoNoticeAt = 0L
 
-    private val trip by lazy { ActiveRideOverlay(this) { channel } }
+    private val trip by lazy {
+        ActiveRideOverlay(
+            this,
+            onRideMatched = { platform -> navigationUntil.remove(OfferIdentity.canonicalPlatform(platform)) },
+        ) { channel }
+    }
 
     private val captureQueue by lazy {
         OfferCaptureQueue<Bitmap>(
@@ -219,6 +228,11 @@ class ScreenReaderService : AccessibilityService() {
 
         @Volatile private var connected: ScreenReaderService? = null
         @Volatile var selectingPhoto = false
+        @Volatile private var ownExternalNavUntil = 0L
+
+        fun suppressExternalNavTemporarily(durationMs: Long = 10_000L) {
+            ownExternalNavUntil = SystemClock.elapsedRealtime() + durationMs
+        }
 
         fun photoTestEnabled() = connected?.canReadPhotos() == true
 
@@ -283,9 +297,23 @@ class ScreenReaderService : AccessibilityService() {
                 appendLine("Próxima corrida: ${service.diagnostics.nextRideSummary}")
                 appendLine("OCR em execução: ${service.coordinator.inFlightCount()} · Fila total: ${service.coordinator.queuedCount()}")
 
-                for (app in listOf("Uber", "99", "MoveSj", "MeLevaSJ", "GooglePhotos")) {
-                    val state = if (SettingsManager.isMonitoredAppEnabled(app)) "monitorado" else "desativado"
-                    val label = if (app == "GooglePhotos") "Google Fotos" else if (app == "MoveSj") "MoveSJ" else app
+                for (app in listOf("Uber", "99", "MoveSj", "MeLevaSJ", "GooglePhotos", "Waze", "GoogleMaps")) {
+                    val isExternal = app == "Waze" || app == "GoogleMaps"
+                    val state = when {
+                        isExternal -> if (service.activePostOfferPlatforms(SystemClock.elapsedRealtime()).isNotEmpty()) {
+                            "aguardando embarque"
+                        } else {
+                            "em espera"
+                        }
+                        SettingsManager.isMonitoredAppEnabled(app) -> "monitorado"
+                        else -> "desativado"
+                    }
+                    val label = when (app) {
+                        "GooglePhotos" -> "Google Fotos"
+                        "GoogleMaps" -> "Google Maps"
+                        "MoveSj" -> "MoveSJ"
+                        else -> app
+                    }
                     appendLine("\n$label · $state")
                     appendLine(service.diagnostics.summary(app, queued = queueCounts[app] ?: 0))
                 }
@@ -430,8 +458,13 @@ class ScreenReaderService : AccessibilityService() {
 
     private fun shouldThrottlePlatform(platform: String): Boolean {
         val now = SystemClock.elapsedRealtime()
+        val interval = if (platform == "Waze" || platform == "GoogleMaps") {
+            externalNavIntervalMs
+        } else {
+            minimumPlatformIntervalMs
+        }
         val last = lastProcessedByPlatform[platform] ?: 0L
-        if (now - last < minimumPlatformIntervalMs) return true
+        if (now - last < interval) return true
         lastProcessedByPlatform[platform] = now
         return false
     }
@@ -687,20 +720,29 @@ class ScreenReaderService : AccessibilityService() {
         val app = diagnosticApp(task.source, task.platformHint)
         diagnostics.record(app, if (lines.isEmpty()) "empty" else "text")
 
+        // Ignore OCR lines obscured by our own overlays (bubble, traffic light, active ride pill).
+        val effectiveRawLines = filterOwnOverlayLines(rawLines, imageWidth, imageHeight)
+        val effectiveText = if (effectiveRawLines.size == rawLines.size) {
+            visionText.text
+        } else {
+            effectiveRawLines.joinToString("\n") { it.text }
+        }
+        val effectiveLines = effectiveRawLines.map { it.text }
+
         if (task.source == OfferCaptureSource.GOOGLE_PHOTOS) {
             if (!canReadPhotos()) {
                 callback.onNoOffer("photos_disabled")
                 return
             }
-            if (isExpiredRideRequestOcrText(visionText.text, lines)) {
+            if (isExpiredRideRequestOcrText(effectiveText, effectiveLines)) {
                 callback.onNoOffer("expired_dialog")
                 return
             }
-            val reading = photosReader.read(rawLines)
+            val reading = photosReader.read(effectiveRawLines)
             val offer = reading.offer
             diagnostics.photoStatus = reading.status
             if (offer == null) {
-                val nav = observeNavigation("GooglePhotos", visionText, imageHeight)
+                val nav = observeNavigation("GooglePhotos", effectiveRawLines, imageHeight)
                 callback.onNoOffer(if (nav) "photo_navigation" else "photo_not_recognized")
                 return
             }
@@ -710,27 +752,20 @@ class ScreenReaderService : AccessibilityService() {
             return
         }
 
-        if (isExpiredRideRequestOcrText(visionText.text, lines)) {
+        if (isExpiredRideRequestOcrText(effectiveText, effectiveLines)) {
             rideOfferDuplicateGuard.expireActiveSession(task.platformHint, task.source)
             callback.onNoOffer("expired_ride_request")
             return
         }
 
-        // Ignore OCR lines obscured by our own traffic-light overlay (zero flicker, no extra permissions).
-        val overlayRect = floatingOverlay?.currentWindowBounds()?.let { rect ->
-            scaleOverlayRectToImage(rect, imageWidth, imageHeight)
+        if (task.platformHint == "Waze" || task.platformHint == "GoogleMaps") {
+            val navDetected = observeExternalNavigation(task.platformHint, effectiveRawLines, imageHeight)
+            callback.onNoOffer(
+                if (navDetected) "external_navigation_detected" else "external_navigation_no_match",
+                shouldRetry = false,
+            )
+            return
         }
-        val effectiveRawLines = if (overlayRect != null) {
-            rawLines.filterNot { isLineInsideOverlay(it, overlayRect) }
-        } else {
-            rawLines
-        }
-        val effectiveText = if (effectiveRawLines.size == rawLines.size) {
-            visionText.text
-        } else {
-            effectiveRawLines.joinToString("\n") { it.text }
-        }
-        val effectiveLines = effectiveRawLines.map { it.text }
 
         // Verify actual platform visible in the image (never trust stale originating package blindly!).
         val classified = OfferPlatformClassifier.classify(
@@ -803,7 +838,7 @@ class ScreenReaderService : AccessibilityService() {
             return
         }
 
-        val navDetected = observeNavigation(effectivePlatform, visionText, imageHeight)
+        val navDetected = observeNavigation(effectivePlatform, effectiveRawLines, imageHeight)
         if (!navDetected && shouldRetryForPlatform(effectivePlatform, effectiveLines, task.attempt)) {
             callback.onNoOffer("parse_incomplete", shouldRetry = true)
         } else {
@@ -1175,21 +1210,48 @@ class ScreenReaderService : AccessibilityService() {
         result.success("Simulação isolada iniciada ($scenario) · sem gerar receita real.")
     }
 
-    private fun observeNavigation(source: String, text: Text, height: Int): Boolean {
-        if (source == "Uber" || source == "GooglePhotos") {
-            runOnMain {
-                if (connected === this && SettingsManager.shouldShowTrafficLight() &&
-                    (source != "GooglePhotos" || canReadPhotos())
-                ) {
-                    trip.observe(source, text.text)
-                }
+    private fun observeExternalNavigation(
+        source: String,
+        ocrLines: List<MoveSjParser.OcrLine>,
+        height: Int,
+    ): Boolean {
+        val candidates = activePostOfferPlatforms(SystemClock.elapsedRealtime())
+        if (candidates.isEmpty() || SystemClock.elapsedRealtime() < ownExternalNavUntil) return false
+        return runCatching {
+            val lines = ocrLines.map {
+                PickupNavigation.Line(it.text, it.left, it.top, it.right, it.bottom)
             }
+            val signal = PickupNavigation.detect(source, lines, height, candidatePlatforms = candidates)
+                ?: return false
+            runOnMain {
+                if (connected !== this || !SettingsManager.shouldShowTrafficLight()) return@runOnMain
+                runCatching { trip.navigation(signal) }
+                    .onFailure { navigationErrors++ }
+            }
+            true
+        }.getOrElse {
+            navigationErrors++
+            false
         }
+    }
+
+    private fun activePostOfferPlatforms(now: Long): List<String> =
+        navigationUntil.entries
+            .filter { (key, until) ->
+                key != "GooglePhotos" && now < until && SettingsManager.isMonitoredAppEnabled(key)
+            }
+            .map { it.key }
+            .sorted()
+
+    private fun observeNavigation(
+        source: String,
+        ocrLines: List<MoveSjParser.OcrLine>,
+        height: Int,
+    ): Boolean {
         if (source == "99" && SystemClock.elapsedRealtime() >= (navigationUntil[source] ?: 0L)) return false
         return runCatching {
-            val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-                val box = line.boundingBox ?: return@mapNotNull null
-                PickupNavigation.Line(line.text, box.left, box.top, box.right, box.bottom)
+            val lines = ocrLines.map {
+                PickupNavigation.Line(it.text, it.left, it.top, it.right, it.bottom)
             }
             val signal = PickupNavigation.detect(source, lines, height) ?: return false
             runOnMain {
@@ -1267,7 +1329,8 @@ class ScreenReaderService : AccessibilityService() {
             ninetyNineDriverPackages.contains(packageName) ||
             packageName == moveSjDriverPackage ||
             packageName == meLevaSjDriverPackage ||
-            packageName == googlePhotosPackage
+            packageName == googlePhotosPackage ||
+            externalNavPackages.contains(packageName)
 
     private fun isRelevantMonitoredPackage(packageName: String): Boolean = when {
         packageName == moveSjDriverPackage -> SettingsManager.isMonitoredAppEnabled("MoveSj")
@@ -1275,6 +1338,10 @@ class ScreenReaderService : AccessibilityService() {
         packageName == googlePhotosPackage -> SettingsManager.isMonitoredAppEnabled("GooglePhotos")
         ninetyNineDriverPackages.contains(packageName) -> SettingsManager.isMonitoredAppEnabled("99")
         uberDriverPackages.contains(packageName) -> SettingsManager.isMonitoredAppEnabled("Uber")
+        externalNavPackages.contains(packageName) -> {
+            val now = SystemClock.elapsedRealtime()
+            now >= ownExternalNavUntil && activePostOfferPlatforms(now).isNotEmpty()
+        }
         else -> false
     }
 
@@ -1282,6 +1349,8 @@ class ScreenReaderService : AccessibilityService() {
         packageName == moveSjDriverPackage -> "MoveSj"
         packageName == meLevaSjDriverPackage -> "MeLevaSJ"
         packageName == googlePhotosPackage -> "GooglePhotos"
+        packageName == wazePackage -> "Waze"
+        packageName == googleMapsPackage -> "GoogleMaps"
         ninetyNineDriverPackages.contains(packageName) -> "99"
         uberDriverPackages.contains(packageName) -> "Uber"
         else -> null
@@ -1330,30 +1399,33 @@ class ScreenReaderService : AccessibilityService() {
             .lowercase()
     }
 
-    private fun scaleOverlayRectToImage(
-        screenRect: android.graphics.Rect,
+    private fun filterOwnOverlayLines(
+        rawLines: List<MoveSjParser.OcrLine>,
         imageWidth: Int,
         imageHeight: Int,
-    ): android.graphics.Rect {
-        val screenWidth = resources.displayMetrics.widthPixels.coerceAtLeast(1)
-        val screenHeight = resources.displayMetrics.heightPixels.coerceAtLeast(1)
-        val scaleX = imageWidth.toFloat() / screenWidth.toFloat()
-        val scaleY = imageHeight.toFloat() / screenHeight.toFloat()
-        return android.graphics.Rect(
-            (screenRect.left * scaleX).toInt(),
-            (screenRect.top * scaleY).toInt(),
-            (screenRect.right * scaleX).toInt(),
-            (screenRect.bottom * scaleY).toInt(),
-        )
-    }
-
-    private fun isLineInsideOverlay(
-        line: MoveSjParser.OcrLine,
-        overlayRect: android.graphics.Rect,
-    ): Boolean {
-        val centerX = (line.left + line.right) / 2
-        val centerY = (line.top + line.bottom) / 2
-        return overlayRect.contains(centerX, centerY)
+    ): List<MoveSjParser.OcrLine> {
+        val screenRects = buildList {
+            floatingOverlay?.currentWindowBounds()?.let(::add)
+            trip.currentWindowBounds()?.let(::add)
+            addAll(AppBubbleService.currentOverlayBounds())
+        }
+        if (screenRects.isEmpty()) return rawLines
+        val (screenWidth, screenHeight) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            resources.displayMetrics.widthPixels to resources.displayMetrics.heightPixels
+        }
+        val scaled = screenRects.map { rect ->
+            OverlayLineFilter.scale(
+                ScreenBounds(rect.left, rect.top, rect.right, rect.bottom),
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+                imageWidth = imageWidth,
+                imageHeight = imageHeight,
+            )
+        }
+        return OverlayLineFilter.filter(rawLines, scaled)
     }
 
     private fun isExpiredRideRequestOcrText(rawText: String, lines: List<String>): Boolean {

@@ -135,7 +135,6 @@
         <package android:name="com.app99.driver"/>
         <package android:name="com.nineninetaxis.driver"/>
         <package android:name="com.taxis99.driver"/>
-        <package android:name="com.taxis99"/>
         <package android:name="br.com.devbase.movesj.prestador"/>
         <package android:name="br.com.melevasj.taxi.drivermachine"/>
         <intent>

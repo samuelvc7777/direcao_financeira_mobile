@@ -106,7 +106,7 @@ internal class RidePanel(
             val title = when {
                 ambiguousOffers.isNotEmpty() -> "${ambiguousOffers.size} ofertas"
                 preview -> if (ride["minutes"] != null && ride["km"] != null) {
-                    "${ride["minutes"]} min · ${ride["km"].toString().replace('.', ',')} km"
+                    "${ride["minutes"]} min · ${DistanceFormat.formatKm(ride["km"])} km"
                 } else "Embarque"
                 else -> "R$ ${money(ride["amount"])}"
             }
@@ -199,7 +199,7 @@ internal class RidePanel(
             addView(label("Até o embarque", 13, muted))
             gap(6)
             val metrics = if (ride["minutes"] != null && ride["km"] != null) {
-                "${ride["minutes"]} min   ·   ${ride["km"].toString().replace('.', ',')} km"
+                "${ride["minutes"]} min   ·   ${DistanceFormat.formatKm(ride["km"])} km"
             } else ride["address"]?.toString()?.replaceFirstChar { it.uppercase() } ?: "Embarque detectado"
             addView(label(metrics, 20, positive, true))
         })
@@ -273,7 +273,7 @@ internal class RidePanel(
                     gap(7)
                     addView(label(value, 14, Color.WHITE, true))
                 }, -2, -2)
-                metric(route, "${ride["km"].toString().replace('.', ',')} km")
+                metric(route, "${DistanceFormat.formatKm(ride["km"])} km")
                 gap(8)
                 metric(clock, "${ride["minutes"]} min")
             })

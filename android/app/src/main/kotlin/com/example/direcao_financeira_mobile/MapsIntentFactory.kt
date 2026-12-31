@@ -13,6 +13,7 @@ object MapsIntentFactory {
         // Explicit package first, then the same provider's web link if the app is missing.
         for (target in listOf(app.packageName, null)) {
             try {
+                ScreenReaderService.suppressExternalNavTemporarily()
                 context.startActivity(intent.setPackage(target))
                 return true
             } catch (_: android.content.ActivityNotFoundException) {

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.content.res.ColorStateList
 import android.graphics.drawable.RippleDrawable
 import android.widget.ScrollView
@@ -152,6 +153,8 @@ class AppBubbleService : Service() {
                             layoutParams.x = nextX
                             layoutParams.y = nextY
                             windowManager?.updateViewLayout(view, layoutParams)
+                            bubbleBounds = rectOnScreen(view)
+                                ?: Rect(layoutParams.x, layoutParams.y, layoutParams.x + bubbleSize, layoutParams.y + bubbleSize)
                             updateRemoveTargetState(event.rawX, event.rawY)
                             return true
                         }
@@ -181,9 +184,13 @@ class AppBubbleService : Service() {
             },
         )
 
+        iconView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            bubbleBounds = rectOnScreen(v)
+        }
         bubbleView = iconView
         bubbleLayoutParams = params
         windowManager?.addView(iconView, params)
+        iconView.post { if (bubbleView === iconView) bubbleBounds = rectOnScreen(iconView) }
     }
 
     private fun showRemoveTarget() {
@@ -223,9 +230,13 @@ class AppBubbleService : Service() {
                 y = (screenHeight - targetHeight - 72.dp).coerceAtLeast(0)
             }
 
+        targetView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            if (removeTargetView === v) removeTargetBounds = rectOnScreen(v)
+        }
         removeTargetView = targetView
         removeTargetLayoutParams = params
         windowManager?.addView(targetView, params)
+        targetView.post { if (removeTargetView === targetView) removeTargetBounds = rectOnScreen(targetView) }
         targetView.animate().alpha(1f).translationY(0f).setDuration(140L).start()
     }
 
@@ -272,6 +283,7 @@ class AppBubbleService : Service() {
         }
         removeTargetView = null
         removeTargetLayoutParams = null
+        removeTargetBounds = null
         isBubbleOverRemoveTarget = false
     }
 
@@ -372,10 +384,14 @@ class AppBubbleService : Service() {
             clipToOutline = true
             addView(menuContainer)
         }
+        panel.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            if (menuView === v) menuBounds = rectOnScreen(v)
+        }
         menuView = panel
         menuLayoutParams = params
         windowManager?.addView(panel, params)
         updateMenuPosition()
+        panel.post { if (menuView === panel) menuBounds = rectOnScreen(panel) }
         panel.alpha = 0f
         panel.translationY = 8.dp.toFloat()
         panel.animate().alpha(1f).translationY(0f).setDuration(140L).start()
@@ -537,6 +553,7 @@ class AppBubbleService : Service() {
         params.x = nextX
         params.y = nextY
         windowManager?.updateViewLayout(view, params)
+        menuBounds = rectOnScreen(view) ?: Rect(nextX, nextY, nextX + resolvedMenuWidth, nextY + menuHeight)
     }
 
     private fun removeMenu() {
@@ -546,6 +563,7 @@ class AppBubbleService : Service() {
             }
         }
         menuView = null
+        menuBounds = null
         trafficLightActionView = null
         trafficLightIconView = null
         recordingActionView = null
@@ -561,8 +579,16 @@ class AppBubbleService : Service() {
             }
         }
         bubbleView = null
+        bubbleBounds = null
         bubbleLayoutParams = null
         windowManager = null
+    }
+
+    private fun rectOnScreen(view: View): Rect? {
+        if (view.width <= 0 || view.height <= 0) return null
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return Rect(loc[0], loc[1], loc[0] + view.width, loc[1] + view.height)
     }
 
     private fun dispatchBubbleAction(action: String) {
@@ -685,6 +711,18 @@ class AppBubbleService : Service() {
 
         @Volatile
         private var isRunning = false
+        @Volatile
+        private var bubbleBounds: Rect? = null
+        @Volatile
+        private var menuBounds: Rect? = null
+        @Volatile
+        private var removeTargetBounds: Rect? = null
+
+        fun currentOverlayBounds(): List<Rect> = buildList {
+            bubbleBounds?.let { add(Rect(it)) }
+            menuBounds?.let { add(Rect(it)) }
+            removeTargetBounds?.let { add(Rect(it)) }
+        }
 
         fun start(context: Context) {
             val intent =

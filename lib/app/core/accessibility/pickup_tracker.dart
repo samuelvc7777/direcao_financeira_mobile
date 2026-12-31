@@ -63,6 +63,7 @@ class PickupTracker {
     : _now = now ?? DateTime.now;
 
   static const supportedPlatforms = {'Uber', '99', 'MoveSj', 'MeLevaSJ'};
+  static const externalNavPlatforms = {'Waze', 'GoogleMaps'};
 
   final RecentOfferCache cache;
   final Future<bool> Function(RecentOffer) isPending;
@@ -96,26 +97,50 @@ class PickupTracker {
     final generation = _generation;
     try {
       if (signal is! Map) throw const FormatException();
-      final platform = canonicalOfferPlatform(signal['platform'] as String?);
-      if (!supportedPlatforms.contains(platform)) {
+      final rawPlatform = (signal['platform'] as String?)?.trim() ?? '';
+      final isExternalNav =
+          signal['external_nav'] == true &&
+          externalNavPlatforms.contains(rawPlatform);
+      final platform = isExternalNav
+          ? rawPlatform
+          : canonicalOfferPlatform(rawPlatform);
+      if (!isExternalNav && !supportedPlatforms.contains(platform)) {
         return PickupMatchResult.ignored();
       }
       final photo = signal['photo'] == true;
       _detections++;
       _lastPlatform = platform;
 
-      final partitionKey = '${photo ? 'photos' : 'live'}:$platform';
-      final conflicts = _conflictsByPartition.putIfAbsent(
-        partitionKey,
-        () => <int>{},
-      );
-      final rawOffers = cache.recentBySource(platform, fromPhotos: photo);
+      final List<String> candidatePlatforms = isExternalNav
+          ? _resolveCandidatePlatforms(signal['candidate_platforms'])
+          : [platform];
+      final now = _now();
+      final rawOffers = <RecentOffer>[];
+      final conflicts = <int>{};
+      for (final p in candidatePlatforms) {
+        final partitionKey = '${photo ? 'photos' : 'live'}:$p';
+        final partitionConflicts = _conflictsByPartition.putIfAbsent(
+          partitionKey,
+          () => <int>{},
+        );
+        final rawForPlatform = cache.recentBySource(p, fromPhotos: photo);
+        if (partitionConflicts.isNotEmpty) {
+          partitionConflicts.retainAll(rawForPlatform.map((o) => o.id));
+        }
+        rawOffers.addAll(rawForPlatform);
+        conflicts.addAll(partitionConflicts);
+      }
+      final maxAge = isExternalNav
+          ? const Duration(seconds: 90)
+          : const Duration(seconds: 45);
       final offers = rawOffers
           .where((o) => !excludeRideIds.contains(o.id))
+          .where((o) {
+            if (!isExternalNav) return true;
+            final age = now.difference(o.detectedAt);
+            return !age.isNegative && age <= maxAge;
+          })
           .toList();
-      if (conflicts.isNotEmpty) {
-        conflicts.retainAll(rawOffers.map((o) => o.id));
-      }
       if (offers.isEmpty) {
         _lastRejection = 'Nenhuma oferta recente da mesma fonte';
         return PickupMatchResult.unmatched(
@@ -135,7 +160,7 @@ class PickupTracker {
         matches = offers
             .where((o) => o.externalOfferId == externalOfferId.trim())
             .toList();
-      } else if (platform == 'Uber' && address != null) {
+      } else if (!isExternalNav && platform == 'Uber' && address != null) {
         final key = _street(address);
         if (key == null) {
           _lastRejection = 'Endereço de embarque incompleto';
@@ -148,7 +173,10 @@ class PickupTracker {
         matches = offers.where((o) => _street(o.origin) == key).toList();
         // A subsequent ETA must not override a conflicting or ambiguous pickup panel.
         if (matches.length != 1) {
-          conflicts.addAll(offers.map((o) => o.id));
+          final partitionKey = '${photo ? 'photos' : 'live'}:$platform';
+          _conflictsByPartition
+              .putIfAbsent(partitionKey, () => <int>{})
+              .addAll(offers.map((o) => o.id));
         }
       } else if (minutes != null &&
           minutes > 0 &&
@@ -163,20 +191,23 @@ class PickupTracker {
             photo: photo,
           );
         }
-        matches = offers.where((offer) {
+        final strictMatches = offers.where((offer) {
           final leg = offer.pickup!;
-          return leg.minutes > 0 &&
-              leg.km > 0 &&
-              minutes >= leg.minutes - 2 &&
-              minutes <= leg.minutes + 1 &&
-              km >= leg.km - (leg.km * 0.25).clamp(0.025, 0.251) &&
-              km <= leg.km + (leg.km * 0.1).clamp(0.01, 0.101);
+          return _matchesStrict(leg, minutes, km);
         }).toList();
+        matches = strictMatches.isNotEmpty || !isExternalNav
+            ? strictMatches
+            : offers
+                  .where(
+                    (offer) => _matchesExternalNav(offer.pickup!, minutes, km),
+                  )
+                  .toList();
         if (matches.length == 1) {
           final age = _now().difference(matches.single.detectedAt);
-          if (age.isNegative || age > const Duration(seconds: 45)) {
-            _lastRejection =
-                'Oferta com mais de 45 s para comparação por medidas';
+          if (age.isNegative || age > maxAge) {
+            _lastRejection = isExternalNav
+                ? 'Oferta com mais de 90 s para comparação externa'
+                : 'Oferta com mais de 45 s para comparação por medidas';
             return PickupMatchResult.unmatched(
               _lastRejection!,
               platform: platform,
@@ -214,9 +245,16 @@ class PickupTracker {
       _checking = true;
       final pending = await isPending(offer);
       if (generation != _generation) return PickupMatchResult.ignored();
-      final current = cache
-          .recentBySource(platform, fromPhotos: photo)
+      final current = [
+        for (final p in candidatePlatforms)
+          ...cache.recentBySource(p, fromPhotos: photo),
+      ]
           .where((o) => !excludeRideIds.contains(o.id))
+          .where((o) {
+            if (!isExternalNav) return true;
+            final age = now.difference(o.detectedAt);
+            return !age.isNegative && age <= maxAge;
+          })
           .toList();
       if (!pending ||
           current.length != offers.length ||
@@ -242,6 +280,42 @@ class PickupTracker {
     } finally {
       if (generation == _generation) _checking = false;
     }
+  }
+
+  static bool _matchesStrict(OfferLeg leg, int minutes, double km) =>
+      leg.minutes > 0 &&
+      leg.km > 0 &&
+      minutes >= leg.minutes - 2 &&
+      minutes <= leg.minutes + 1 &&
+      km >= leg.km - (leg.km * 0.25).clamp(0.025, 0.251) &&
+      km <= leg.km + (leg.km * 0.1).clamp(0.01, 0.101);
+
+  static bool _matchesExternalNav(OfferLeg leg, int minutes, double km) {
+    if (leg.minutes <= 0 || leg.km <= 0) return false;
+    final minDrop = (leg.minutes * 0.35).round().clamp(2, 60);
+    final minGain = (leg.minutes * 0.5).ceil().clamp(3, 60);
+    final kmDrop = (leg.km * 0.35).clamp(0.35, 1.5);
+    final kmGain = (leg.km * 0.5).clamp(0.5, 2.0);
+    final minMinutes = (leg.minutes - minDrop).clamp(1, leg.minutes);
+    final maxMinutes = leg.minutes + minGain;
+    final minKm = (leg.km - kmDrop).clamp(0.05, leg.km);
+    final maxKm = leg.km + kmGain;
+    return minutes >= minMinutes &&
+        minutes <= maxMinutes &&
+        km >= minKm &&
+        km <= maxKm;
+  }
+
+  static List<String> _resolveCandidatePlatforms(Object? raw) {
+    if (raw is List) {
+      final parsed = raw
+          .map((item) => canonicalOfferPlatform(item?.toString()))
+          .where(supportedPlatforms.contains)
+          .toSet()
+          .toList();
+      if (parsed.isNotEmpty) return parsed;
+    }
+    return supportedPlatforms.toList();
   }
 
   static String? _street(String? address) {

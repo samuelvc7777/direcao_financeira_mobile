@@ -5,5 +5,5 @@
     android:accessibilityFlags="flagDefault"
     android:canTakeScreenshot="true"
     android:canRetrieveWindowContent="false"
-    android:packageNames="com.ubercab.driver,com.app99.driver,com.nineninetaxis.driver,com.taxis99.driver,com.taxis99,br.com.devbase.movesj.prestador,br.com.melevasj.taxi.drivermachine,com.google.android.apps.photos"
+    android:packageNames="com.ubercab.driver,com.app99.driver,com.nineninetaxis.driver,com.taxis99.driver,br.com.devbase.movesj.prestador,br.com.melevasj.taxi.drivermachine,com.google.android.apps.photos,com.waze,com.google.android.apps.maps"
     android:notificationTimeout="100" />

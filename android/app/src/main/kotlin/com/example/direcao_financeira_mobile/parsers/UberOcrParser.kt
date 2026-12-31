@@ -1,5 +1,6 @@
 package com.example.direcao_financeira_mobile.parsers
 
+import com.example.direcao_financeira_mobile.DistanceFormat
 import java.text.Normalizer
 
 class UberOcrParser {
@@ -72,7 +73,7 @@ class UberOcrParser {
             put("app", "Uber")
             put("platform_name", "Uber")
             put("valor_bruto", price)
-            put("km_total", totalKm)
+            put("km_total", DistanceFormat.roundKm(totalKm))
             put("minutos_total", totalMinutes)
             put("avaliacao", extractRating(rawText, lines) ?: "5,00")
             put("corridas_total", extractRidesCount(rawText, lines) ?: 0)

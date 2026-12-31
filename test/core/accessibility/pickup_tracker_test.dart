@@ -172,4 +172,202 @@ void main() {
     await checking;
     expect(tracker.active, isNull);
   });
+
+  test('navegação externa (Waze/Maps) casa oferta da 99 entre candidatas', () async {
+    offer(-10, platform: 'Uber', photo: false, km: 5.0);
+    offer(-20, platform: '99', photo: false, km: 1.5);
+    final result = await tracker.observeWithResult({
+      'platform': 'Waze',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['Uber', '99'],
+      'minutes': 6,
+      'km': 1.4,
+    });
+    expect(result.isMatched, isTrue);
+    expect(result.offer?.id, -20);
+    expect(result.offer?.platform, '99');
+  });
+
+  test('navegação externa reporta ambiguidade quando Uber e 99 têm medidas compatíveis', () async {
+    offer(-10, platform: 'Uber', photo: false, km: 2.2);
+    offer(-20, platform: '99', photo: false, km: 2.2);
+    final result = await tracker.observeWithResult({
+      'platform': 'GoogleMaps',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['Uber', '99'],
+      'minutes': 6,
+      'km': 2.2,
+    });
+    expect(result.isAmbiguous, isTrue);
+    expect(result.candidates.map((o) => o.id), containsAll([-10, -20]));
+  });
+
+  test('navegação externa ignora ofertas acima de 90s e rejeita candidata sem trechos dentro de 90s', () async {
+    offer(-1, platform: 'Uber', photo: false, age: 95, km: 2.2);
+    offer(-2, platform: '99', photo: false, age: 10, km: 2.2);
+    final matched = await tracker.observeWithResult({
+      'platform': 'Waze',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['Uber', '99'],
+      'minutes': 6,
+      'km': 2.2,
+    });
+    expect(matched.isMatched, isTrue);
+    expect(matched.offer?.id, -2);
+
+    tracker.reset();
+    cache.remember(
+      -3,
+      DetectedRideDraftEntity(
+        platformName: 'MoveSj',
+        detectedAt: now.subtract(const Duration(seconds: 10)),
+        paymentMethod: '',
+        grossValueCents: 1200,
+        netProfitCents: 0,
+        totalKm: 5.0,
+        totalTimeSeconds: 900,
+        gainPerKmCents: 240,
+        gainPerHourCents: 4800,
+        originAddress: 'Centro',
+        destinationAddress: 'Rodoviária',
+      ),
+      null,
+      fromPhotos: false,
+    );
+    offer(-4, platform: '99', photo: false, age: 10, km: 2.2);
+    final rejected = await tracker.observeWithResult({
+      'platform': 'Waze',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['MoveSj', '99'],
+      'minutes': 6,
+      'km': 2.2,
+    });
+    expect(rejected.status, PickupMatchStatus.unmatched);
+    expect(rejected.reason, contains('incompleto'));
+  });
+
+  test('navegação externa usa janela de 90s e tolerância de recálculo (Maps/Waze)', () async {
+    cache.remember(
+      -50,
+      DetectedRideDraftEntity(
+        platformName: '99',
+        detectedAt: now.subtract(const Duration(seconds: 75)),
+        paymentMethod: '',
+        grossValueCents: 2209,
+        netProfitCents: 0,
+        totalKm: 12.0,
+        totalTimeSeconds: 1800,
+        gainPerKmCents: 184,
+        gainPerHourCents: 4418,
+        originAddress: 'R. Edmundo Loures',
+        destinationAddress: 'Centro',
+      ),
+      {
+        'pickup_minutes': 15,
+        'pickup_km': 6.5,
+        'trip_minutes': 15,
+        'trip_km': 5.5,
+      },
+      fromPhotos: false,
+    );
+
+    final matchedWaze = await tracker.observeWithResult({
+      'platform': 'Waze',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['99'],
+      'minutes': 18,
+      'km': 7.0,
+    });
+    expect(matchedWaze.isMatched, isTrue);
+    expect(matchedWaze.offer?.id, -50);
+
+    tracker.reset();
+    offer(-51, platform: '99', photo: false, age: 75, km: 2.2);
+    final nativeRejected = await tracker.observeWithResult({
+      'platform': '99',
+      'photo': false,
+      'minutes': 6,
+      'km': 2.2,
+    });
+    expect(nativeRejected.status, PickupMatchStatus.unmatched);
+    expect(nativeRejected.reason, contains('45 s'));
+  });
+
+  test('navegação externa prefere match estrito antes da faixa ampliada e detecta ambiguidade na ampliada', () async {
+    offer(-60, platform: 'Uber', photo: false, age: 10, km: 2.2);
+    offer(-61, platform: '99', photo: false, age: 10, km: 1.5);
+    final strictHit = await tracker.observeWithResult({
+      'platform': 'GoogleMaps',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['Uber', '99'],
+      'minutes': 7,
+      'km': 2.2,
+    });
+    expect(strictHit.isMatched, isTrue);
+    expect(strictHit.offer?.id, -60);
+
+    tracker.reset();
+    cache.remember(
+      -62,
+      DetectedRideDraftEntity(
+        platformName: 'Uber',
+        detectedAt: now.subtract(const Duration(seconds: 10)),
+        paymentMethod: '',
+        grossValueCents: 2200,
+        netProfitCents: 0,
+        totalKm: 12.0,
+        totalTimeSeconds: 1800,
+        gainPerKmCents: 183,
+        gainPerHourCents: 4400,
+        originAddress: 'Origem A',
+        destinationAddress: 'Destino A',
+      ),
+      {
+        'pickup_minutes': 15,
+        'pickup_km': 6.4,
+        'trip_minutes': 15,
+        'trip_km': 5.6,
+      },
+      fromPhotos: false,
+    );
+    cache.remember(
+      -63,
+      DetectedRideDraftEntity(
+        platformName: '99',
+        detectedAt: now.subtract(const Duration(seconds: 10)),
+        paymentMethod: '',
+        grossValueCents: 2100,
+        netProfitCents: 0,
+        totalKm: 12.0,
+        totalTimeSeconds: 1800,
+        gainPerKmCents: 175,
+        gainPerHourCents: 4200,
+        originAddress: 'Origem B',
+        destinationAddress: 'Destino B',
+      ),
+      {
+        'pickup_minutes': 16,
+        'pickup_km': 7.5,
+        'trip_minutes': 14,
+        'trip_km': 4.5,
+      },
+      fromPhotos: false,
+    );
+    final wideAmbiguous = await tracker.observeWithResult({
+      'platform': 'Waze',
+      'photo': false,
+      'external_nav': true,
+      'candidate_platforms': ['Uber', '99'],
+      'minutes': 19,
+      'km': 7.0,
+    });
+    expect(wideAmbiguous.isAmbiguous, isTrue);
+    expect(wideAmbiguous.candidates.map((o) => o.id), containsAll([-62, -63]));
+  });
 }
