@@ -36,21 +36,11 @@ class PremiumAccessGuard {
 
   static bool _isShowingBanner = false;
 
-  /// Temporariamente desativado para permitir clicar e testar todas as opções
-  /// do app sem assinatura. Para reativar o bloqueio, mude para `true`.
-  static bool enforceSubscriptionPaywall = false;
-
   static void resetForTesting() {
     _isShowingBanner = false;
-    enforceSubscriptionPaywall = false;
   }
 
   Future<void> run(FutureOr<void> Function() action) async {
-    if (!enforceSubscriptionPaywall) {
-      await action();
-      return;
-    }
-
     if (_isCachedSubscriptionAllowed()) {
       await action();
       return;
@@ -90,10 +80,7 @@ class PremiumAccessGuard {
     });
   }
 
-  Future<void> showBlockedBanner({
-    bool showContinueButton = false,
-    String continueLabel = 'Agora não, continuar',
-  }) async {
+  Future<void> showBlockedBanner() async {
     if (_isShowingBanner || (Get.isBottomSheetOpen ?? false)) {
       return;
     }
@@ -101,7 +88,7 @@ class PremiumAccessGuard {
     _isShowingBanner = true;
     try {
       final subscriptionController = _tryFindSubscriptionController();
-      final demoVideo = await _loadDemoVideo();
+      final demoVideo = await loadDemoVideo();
       final tokens =
           Get.theme.extension<AppColorTokens>() ??
           (Get.theme.brightness == Brightness.dark
@@ -113,7 +100,7 @@ class PremiumAccessGuard {
           onStartTrial: subscriptionController == null
               ? null
               : (plan) async {
-                  _selectPlan(subscriptionController, plan);
+                  selectPlan(subscriptionController, plan);
                   await subscriptionController.purchaseSelectedPlan();
                 },
           onViewSubscription: () {
@@ -129,14 +116,6 @@ class PremiumAccessGuard {
           onWatchDemoVideo: demoVideo == null
               ? null
               : () => _openDemoVideo(demoVideo),
-          onContinue: showContinueButton
-              ? () {
-                  if (Get.isBottomSheetOpen ?? false) {
-                    Get.back<void>();
-                  }
-                }
-              : null,
-          continueLabel: continueLabel,
         ),
         isScrollControlled: true,
         backgroundColor: tokens.transparent,
@@ -147,7 +126,7 @@ class PremiumAccessGuard {
     }
   }
 
-  Future<HelpVideoEntity?> _loadDemoVideo() async {
+  Future<HelpVideoEntity?> loadDemoVideo() async {
     try {
       final useCase = Get.isRegistered<LoadFeaturedHelpVideoUseCase>()
           ? Get.find<LoadFeaturedHelpVideoUseCase>()
@@ -209,7 +188,7 @@ class PremiumAccessGuard {
     }
   }
 
-  void _selectPlan(SubscriptionController controller, PremiumPlan plan) {
+  void selectPlan(SubscriptionController controller, PremiumPlan plan) {
     final productId = switch (plan) {
       PremiumPlan.monthly => playStoreMonthlySubscriptionProductId,
       PremiumPlan.yearly => playStoreAnnualSubscriptionProductId,

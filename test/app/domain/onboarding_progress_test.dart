@@ -168,7 +168,7 @@ void main() {
     );
 
     test(
-      'markPresentationCompleted marca concluida, adiciona step e define lastStep para areaSelection quando primaryArea eh null',
+      'markPresentationCompleted marca concluida, adiciona step e define lastStep para presentation quando primaryArea eh null',
       () {
         final initial = OnboardingProgressEntity.initialForNewUser(1);
         final completed = initial.markPresentationCompleted(now: baseNow);
@@ -177,9 +177,12 @@ void main() {
           completed.presentationStatus,
           OnboardingPresentationStatus.completed,
         );
-        expect(completed.completedSteps, contains(OnboardingSteps.presentation));
-        expect(completed.lastStep, OnboardingSteps.areaSelection);
-        expect(completed.needsInitialOnboarding, isTrue);
+        expect(
+          completed.completedSteps,
+          contains(OnboardingSteps.presentation),
+        );
+        expect(completed.lastStep, OnboardingSteps.presentation);
+        expect(completed.needsInitialOnboarding, isFalse);
 
         final withArea = completed.selectPrimaryArea(
           OnboardingArea.work,
@@ -388,7 +391,10 @@ void main() {
 
   group('OnboardingNameFormatter', () {
     test('formata nome simples corretamente', () {
-      expect(OnboardingNameFormatter.extractFirstName('Samuel Vitor'), 'Samuel');
+      expect(
+        OnboardingNameFormatter.extractFirstName('Samuel Vitor'),
+        'Samuel',
+      );
       expect(
         OnboardingNameFormatter.formatWelcomeEyebrow('Samuel Vitor'),
         'BEM-VINDO, SAMUEL!',

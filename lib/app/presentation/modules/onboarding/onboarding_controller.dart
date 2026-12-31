@@ -10,14 +10,11 @@ import '../../../domain/repositories/i_onboarding_repository.dart';
 import '../../../domain/services/onboarding_name_formatter.dart';
 import '../../../domain/services/premium_access_policy.dart';
 import '../../../routes/app_pages.dart';
-import '../../widgets/premium_access_guard.dart';
+
 import 'widgets/onboarding_rive_scene.dart';
 import 'widgets/onboarding_welcome_content.dart';
 
-enum OnboardingScreenStep { welcome, areaSelection }
-
 typedef OnboardingNavigator = void Function(String route, {Object? arguments});
-typedef OnboardingSubscriptionPresenter = Future<void> Function();
 
 class OnboardingController extends GetxController {
   OnboardingController({
@@ -25,7 +22,6 @@ class OnboardingController extends GetxController {
     required this.onboardingRepository,
     OnboardingNavigator? navigateOffAll,
     OnboardingRivePlaybackController? playbackController,
-    this.showSubscriptionOffer,
   }) : _navigateOffAll = navigateOffAll ?? _defaultNavigateOffAll,
        playbackController =
            playbackController ?? OnboardingRivePlaybackController();
@@ -43,11 +39,6 @@ class OnboardingController extends GetxController {
   final IOnboardingRepository onboardingRepository;
   final OnboardingNavigator _navigateOffAll;
   final OnboardingRivePlaybackController playbackController;
-  final OnboardingSubscriptionPresenter? showSubscriptionOffer;
-
-  bool _isShowingSubscriptionOffer = false;
-
-  final Rx<OnboardingScreenStep> currentStep = OnboardingScreenStep.welcome.obs;
   final RxInt activeStage = 0.obs;
   final RxBool isCompleted = false.obs;
   final RxBool isNavigating = false.obs;
@@ -88,9 +79,6 @@ class OnboardingController extends GetxController {
 
   OnboardingNarrativeMoment get currentMoment =>
       moments[activeStage.value.clamp(0, moments.length - 1)];
-
-  bool get isAreaSelection =>
-      currentStep.value == OnboardingScreenStep.areaSelection;
 
   double get stage2StartSeconds =>
       animationDurationSeconds.value * _stage2Ratio;
@@ -140,17 +128,8 @@ class OnboardingController extends GetxController {
     final existing = onboardingRepository.getProgressSync(userId);
     _progress = existing;
 
-    if (existing != null) {
-      if (existing.isPresentationCompleted &&
-          !existing.isAreaSelectionCompleted) {
-        currentStep.value = OnboardingScreenStep.areaSelection;
-        playbackController
-          ..setPaused(true)
-          ..seekTo(stableCarFrameSeconds);
-      } else if (existing.presentationStatus ==
-          OnboardingPresentationStatus.pending) {
-        unawaited(_persistProgress(existing.markPresentationInProgress()));
-      }
+    if (existing?.presentationStatus == OnboardingPresentationStatus.pending) {
+      unawaited(_persistProgress(existing!.markPresentationInProgress()));
     }
   }
 
@@ -166,11 +145,9 @@ class OnboardingController extends GetxController {
 
     if (reduceMotion) {
       playbackController.setPaused(true);
-      final target = isAreaSelection
-          ? stableCarFrameSeconds
-          : representativeSecondsForStage(activeStage.value);
+      final target = representativeSecondsForStage(activeStage.value);
       playbackController.seekTo(target);
-    } else if (!isAreaSelection && !isCompleted.value && !_isAppPaused) {
+    } else if (!isCompleted.value && !_isAppPaused) {
       playbackController.setPaused(false);
     }
   }
@@ -178,11 +155,7 @@ class OnboardingController extends GetxController {
   void handleDurationResolved(double durationSeconds) {
     if (!durationSeconds.isFinite || durationSeconds <= 0) return;
     animationDurationSeconds.value = durationSeconds;
-    if (isAreaSelection) {
-      playbackController
-        ..setPaused(true)
-        ..seekTo(stableCarFrameSeconds);
-    } else if (isReducedMotion.value) {
+    if (isReducedMotion.value) {
       playbackController
         ..setPaused(true)
         ..seekTo(representativeSecondsForStage(activeStage.value));
@@ -190,7 +163,7 @@ class OnboardingController extends GetxController {
   }
 
   void handleElapsedChanged(double elapsedSeconds) {
-    if (isAreaSelection || isReducedMotion.value) return;
+    if (isReducedMotion.value) return;
     final nextStage = stageForElapsed(elapsedSeconds);
     if (activeStage.value != nextStage) {
       activeStage.value = nextStage;
@@ -199,7 +172,7 @@ class OnboardingController extends GetxController {
 
   void handleAnimationCompleted() {
     isCompleted.value = true;
-    if (!isAreaSelection && activeStage.value != moments.length - 1) {
+    if (activeStage.value != moments.length - 1) {
       activeStage.value = moments.length - 1;
     }
   }
@@ -211,13 +184,13 @@ class OnboardingController extends GetxController {
       return;
     }
 
-    if (!isAreaSelection && !isCompleted.value && !isReducedMotion.value) {
+    if (!isCompleted.value && !isReducedMotion.value) {
       playbackController.setPaused(false);
     }
   }
 
   void selectStage(int index) {
-    if (isNavigating.value || isAreaSelection) return;
+    if (isNavigating.value) return;
     final clamped = index.clamp(0, moments.length - 1);
     activeStage.value = clamped;
     isCompleted.value = clamped == moments.length - 1;
@@ -229,121 +202,25 @@ class OnboardingController extends GetxController {
     }
   }
 
-  void handleHeaderAction() {
-    if (isAreaSelection) {
-      backToWelcome();
-    } else {
-      replayPresentation();
-    }
-  }
-
-  void replayPresentation() {
-    if (isNavigating.value) return;
-    currentStep.value = OnboardingScreenStep.welcome;
-    activeStage.value = 0;
-    isCompleted.value = false;
-
-    if (isReducedMotion.value) {
-      playbackController
-        ..setPaused(true)
-        ..seekTo(representativeSecondsForStage(0));
-      return;
-    }
-
-    playbackController
-      ..setPaused(_isAppPaused)
-      ..restart();
-  }
-
-  Future<void> goToAreaSelection() async {
-    if (isNavigating.value || isAreaSelection || _isShowingSubscriptionOffer) {
-      return;
-    }
-
-    playbackController
-      ..setPaused(true)
-      ..seekTo(stableCarFrameSeconds);
-
-    final userId = _currentUser?.id;
-    if (userId != null && userId > 0) {
-      final base =
-          _progress ?? OnboardingProgressEntity.initialForNewUser(userId);
-      unawaited(_persistProgress(base.markPresentationCompleted()));
-    }
-
-    if (_shouldPresentSubscriptionOffer()) {
-      await _presentSubscriptionOffer();
-      if (isClosed) return;
-    }
-
-    currentStep.value = OnboardingScreenStep.areaSelection;
-  }
-
-  bool _shouldPresentSubscriptionOffer() {
-    if (_currentUser?.activeSubscription?.grantsAccess == true) {
-      return false;
-    }
-    return showSubscriptionOffer != null ||
-        Get.isRegistered<PremiumAccessPolicy>();
-  }
-
-  Future<void> _presentSubscriptionOffer() async {
-    _isShowingSubscriptionOffer = true;
-    try {
-      final customPresenter = showSubscriptionOffer;
-      if (customPresenter != null) {
-        await customPresenter();
-      } else {
-        await PremiumAccessGuard().showBlockedBanner(
-          showContinueButton: true,
-          continueLabel: 'Agora não, continuar',
-        );
-      }
-    } catch (error) {
-      debugPrint(
-        '[OnboardingController] Falha ao exibir oferta de assinatura: $error',
-      );
-    } finally {
-      _isShowingSubscriptionOffer = false;
-    }
-  }
-
-  void backToWelcome() {
-    if (isNavigating.value || !isAreaSelection) return;
-    replayPresentation();
-  }
-
-  Future<void> selectArea(OnboardingArea area) async {
+  Future<void> start() async {
     if (isNavigating.value) return;
     isNavigating.value = true;
-
     try {
-      final userId = _currentUser?.id;
-      if (userId != null && userId > 0) {
+      final id = _currentUser?.id;
+      if (id != null && id > 0) {
         final base =
-            _progress ?? OnboardingProgressEntity.initialForNewUser(userId);
-        final selected = base.selectPrimaryArea(area);
-        if (area == OnboardingArea.work && !selected.isWorkCompleted) {
-          final next = WorkStage.intro.apply(selected);
-          final result = await onboardingRepository.saveProgress(next);
-          if (result.isRight()) {
-            _progress = next;
-            _navigateOffAll(AppRoutes.workOnboarding);
-            return;
-          }
-        }
-        await _persistProgress(selected);
+            _progress ?? OnboardingProgressEntity.initialForNewUser(id);
+        await _persistProgress(base.markPresentationCompleted());
       }
-
-      final initialTabIndex = area == OnboardingArea.work ? 2 : 0;
+      if (isClosed) return;
+      final allowed = const PremiumAccessPolicy()
+          .evaluate(userCache.getUser()?.activeSubscription)
+          .isAllowed;
       _navigateOffAll(
-        AppRoutes.initial,
-        arguments: {'initialIndex': initialTabIndex},
+        allowed ? AppRoutes.initial : AppRoutes.subscriptionRequired,
       );
     } catch (error) {
-      debugPrint(
-        '[OnboardingController] Falha ao concluir escolha de area: $error',
-      );
+      debugPrint('[OnboardingController] Falha ao iniciar: $error');
       isNavigating.value = false;
     }
   }

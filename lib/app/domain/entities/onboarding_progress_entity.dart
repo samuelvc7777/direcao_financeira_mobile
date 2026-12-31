@@ -191,8 +191,7 @@ class OnboardingProgressEntity {
     return null;
   }
 
-  bool get needsInitialOnboarding =>
-      !isPresentationCompleted || !isAreaSelectionCompleted;
+  bool get needsInitialOnboarding => !isPresentationCompleted;
 
   bool get isFullyCompleted =>
       isPresentationCompleted && isWorkCompleted && isFinanceCompleted;
@@ -258,7 +257,7 @@ class OnboardingProgressEntity {
     return copyWith(
       presentationStatus: OnboardingPresentationStatus.completed,
       completedSteps: nextSteps,
-      lastStep: primaryArea == null ? OnboardingSteps.areaSelection : lastStep,
+      lastStep: primaryArea == null ? OnboardingSteps.presentation : lastStep,
       updatedAt: now ?? DateTime.now(),
     );
   }

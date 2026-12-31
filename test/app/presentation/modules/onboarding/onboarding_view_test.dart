@@ -126,37 +126,40 @@ class _Permission extends Fake implements AccessibilityService {
 }
 
 void main() {
-  test('retoma etapas da trilha real e migra checkpoints antigos para tour', () {
-    final legacy = OnboardingProgressEntity.initialForNewUser(
-      7,
-    ).selectPrimaryArea(OnboardingArea.work);
-    expect(legacy.pendingWorkStage, isNull);
+  test(
+    'retoma etapas da trilha real e migra checkpoints antigos para tour',
+    () {
+      final legacy = OnboardingProgressEntity.initialForNewUser(
+        7,
+      ).selectPrimaryArea(OnboardingArea.work);
+      expect(legacy.pendingWorkStage, isNull);
 
-    for (final stage in WorkStage.values) {
-      final saved = stage.apply(legacy);
-      expect(
-        OnboardingProgressEntity.fromJson(saved.toJson()).pendingWorkStage,
-        stage,
-      );
-    }
+      for (final stage in WorkStage.values) {
+        final saved = stage.apply(legacy);
+        expect(
+          OnboardingProgressEntity.fromJson(saved.toJson()).pendingWorkStage,
+          stage,
+        );
+      }
 
-    for (final oldCheckpoint in [
-      'work_demo_start',
-      'work_demo_pause',
-      'work_demo_resume',
-      'work_demo_offer',
-      'work_demo_ride',
-      'work_demo_finish',
-    ]) {
-      final migrated = legacy.copyWith(lastStep: oldCheckpoint);
-      expect(migrated.pendingWorkStage, WorkStage.tour);
-    }
+      for (final oldCheckpoint in [
+        'work_demo_start',
+        'work_demo_pause',
+        'work_demo_resume',
+        'work_demo_offer',
+        'work_demo_ride',
+        'work_demo_finish',
+      ]) {
+        final migrated = legacy.copyWith(lastStep: oldCheckpoint);
+        expect(migrated.pendingWorkStage, WorkStage.tour);
+      }
 
-    final completed = WorkStage.completeWork(legacy);
-    expect(completed.isWorkCompleted, isTrue);
-    expect(completed.pendingWorkStage, isNull);
-    expect(completed.financeTrackStatus, OnboardingTrackStatus.notStarted);
-  });
+      final completed = WorkStage.completeWork(legacy);
+      expect(completed.isWorkCompleted, isTrue);
+      expect(completed.pendingWorkStage, isNull);
+      expect(completed.financeTrackStatus, OnboardingTrackStatus.notStarted);
+    },
+  );
 
   testWidgets(
     'após salvar custos e ganhos navega direto para a tela real de Jornada com tour',
@@ -239,7 +242,7 @@ void main() {
     final controller = OnboardingController(
       userCache: userCache,
       onboardingRepository: repository,
-      navigateOffAll: navigateOffAll,
+      navigateOffAll: navigateOffAll ?? (route, {arguments}) {},
     );
     return Get.put<OnboardingController>(controller);
   }
@@ -263,7 +266,7 @@ void main() {
 
   group('OnboardingView', () {
     testWidgets(
-      '1. renderiza apresentação inicial com branding oficial, primeiro nome, título, indicador, Rever e Bora começar',
+      '1. renderiza apresentação inicial com branding oficial, primeiro nome, título, indicador e Começar',
       (tester) async {
         createAndRegisterController(user: buildUser(name: 'Samuel Silva'));
 
@@ -274,8 +277,8 @@ void main() {
         expect(find.text('BEM-VINDO, SAMUEL!'), findsOneWidget);
         expect(find.text('Seu trabalho,\nsuas finanças.'), findsOneWidget);
         expect(find.byType(OnboardingProgressIndicator), findsOneWidget);
-        expect(find.text('Rever'), findsOneWidget);
-        expect(find.text('Bora começar'), findsOneWidget);
+        expect(find.text('Rever'), findsNothing);
+        expect(find.text('Começar'), findsOneWidget);
         expect(find.byKey(const ValueKey('fake-rive-scene')), findsOneWidget);
       },
     );
@@ -383,129 +386,27 @@ void main() {
       },
     );
 
-    testWidgets(
-      '5. botão Rever reinicia para o Momento 1 após atingir Momento 3',
-      (tester) async {
-        final controller = createAndRegisterController(
-          user: buildUser(name: 'Samuel'),
-        );
+    testWidgets('Começar abre assinatura sem configuração', (tester) async {
+      String? capturedRoute;
+      Object? capturedArguments;
 
-        await tester.pumpWidget(buildOnboardingApp());
-        await tester.pumpAndSettle();
-
-        controller.handleElapsedChanged(controller.stage3StartSeconds + 0.1);
-        await tester.pumpAndSettle();
-        expect(find.text('GESTÃO FINANCEIRA'), findsOneWidget);
-        expect(controller.activeStage.value, 2);
-
-        await tester.tap(find.text('Rever'));
-        await tester.pumpAndSettle();
-
-        expect(controller.activeStage.value, 0);
-        expect(find.text('BEM-VINDO, SAMUEL!'), findsOneWidget);
-        expect(find.text('Seu trabalho,\nsuas finanças.'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      '6. Bora começar transiciona para seleção de área sem exibir Ambos',
-      (tester) async {
-        createAndRegisterController(user: buildUser(name: 'Samuel'));
-
-        await tester.pumpWidget(buildOnboardingApp());
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Bora começar'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Voltar'), findsOneWidget);
-        expect(find.text('Por onde você quer começar?'), findsOneWidget);
-        expect(find.text('Controle de trabalho'), findsOneWidget);
-        expect(find.text('Gestão financeira'), findsOneWidget);
-        expect(
-          find.text('Você pode configurar a outra área depois.'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Ambos'), findsNothing);
-      },
-    );
-
-    testWidgets('7. Voltar retorna suavemente para a apresentação inicial', (
-      tester,
-    ) async {
-      createAndRegisterController(user: buildUser(name: 'Samuel'));
+      createAndRegisterController(
+        user: buildUser(name: 'Samuel'),
+        navigateOffAll: (route, {arguments}) {
+          capturedRoute = route;
+          capturedArguments = arguments;
+        },
+      );
 
       await tester.pumpWidget(buildOnboardingApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Bora começar'));
-      await tester.pumpAndSettle();
-      expect(find.text('Por onde você quer começar?'), findsOneWidget);
-
-      await tester.tap(find.text('Voltar'));
+      await tester.tap(find.text('Começar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('BEM-VINDO, SAMUEL!'), findsOneWidget);
-      expect(find.text('Seu trabalho,\nsuas finanças.'), findsOneWidget);
-      expect(find.text('Rever'), findsOneWidget);
-      expect(find.text('Bora começar'), findsOneWidget);
+      expect(capturedRoute, AppRoutes.subscriptionRequired);
+      expect(capturedArguments, isNull);
     });
-
-    testWidgets(
-      '8. tocar em Controle de trabalho navega para AppRoutes.workOnboarding',
-      (tester) async {
-        String? capturedRoute;
-        Object? capturedArguments;
-
-        createAndRegisterController(
-          user: buildUser(name: 'Samuel'),
-          navigateOffAll: (route, {arguments}) {
-            capturedRoute = route;
-            capturedArguments = arguments;
-          },
-        );
-
-        await tester.pumpWidget(buildOnboardingApp());
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Bora começar'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Controle de trabalho'));
-        await tester.pumpAndSettle();
-
-        expect(capturedRoute, AppRoutes.workOnboarding);
-        expect(capturedArguments, isNull);
-      },
-    );
-
-    testWidgets(
-      '9. tocar em Gestão financeira navega para AppRoutes.initial com initialIndex 0',
-      (tester) async {
-        String? capturedRoute;
-        Object? capturedArguments;
-
-        createAndRegisterController(
-          user: buildUser(name: 'Samuel'),
-          navigateOffAll: (route, {arguments}) {
-            capturedRoute = route;
-            capturedArguments = arguments;
-          },
-        );
-
-        await tester.pumpWidget(buildOnboardingApp());
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Bora começar'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Gestão financeira'));
-        await tester.pumpAndSettle();
-
-        expect(capturedRoute, AppRoutes.initial);
-        expect(capturedArguments, {'initialIndex': 0});
-      },
-    );
 
     testWidgets('10. tema escuro renderiza sem exceções', (tester) async {
       createAndRegisterController(user: buildUser(name: 'Samuel'));
@@ -516,15 +417,15 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('BEM-VINDO, SAMUEL!'), findsOneWidget);
 
-      await tester.tap(find.text('Bora começar'));
+      await tester.tap(find.text('Começar'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Por onde você quer começar?'), findsOneWidget);
+      expect(find.text('Por onde você quer começar?'), findsNothing);
     });
 
     testWidgets(
-      '11. tela compacta (320x568) renderiza boas-vindas e seleção sem overflow',
+      '11. tela compacta (320x568) renderiza boas-vindas sem overflow',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(320, 568);
@@ -537,19 +438,17 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Bora começar'), findsOneWidget);
+        expect(find.text('Começar'), findsOneWidget);
 
-        await tester.tap(find.text('Bora começar'));
+        await tester.tap(find.text('Começar'));
         await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('Controle de trabalho'), findsOneWidget);
-        expect(find.text('Gestão financeira'), findsOneWidget);
+        expect(find.text('Gestão financeira'), findsNothing);
       },
     );
 
     testWidgets(
-      '12. escala de fonte grande (1.8x) renderiza boas-vindas e seleção sem overflow',
+      '12. escala de fonte grande (1.8x) renderiza boas-vindas sem overflow',
       (tester) async {
         createAndRegisterController(user: buildUser(name: 'Samuel'));
 
@@ -562,14 +461,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Bora começar'), findsOneWidget);
+        expect(find.text('Começar'), findsOneWidget);
 
-        await tester.tap(find.text('Bora começar'));
+        await tester.tap(find.text('Começar'));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Por onde você quer começar?'), findsOneWidget);
-        expect(find.text('Controle de trabalho'), findsOneWidget);
+        expect(find.text('Por onde você quer começar?'), findsNothing);
+        expect(find.text('Controle de trabalho'), findsNothing);
       },
     );
 
@@ -604,15 +503,12 @@ void main() {
         expect(controller.activeStage.value, 1);
         expect(find.text('CONTROLE DE TRABALHO'), findsOneWidget);
 
-        await tester.tap(find.text('Bora começar'));
+        await tester.tap(find.text('Começar'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Por onde você quer começar?'), findsOneWidget);
+        expect(find.text('Por onde você quer começar?'), findsNothing);
 
-        await tester.tap(find.text('Controle de trabalho'));
-        await tester.pumpAndSettle();
-
-        expect(capturedRoute, AppRoutes.workOnboarding);
+        expect(capturedRoute, AppRoutes.subscriptionRequired);
         expect(capturedArguments, isNull);
       },
     );

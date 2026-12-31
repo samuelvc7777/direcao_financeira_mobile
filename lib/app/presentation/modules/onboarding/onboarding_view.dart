@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -10,8 +11,9 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import 'onboarding_controller.dart';
 import '../journey/widgets/journey_tour_mascot.dart';
-import 'widgets/onboarding_area_selection.dart';
+
 import 'widgets/onboarding_header.dart';
+import 'widgets/onboarding_html.dart';
 import 'widgets/onboarding_rive_scene.dart';
 import 'widgets/onboarding_welcome_content.dart';
 
@@ -40,6 +42,7 @@ class _OnboardingViewState extends State<OnboardingView>
 
   bool _reduceMotion = false;
   bool _hasStartedEntrance = false;
+  bool _htmlFailed = false;
 
   @override
   void initState() {
@@ -107,6 +110,31 @@ class _OnboardingViewState extends State<OnboardingView>
 
   @override
   Widget build(BuildContext context) {
+    if (!_htmlFailed &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        widget.sceneBuilderOverride == null) {
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: PopScope(
+          canPop: false,
+          child: Scaffold(
+            backgroundColor: const Color(0xff071124),
+            body: SafeArea(
+              child: OnboardingHtml(
+                greeting: _controller.welcomeEyebrow,
+                initialStage: _controller.activeStage.value,
+                reduceMotion: _reduceMotion,
+                onStage: _controller.selectStage,
+                onStart: _controller.start,
+                onFailure: () => setState(() => _htmlFailed = true),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final colors = context.colors;
     final topSafeInset = MediaQuery.paddingOf(context).top;
     final overlayStyle = colors.isDark
@@ -117,12 +145,6 @@ class _OnboardingViewState extends State<OnboardingView>
       value: overlayStyle,
       child: PopScope(
         canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          if (_controller.isAreaSelection) {
-            _controller.backToWelcome();
-          }
-        },
         child: Scaffold(
           backgroundColor: colors.surface,
           body: LayoutBuilder(
@@ -131,7 +153,6 @@ class _OnboardingViewState extends State<OnboardingView>
               final headerReserve = topSafeInset + 58;
 
               return Obx(() {
-                final isAreaSelection = _controller.isAreaSelection;
                 final activeStage = _controller.activeStage.value;
                 final isNavigating = _controller.isNavigating.value;
                 final reduceMotion =
@@ -150,19 +171,7 @@ class _OnboardingViewState extends State<OnboardingView>
                   welcomeMax,
                 );
 
-                final choiceMin = math.min(
-                  headerReserve + 92.0,
-                  totalHeight * 0.36,
-                );
-                final choiceMax = math.max(choiceMin, totalHeight - 380.0);
-                final choiceSceneHeight = (totalHeight * 0.425).clamp(
-                  choiceMin,
-                  choiceMax,
-                );
-
-                final targetSceneHeight = isAreaSelection
-                    ? choiceSceneHeight
-                    : welcomeSceneHeight;
+                final targetSceneHeight = welcomeSceneHeight;
                 final panelTopMin = math.min(
                   headerReserve + 48.0,
                   totalHeight * 0.35,
@@ -212,20 +221,7 @@ class _OnboardingViewState extends State<OnboardingView>
                       right: 0,
                       child: FadeTransition(
                         opacity: _headerOpacity,
-                        child: OnboardingHeader(
-                          actionLabel: isAreaSelection ? 'Voltar' : 'Rever',
-                          actionSemanticLabel: isAreaSelection
-                              ? 'Voltar para a apresentação'
-                              : 'Rever apresentação',
-                          onActionPressed: () {
-                            if (!isAreaSelection && activeStage == 0) {
-                              _guide.currentState?.replay();
-                            }
-                            _controller.handleHeaderAction();
-                          },
-                          reduceMotion: reduceMotion,
-                          isActionEnabled: !isNavigating,
-                        ),
+                        child: const OnboardingHeader(),
                       ),
                     ),
                     if (widget.sceneBuilderOverride == null)
@@ -239,17 +235,12 @@ class _OnboardingViewState extends State<OnboardingView>
                             168.0,
                           ),
                           mood: JourneyMascotMood.welcome,
-                          clip: isNavigating
-                              ? null
-                              : isAreaSelection
-                              ? 'areas'
-                              : 'intro$activeStage',
+                          clip: isNavigating ? null : 'intro$activeStage',
                           onEnd: () {
                             if (!mounted ||
-                                isAreaSelection ||
-                                _controller.isAreaSelection ||
-                                _controller.activeStage.value != activeStage)
+                                _controller.activeStage.value != activeStage) {
                               return;
+                            }
                             if (activeStage < _controller.moments.length - 1) {
                               _controller.selectStage(activeStage + 1);
                             } else {
@@ -316,34 +307,18 @@ class _OnboardingViewState extends State<OnboardingView>
                                         ),
                                       );
                                     },
-                                    child: isAreaSelection
-                                        ? OnboardingAreaSelection(
-                                            key: const ValueKey(
-                                              OnboardingScreenStep
-                                                  .areaSelection,
-                                            ),
-                                            reduceMotion: reduceMotion,
-                                            isNavigating: isNavigating,
-                                            onAreaSelected:
-                                                _controller.selectArea,
-                                          )
-                                        : OnboardingWelcomeContent(
-                                            key: const ValueKey(
-                                              OnboardingScreenStep.welcome,
-                                            ),
-                                            moment: _controller.currentMoment,
-                                            activeStage: activeStage,
-                                            totalStages:
-                                                _controller.moments.length,
-                                            reduceMotion: reduceMotion,
-                                            isNavigating: isNavigating,
-                                            onStepSelected:
-                                                _controller.selectStage,
-                                            onStartPressed: () {
-                                              _guide.currentState?.stop();
-                                              _controller.goToAreaSelection();
-                                            },
-                                          ),
+                                    child: OnboardingWelcomeContent(
+                                      moment: _controller.currentMoment,
+                                      activeStage: activeStage,
+                                      totalStages: _controller.moments.length,
+                                      reduceMotion: reduceMotion,
+                                      isNavigating: isNavigating,
+                                      onStepSelected: _controller.selectStage,
+                                      onStartPressed: () {
+                                        _guide.currentState?.stop();
+                                        _controller.start();
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),

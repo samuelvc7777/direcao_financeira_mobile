@@ -1,3 +1,7 @@
+import 'package:flutter/widgets.dart';
+import '../core/session/user_cache.dart';
+import '../domain/services/premium_access_policy.dart';
+import '../presentation/modules/subscription/required_subscription_view.dart';
 import 'package:get/get.dart';
 import '../presentation/modules/login/login_view.dart';
 import '../presentation/modules/login/login_binding.dart';
@@ -60,6 +64,7 @@ class AppRoutes {
   static const String resetPassword = '/reset-password';
   static const String register = '/register';
   static const String workOnboarding = '/work-onboarding';
+  static const String subscriptionRequired = '/subscription-required';
   static const String onboarding = '/onboarding';
   static const String dashboard = '/dashboard';
   static const String initial = '/initial';
@@ -88,8 +93,27 @@ class AppRoutes {
   static const String referrals = '/referrals';
 }
 
+class SubscriptionMiddleware extends GetMiddleware {
+  @override
+  RouteSettings? redirect(String? route) {
+    final user = Get.find<UserCache>().getUser();
+    if (const PremiumAccessPolicy()
+        .evaluate(user?.activeSubscription)
+        .isAllowed) {
+      return null;
+    }
+    return const RouteSettings(name: AppRoutes.subscriptionRequired);
+  }
+}
+
 class AppPages {
   static final pages = [
+    GetPage(
+      name: AppRoutes.subscriptionRequired,
+      page: () => const RequiredSubscriptionView(),
+      binding: SubscriptionBinding(),
+      transition: Transition.fadeIn,
+    ),
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginView(),
@@ -106,6 +130,7 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.workOnboarding,
+      middlewares: [SubscriptionMiddleware()],
       page: () => const WorkOnboardingView(),
       transition: Transition.fadeIn,
     ),
@@ -180,6 +205,7 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.initial,
+      middlewares: [SubscriptionMiddleware()],
       page: () => const InitialView(),
       binding: InitialBinding(),
       transition: Transition.fadeIn,

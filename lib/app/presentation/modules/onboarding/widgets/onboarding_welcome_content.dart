@@ -61,10 +61,7 @@ class OnboardingWelcomeContent extends StatelessWidget {
               layoutBuilder: (currentChild, previousChildren) {
                 return Stack(
                   alignment: Alignment.topLeft,
-                  children: [
-                    ...previousChildren,
-                    ?currentChild,
-                  ],
+                  children: [...previousChildren, ?currentChild],
                 );
               },
               transitionBuilder: (child, animation) {
@@ -154,7 +151,7 @@ class OnboardingWelcomeContent extends StatelessWidget {
                   const SizedBox(width: AppIconSize.md),
                   Expanded(
                     child: Text(
-                      'Bora começar',
+                      'Começar',
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

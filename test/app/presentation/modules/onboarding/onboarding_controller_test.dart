@@ -152,7 +152,6 @@ void main() {
       controller.onInit();
       await Future<void>.delayed(Duration.zero);
 
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
       expect(controller.welcomeEyebrow, 'BEM-VINDO, SAMUEL!');
       expect(
         controller.progress?.presentationStatus,
@@ -172,26 +171,8 @@ void main() {
 
       controller.onInit();
 
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
       expect(controller.progress, isNull);
       expect(repository.savedHistory, isEmpty);
-    },
-  );
-
-  test(
-    'usuario que concluiu apresentacao mas nao escolheu area retoma direto em areaSelection',
-    () {
-      userCache.user = buildUser(id: 3, name: 'Carlos');
-      repository.store[3] = const OnboardingProgressEntity(
-        userId: 3,
-        presentationStatus: OnboardingPresentationStatus.completed,
-        primaryArea: null,
-      );
-
-      controller.onInit();
-
-      expect(controller.currentStep.value, OnboardingScreenStep.areaSelection);
-      expect(controller.isAreaSelection, isTrue);
     },
   );
 
@@ -251,188 +232,21 @@ void main() {
 
       expect(controller.isCompleted.value, isTrue);
       expect(controller.activeStage.value, 2);
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
     },
   );
 
   test(
-    'replayPresentation reseta stage para 0, isCompleted false e step para welcome',
-    () {
-      controller.handleAnimationCompleted();
-      controller.goToAreaSelection();
-
-      controller.replayPresentation();
-
-      expect(controller.activeStage.value, 0);
-      expect(controller.isCompleted.value, isFalse);
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
-      expect(playbackController.restartCalls, 1);
-    },
-  );
-
-  test(
-    'goToAreaSelection exibe oferta de assinatura antes de ir para escolha de area',
+    'Começar conclui boas-vindas sem escolher área e exige assinatura uma única vez',
     () async {
-      final events = <String>[];
-      final gate = Completer<void>();
-      final localController = OnboardingController(
-        userCache: userCache,
-        onboardingRepository: repository,
-        navigateOffAll: (route, {arguments}) {},
-        playbackController: playbackController,
-        showSubscriptionOffer: () async {
-          events.add('offer_opened');
-          await gate.future;
-          events.add('offer_closed');
-        },
-      );
-      userCache.user = buildUser(id: 1, name: 'Samuel');
-      localController.onInit();
-
-      final future = localController.goToAreaSelection();
-      expect(events, ['offer_opened']);
-      expect(
-        localController.currentStep.value,
-        OnboardingScreenStep.welcome,
-      );
-
-      gate.complete();
-      await future;
-
-      expect(events, ['offer_opened', 'offer_closed']);
-      expect(
-        localController.currentStep.value,
-        OnboardingScreenStep.areaSelection,
-      );
-    },
-  );
-
-  test(
-    'goToAreaSelection persiste presentationStatus completed e move para areaSelection',
-    () async {
-      userCache.user = buildUser(id: 1, name: 'Samuel');
-      repository.store[1] = OnboardingProgressEntity.initialForNewUser(1);
+      userCache.user = buildUser();
       controller.onInit();
-      await Future<void>.delayed(Duration.zero);
-
-      controller.goToAreaSelection();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(controller.currentStep.value, OnboardingScreenStep.areaSelection);
-      expect(
-        controller.progress?.presentationStatus,
-        OnboardingPresentationStatus.completed,
-      );
-      expect(
-        repository.store[1]?.presentationStatus,
-        OnboardingPresentationStatus.completed,
-      );
-    },
-  );
-
-  test(
-    'backToWelcome retorna para welcome e reseta stage para 0 ou mantem frame estatico em movimento reduzido',
-    () {
-      controller.handleAnimationCompleted();
-      controller.goToAreaSelection();
-
-      controller.backToWelcome();
-
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
-      expect(controller.activeStage.value, 0);
-      expect(controller.isCompleted.value, isFalse);
-      expect(playbackController.restartCalls, 1);
-
-      controller.updateReduceMotion(true);
-      controller.goToAreaSelection();
-      final restartsBefore = playbackController.restartCalls;
-
-      controller.backToWelcome();
-
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
-      expect(controller.activeStage.value, 0);
-      expect(controller.isCompleted.value, isFalse);
-      expect(playbackController.restartCalls, restartsBefore);
-      expect(playbackController.pausedCalls.last, isTrue);
-      expect(
-        playbackController.seekCalls.last,
-        controller.representativeSecondsForStage(0),
-      );
-    },
-  );
-
-  test(
-    'selectArea(work) salva primaryArea work, workTrackStatus inProgress e abre a trilha de trabalho',
-    () async {
-      userCache.user = buildUser(id: 1, name: 'Samuel');
-      controller.onInit();
-
-      await controller.selectArea(OnboardingArea.work);
-
-      expect(repository.store[1]?.primaryArea, OnboardingArea.work);
-      expect(
-        repository.store[1]?.workTrackStatus,
-        OnboardingTrackStatus.inProgress,
-      );
-      expect(navigations, hasLength(1));
-      expect(navigations.single.route, AppRoutes.workOnboarding);
+      await Future.wait([controller.start(), controller.start()]);
+      expect(repository.store[1]?.needsInitialOnboarding, isFalse);
+      expect(repository.store[1]?.primaryArea, isNull);
+      expect(navigations.single.route, AppRoutes.subscriptionRequired);
       expect(navigations.single.arguments, isNull);
     },
   );
-
-  test(
-    'selectArea(finance) salva primaryArea finance, financeTrackStatus inProgress e navega com initialIndex 0',
-    () async {
-      userCache.user = buildUser(id: 1, name: 'Samuel');
-      controller.onInit();
-
-      await controller.selectArea(OnboardingArea.finance);
-
-      expect(repository.store[1]?.primaryArea, OnboardingArea.finance);
-      expect(
-        repository.store[1]?.financeTrackStatus,
-        OnboardingTrackStatus.inProgress,
-      );
-      expect(navigations, hasLength(1));
-      expect(navigations.single.route, AppRoutes.initial);
-      expect(navigations.single.arguments, {'initialIndex': 0});
-    },
-  );
-
-  test(
-    'chamada dupla em selectArea dispara navegacao apenas uma vez',
-    () async {
-      userCache.user = buildUser(id: 1, name: 'Samuel');
-      controller.onInit();
-      repository.saveGate = Completer<void>();
-
-      final firstCall = controller.selectArea(OnboardingArea.work);
-      final secondCall = controller.selectArea(OnboardingArea.finance);
-      repository.saveGate!.complete();
-
-      await Future.wait([firstCall, secondCall]);
-
-      expect(navigations, hasLength(1));
-      expect(navigations.single.route, AppRoutes.workOnboarding);
-      expect(navigations.single.arguments, isNull);
-    },
-  );
-
-  test(
-    'falha ao salvar progresso (DatabaseFailure) nao bloqueia e ainda navega',
-    () async {
-      userCache.user = buildUser(id: 1, name: 'Samuel');
-      controller.onInit();
-      repository.saveFailure = DatabaseFailure('erro ao persistir');
-
-      await controller.selectArea(OnboardingArea.work);
-
-      expect(navigations, hasLength(1));
-      expect(navigations.single.route, AppRoutes.initial);
-      expect(navigations.single.arguments, {'initialIndex': 2});
-    },
-  );
-
   test(
     'setAppPaused(true) e setAppPaused(false) preservam stage e step atuais',
     () {
@@ -441,12 +255,10 @@ void main() {
 
       controller.setAppPaused(true);
       expect(controller.activeStage.value, 1);
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
       expect(playbackController.pausedCalls.last, isTrue);
 
       controller.setAppPaused(false);
       expect(controller.activeStage.value, 1);
-      expect(controller.currentStep.value, OnboardingScreenStep.welcome);
       expect(playbackController.pausedCalls.last, isFalse);
     },
   );

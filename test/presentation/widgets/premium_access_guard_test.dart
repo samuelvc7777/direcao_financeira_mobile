@@ -1,3 +1,6 @@
+import 'package:direcao_financeira_mobile/app/domain/entities/help_video_entity.dart';
+import 'package:direcao_financeira_mobile/app/domain/repositories/i_help_repository.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:direcao_financeira_mobile/app/core/session/user_cache.dart';
 import 'package:direcao_financeira_mobile/app/core/theme/app_theme.dart';
 import 'package:direcao_financeira_mobile/app/core/errors/failures.dart';
@@ -17,11 +20,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
   setUp(() {
     Get.testMode = true;
     Get.reset();
     PremiumAccessGuard.resetForTesting();
-    PremiumAccessGuard.enforceSubscriptionPaywall = true;
+
     Get.put<PremiumAccessPolicy>(const PremiumAccessPolicy());
   });
 
@@ -30,27 +34,42 @@ void main() {
     Get.reset();
   });
 
-  testWidgets(
-    'permite executar callback sem assinatura quando paywall esta desativado',
-    (tester) async {
-      PremiumAccessGuard.enforceSubscriptionPaywall = false;
-      var called = false;
-      Get.put<UserCache>(_FakeUserCache(_user(activeSubscription: null)));
-
-      await _pumpGuardApp(
-        tester,
-        onPressed: () => PremiumAccessGuard().run(() {
-          called = true;
-        }),
-      );
-
-      await tester.tap(find.text('Acao protegida'));
-      await tester.pumpAndSettle();
-
-      expect(called, isTrue);
-      expect(find.text('7 dias grátis'), findsNothing);
-    },
-  );
+  testWidgets('sessão sem assinatura fica bloqueada até confirmar acesso', (
+    tester,
+  ) async {
+    final cache = _FakeUserCache(_user(activeSubscription: null));
+    final repo = _FakeSubscriptionRepository(cache);
+    Get.put<UserCache>(cache);
+    Get.put<ISubscriptionRepository>(repo);
+    Get.put<IHelpRepository>(_DemoRepository());
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.dark,
+        initialRoute: AppRoutes.initial,
+        getPages: [
+          AppPages.pages.firstWhere(
+            (page) => page.name == AppRoutes.subscriptionRequired,
+          ),
+          GetPage(
+            name: AppRoutes.initial,
+            middlewares: [SubscriptionMiddleware()],
+            page: () => const Scaffold(body: Text('Conteúdo do app')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('7 dias grátis'), findsOneWidget);
+    expect(find.text('Conheça o app'), findsOneWidget);
+    expect(find.textContaining('Agora não'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Conteúdo do app'), findsNothing);
+    repo.activeSubscription = _subscription(status: 'ACTIVE');
+    await tester.tap(find.byTooltip('Verificar assinatura'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conteúdo do app'), findsOneWidget);
+  });
 
   testWidgets('bloqueia callback protegido quando nao ha assinatura', (
     tester,
@@ -365,4 +384,19 @@ class _FakeSubscriptionRepository implements ISubscriptionRepository {
     required String purchaseToken,
     String? purchaseId,
   }) async => const Right(null);
+}
+
+class _DemoRepository extends Fake implements IHelpRepository {
+  @override
+  Future<Either<Failure, List<HelpVideoEntity>>> getVideos() async => Right([
+    HelpVideoEntity(
+      id: 'demo',
+      title: 'Conheça o app',
+      description: '',
+      youtubeVideoId: '',
+      videoUrl: 'https://example.com/demo.mp4',
+      sortOrder: 1,
+      isFeatured: true,
+    ),
+  ]);
 }
