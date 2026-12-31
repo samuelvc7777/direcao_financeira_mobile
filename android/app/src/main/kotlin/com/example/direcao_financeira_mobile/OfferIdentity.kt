@@ -181,7 +181,7 @@ object OfferPlatformClassifier {
     )
     private val meLevaBrandMarker = Regex("""\bme\s*leva\s*sj\b""", RegexOption.IGNORE_CASE)
 
-    fun classify(rawText: String, lines: List<OcrLine>): String? {
+    fun classify(rawText: String, lines: List<OcrLine>, platformHint: String? = null): String? {
         if (rawText.isBlank() && lines.isEmpty()) return null
         val normalizedLines = OfferOcrLines.normalize(lines)
         val joined = normalizedLines.joinToString("\n") { it.text }.ifBlank { rawText }
@@ -199,10 +199,13 @@ object OfferPlatformClassifier {
             plain
         }
 
+        val hintCanonical = platformHint?.let { OfferIdentity.canonicalPlatform(it) }
         val isUber = uberMarker.containsMatchIn(header)
-        val is99 = ninetyNineMarker.containsMatchIn(header) ||
-            (!isUber && header.lineSequence().any { it.trim() == "99" }) ||
-            plain.contains("aceitar por r$")
+        val hasStrong99Marker = ninetyNineMarker.containsMatchIn(header) || plain.contains("aceitar por r$")
+        // A floating 99 bubble alone must never reclassify an Uber window without strong 99 markers.
+        val allowBare99 = !isUber && hintCanonical != "Uber"
+        val is99 = hasStrong99Marker ||
+            (allowBare99 && header.lineSequence().any { it.trim() == "99" })
         val hasMeLevaSignature = meLevaBrandMarker.containsMatchIn(plain) ||
             (routes.isEmpty() && !isMoveSj && plain.contains("embarque") && plain.contains("destino"))
 

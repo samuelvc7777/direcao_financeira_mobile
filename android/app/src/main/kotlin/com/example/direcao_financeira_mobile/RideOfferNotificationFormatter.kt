@@ -75,7 +75,10 @@ object RideOfferNotificationFormatter {
     }
 
     private fun buildNotificationId(data: Map<String, Any>): Int {
-        val signature =
+        val stableOfferId = data["local_offer_id"]?.toString()?.trim().orEmpty()
+        val signature = if (stableOfferId.isNotEmpty()) {
+            stableOfferId
+        } else {
             listOf(
                 data["app"]?.toString().orEmpty(),
                 data["platform_name"]?.toString().orEmpty(),
@@ -86,6 +89,7 @@ object RideOfferNotificationFormatter {
                 data["origin_address"]?.toString().orEmpty(),
                 data["destination_address"]?.toString().orEmpty(),
             ).joinToString("|")
+        }
 
         return 10_000 + (signature.hashCode() and 0x0fffffff)
     }

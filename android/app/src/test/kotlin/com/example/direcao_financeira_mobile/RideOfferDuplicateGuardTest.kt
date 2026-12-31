@@ -1,5 +1,6 @@
 package com.example.direcao_financeira_mobile
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,6 +28,75 @@ class RideOfferDuplicateGuardTest {
             "Você está offline Rua Comendador Bastos, Centros São João del Rei")
         guard.rememberAcceptedOffer(original, 1_000)
         assertNotNull(guard.recentDuplicateReason(reread, 2_000))
+    }
+
+    @Test
+    fun `Uber nao duplica quando endereco sem numero perde a segunda linha`() {
+        val original = uber + mapOf(
+            "valor_bruto" to "R$ 20,20", "km_total" to 6.6, "minutos_total" to 18,
+            "origin_address" to "Rua Caetana Gatti, Colônia do Marçal, São João del Rei",
+            "destination_address" to "Avenida Presidente Castelo Branco, Tiradentes (Rural), Tiradentes",
+        )
+        val truncated = original + mapOf(
+            "origin_address" to "Rua Caetana Gatti, Colônia do Marçal",
+            "destination_address" to "Avenida Presidente Castelo Branco",
+        )
+        guard.rememberAcceptedOffer(original, 1_000)
+        assertNotNull(guard.recentDuplicateReason(truncated, 2_000))
+    }
+
+    @Test
+    fun `Uber nao duplica com leve variacao de ETA e distancia mantendo preco e rota`() {
+        val original = uber + mapOf(
+            "valor_bruto" to "R$ 20,20", "km_total" to 6.6, "minutos_total" to 18,
+            "origin_address" to "Rua Caetana Gatti, Colônia do Marçal, São João del Rei",
+            "destination_address" to "Avenida Presidente Castelo Branco, Tiradentes",
+        )
+        val moved = original + mapOf("km_total" to 6.4, "minutos_total" to 17)
+        guard.rememberAcceptedOffer(original, 1_000)
+        assertNotNull(guard.recentDuplicateReason(moved, 2_000))
+    }
+
+    @Test
+    fun `Uber nao duplica com ruido de OCR simultaneo na origem e no destino`() {
+        val original = uber + mapOf(
+            "valor_bruto" to "R$ 20,20", "km_total" to 6.6, "minutos_total" to 18,
+            "origin_address" to "Rua Caetana Gatti, Colônia do Marçal, São João del Rei",
+            "destination_address" to "Avenida Presidente Castelo Branco, Centro, São João del Rei",
+        )
+        val noisyBoth = original + mapOf(
+            "origin_address" to "Rua Caetana Gatti, Colonias do Marçal, São João del Rei",
+            "destination_address" to "Avenida Presidente Castelo Branco, Centros, São João del Rei",
+        )
+        guard.rememberAcceptedOffer(original, 1_000)
+        assertNotNull(guard.recentDuplicateReason(noisyBoth, 2_000))
+    }
+
+    @Test
+    fun `99 nao duplica com endereco truncado sem numero nem com abreviacao`() {
+        val original = mapOf(
+            "platform_name" to "99", "valor_bruto" to "R$ 15,80",
+            "km_total" to 5.8, "minutos_total" to 15,
+            "origin_address" to "Campos Distribuidora, Rua Sena Madureira - Pontilhão",
+            "destination_address" to "Avenida Leite de Castro, Centro - São João del Rei",
+        )
+        val reread = original + mapOf(
+            "origin_address" to "Campos Distribuidora, R. Sena Madureira",
+            "destination_address" to "Av. Leite de Castro, Centros - São João del Rei",
+        )
+        guard.rememberAcceptedOffer(original, 1_000)
+        assertNotNull(guard.recentDuplicateReason(reread, 2_000))
+    }
+
+    @Test
+    fun `prefixo sem numero nao engole endereco numerado distinto`() {
+        val withoutNumber = uber + mapOf(
+            "origin_address" to "Rua das Flores, 10 - Centro",
+            "destination_address" to "Av. Brasil",
+        )
+        val withNumber = withoutNumber + ("destination_address" to "Av. Brasil, 42")
+        guard.rememberAcceptedOffer(withoutNumber, 1_000)
+        assertNull(guard.recentDuplicateReason(withNumber, 2_000))
     }
 
     @Test
@@ -171,6 +241,109 @@ class RideOfferDuplicateGuardTest {
             )
 
         assertTrue(guard.hasReliableMoveSjOfferData(offer))
+    }
+
+    @Test
+    fun `99 leitura parcial com 1 trecho ou rota estimada enriquece mesma sessao ao ler 2 trechos`() {
+        val partial = mapOf(
+            "local_offer_id" to "live-99-1",
+            "platform_name" to "99",
+            "valor_bruto" to "R$ 15,80",
+            "km_total" to 0.2,
+            "minutos_total" to 3,
+            "stats_incomplete" to true,
+            "origin_address" to "Rua da Prata, 100 - Centro",
+            "destination_address" to "",
+        )
+        guard.rememberAcceptedOffer(partial, 1_000L)
+
+        val complete = mapOf(
+            "platform_name" to "99",
+            "valor_bruto" to "R$ 15,80",
+            "km_total" to 5.8,
+            "minutos_total" to 18,
+            "origin_address" to "Rua da Prata, 100 - Centro",
+            "destination_address" to "Av. Leite de Castro, 50 - Fabricas",
+        )
+        val res = guard.resolveOffer(complete, 2_000L, originatingPlatformHint = "99")
+        assertTrue(res is OfferResolution.Enrich)
+        val enrich = res as OfferResolution.Enrich
+        assertEquals("live-99-1", enrich.existingOfferId)
+        assertEquals(5.8, enrich.mergedOfferData["km_total"] as Double, 0.001)
+        assertEquals("Av. Leite de Castro, 50 - Fabricas", enrich.mergedOfferData["destination_address"])
+    }
+
+    @Test
+    fun `reclassificacao Uber para 99 bloqueia duplicata da sessao ativa mas preserva simultaneas reais`() {
+        val uberOffer = uber + mapOf(
+            "local_offer_id" to "live-uber-77",
+            "valor_bruto" to "R$ 20,20",
+            "km_total" to 6.6,
+            "minutos_total" to 18,
+            "origin_address" to "Rua Caetana Gatti, Colônia do Marçal",
+            "destination_address" to "Avenida Presidente Castelo Branco, Tiradentes",
+        )
+        guard.rememberAcceptedOffer(uberOffer, 1_000L)
+
+        val reclassified = uberOffer + mapOf("platform_name" to "99")
+        val blocked = guard.resolveOffer(
+            reclassified,
+            2_000L,
+            originatingPlatformHint = "Uber",
+        )
+        assertTrue(blocked is OfferResolution.Duplicate)
+
+        val genuineSimultaneous = guard.resolveOffer(
+            reclassified,
+            2_000L,
+            originatingPlatformHint = "99",
+        )
+        assertTrue(genuineSimultaneous is OfferResolution.New)
+    }
+
+    @Test
+    fun `histerese fecha sessao apos sumico do card permitindo nova corrida com mesmo preco`() {
+        val first = uber + ("local_offer_id" to "live-uber-1")
+        guard.rememberAcceptedOffer(first, 1_000L)
+
+        // Two misses are still inside grace window -> keeps blocking.
+        guard.onNoOfferFrame("Uber", 2_000L)
+        guard.onNoOfferFrame("Uber", 3_000L)
+        assertTrue(guard.resolveOffer(uber, 3_200L) is OfferResolution.Duplicate)
+
+        // Three misses AND >= 2.5s elapsed -> session closes, next ride is read as NEW.
+        guard.onNoOfferFrame("Uber", 4_000L)
+        guard.onNoOfferFrame("Uber", 5_000L)
+        guard.onNoOfferFrame("Uber", 6_000L)
+        assertTrue(guard.resolveOffer(uber, 6_200L) is OfferResolution.New)
+    }
+
+    @Test
+    fun `expiracao explicita libera imediatamente a proxima corrida`() {
+        val first = uber + ("local_offer_id" to "live-uber-2")
+        guard.rememberAcceptedOffer(first, 1_000L)
+        guard.expireActiveSession("Uber")
+        assertTrue(guard.resolveOffer(uber, 1_500L) is OfferResolution.New)
+    }
+
+    @Test
+    fun `enriquecimento Uber completa endereco vazio sem criar segunda corrida`() {
+        val partial = uber + mapOf(
+            "local_offer_id" to "live-uber-partial",
+            "origin_address" to "",
+            "destination_address" to "Av. Brasil, 42 - Centro",
+        )
+        guard.rememberAcceptedOffer(partial, 1_000L)
+
+        val complete = uber + mapOf(
+            "origin_address" to "Rua das Flores, 10 - Centro",
+            "destination_address" to "Av. Brasil, 42 - Centro",
+        )
+        val res = guard.resolveOffer(complete, 2_000L)
+        assertTrue(res is OfferResolution.Enrich)
+        val enrich = res as OfferResolution.Enrich
+        assertEquals("live-uber-partial", enrich.existingOfferId)
+        assertEquals("Rua das Flores, 10 - Centro", enrich.mergedOfferData["origin_address"])
     }
 
     private fun moveSjOffer(

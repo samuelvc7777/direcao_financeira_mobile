@@ -92,4 +92,31 @@ class RideOfferNotificationFormatterTest {
         assertEquals("R$ 23,50 em 99", content.expandedTitle)
         assertTrue(content.inboxLines.contains("Ganho/km: R$ 11,75/km"))
     }
+
+    @Test
+    fun `local_offer_id mantem o mesmo notificationId durante enriquecimento`() {
+        val first = RideOfferNotificationFormatter.format(
+            mapOf(
+                "local_offer_id" to "live-99-42",
+                "platform_name" to "99",
+                "valor_bruto" to "R$ 15,80",
+                "km_total" to 0.2,
+                "minutos_total" to 3,
+                "origin_address" to "Rua A, 10",
+                "destination_address" to "",
+            ),
+        )
+        val enriched = RideOfferNotificationFormatter.format(
+            mapOf(
+                "local_offer_id" to "live-99-42",
+                "platform_name" to "99",
+                "valor_bruto" to "R$ 15,80",
+                "km_total" to 5.8,
+                "minutos_total" to 18,
+                "origin_address" to "Rua A, 10",
+                "destination_address" to "Rua B, 20",
+            ),
+        )
+        assertEquals(first.notificationId, enriched.notificationId)
+    }
 }

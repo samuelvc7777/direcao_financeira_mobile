@@ -26,6 +26,40 @@ class OfferPlatformClassifierTest {
     }
 
     @Test
+    fun `nao reclassifica janela Uber para 99 apenas com bolha 99 solta sem marcador forte`() {
+        val lines = linesOf(
+            "99",
+            "R$ 20,20",
+            "4,89 (192)",
+            "7 min (2.2 km)",
+            "Rua Caetana Gatti, Colônia do Marçal",
+            "11 minutos (4.4 km)",
+            "Av. Presidente Castelo Branco",
+            "Aceitar",
+        )
+        val joined = lines.joinToString("\n") { it.text }
+        assertNull(OfferPlatformClassifier.classify(joined, lines, platformHint = "Uber"))
+
+        val strong99 = linesOf(
+            "R$ 15,80",
+            "Perfil Premium",
+            "3min (200m)",
+            "Rua A",
+            "12min (5km)",
+            "Rua B",
+            "Aceitar por R$ 15,80",
+        )
+        assertEquals(
+            "99",
+            OfferPlatformClassifier.classify(
+                strong99.joinToString("\n") { it.text },
+                strong99,
+                platformHint = "Uber",
+            ),
+        )
+    }
+
+    @Test
     fun `classifica 99, MoveSj e MeLevaSJ corretamente`() {
         val l99 = linesOf("R$ 15,80", "Perfil Premium", "3min (200m)", "Rua A", "12min (5km)", "Rua B", "Aceitar por R$ 15,80")
         assertEquals("99", OfferPlatformClassifier.classify(l99.joinToString("\n") { it.text }, l99))

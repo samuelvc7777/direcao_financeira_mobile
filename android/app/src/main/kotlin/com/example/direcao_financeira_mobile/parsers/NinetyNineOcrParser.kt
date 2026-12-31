@@ -118,9 +118,14 @@ class NinetyNineOcrParser {
         val parsed = parseOffer(cardLines.joinToString("\n"), cardLines) ?: return null
         val headerLines = regions.headerLines.map { it.text }
         val profileLines = regions.profileLines.map { it.text }
-        val routeLines = regions.routeLines.map { it.text }
+        val routeLines = regions.routeLines
         val passengerName = extractPassengerName(profileLines)
-        val addresses = extractAddresses(routeLines, passengerName)
+        val positionedAddresses = extractPositionedAddressesFromRouteStats(routeLines, passengerName)
+        val addresses = if (positionedAddresses.first != null || positionedAddresses.second != null) {
+            positionedAddresses
+        } else {
+            extractAddresses(routeLines.map { it.text }, passengerName)
+        }
 
         return parsed.toMutableMap().apply {
             put("passenger_name", passengerName ?: parsed["passenger_name"]?.toString().orEmpty())
@@ -142,6 +147,8 @@ class NinetyNineOcrParser {
             )
         }
     }
+
+    internal fun countRouteStats(rawText: String): Int = statsRegex.findAll(rawText).count()
 
     private fun buildDynamicRegions(ocrLines: List<OcrLine>): NinetyNineOcrRegions {
         val lines =
@@ -214,6 +221,43 @@ class NinetyNineOcrParser {
                 .distinct()
 
         return firstAndLastAddress(candidates)
+    }
+
+    private fun extractPositionedAddressesFromRouteStats(
+        lines: List<OcrLine>,
+        passengerName: String?,
+    ): Pair<String?, String?> {
+        val sorted = lines
+            .map { it.copy(text = it.text.trim()) }
+            .filter { it.text.isNotEmpty() }
+            .sortedWith(compareBy<OcrLine> { it.top }.thenBy { it.left })
+        val addresses = mutableListOf<String>()
+
+        sorted.forEachIndexed { index, anchor ->
+            if (!statsRegex.containsMatchIn(anchor.text)) {
+                return@forEachIndexed
+            }
+            val lineHeight = (anchor.bottom - anchor.top).coerceAtLeast(1)
+            val addressParts = mutableListOf<String>()
+            extractAddressFromStatLine(anchor.text, passengerName)?.let(addressParts::add)
+            var lastBottom = anchor.bottom
+            for (i in index + 1 until sorted.size) {
+                val candidate = sorted[i]
+                if (statsRegex.containsMatchIn(candidate.text)) break
+                // Ignore unrelated map labels, buttons, or notifications far below or horizontally misaligned.
+                if (candidate.top - lastBottom > (lineHeight * 2.5).toInt()) break
+                if (kotlin.math.abs(candidate.left - anchor.left) > lineHeight * 4) continue
+                if (isAddressCandidate(candidate.text, passengerName)) {
+                    addressParts.add(candidate.text)
+                    lastBottom = maxOf(lastBottom, candidate.bottom)
+                    continue
+                }
+                if (addressParts.isNotEmpty()) break
+            }
+            joinAddressParts(addressParts)?.let(addresses::add)
+        }
+
+        return firstAndLastAddress(addresses.distinct())
     }
 
     private fun extractAddressesFromRouteStats(

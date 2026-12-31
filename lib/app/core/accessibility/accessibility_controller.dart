@@ -9,6 +9,7 @@ import 'package:get_storage/get_storage.dart';
 
 import '../config/app_environment.dart';
 import '../../data/datasources/ride_local_datasource.dart';
+import '../../data/models/ride_model.dart';
 import '../../domain/entities/detected_ride_draft_entity.dart';
 import '../../domain/entities/costs_gains_settings_entity.dart';
 import '../../domain/services/resolved_google_api_key_service.dart';
@@ -36,6 +37,9 @@ class AccessibilityController extends GetxController
   final GetStorage storage;
   final _offers = RecentOfferCache();
   final _deduplicator = OfferDeduplicator(window: const Duration(seconds: 15));
+  final Set<String> _inFlightOfferKeys = {};
+  final Map<String, int> _rideIdByLocalOfferId = {};
+  static const _maxTrackedLocalOfferIds = 64;
   late final _pickup = PickupTracker(
     _offers,
     isPending: (offer) async {
@@ -110,6 +114,8 @@ class AccessibilityController extends GetxController
   void resetPickupDetection() {
     _pickup.reset();
     _deduplicator.clear();
+    _inFlightOfferKeys.clear();
+    _rideIdByLocalOfferId.clear();
     unawaited(_clearPhotoTest());
   }
 
@@ -444,33 +450,37 @@ class AccessibilityController extends GetxController
   Future<bool> _handleRaceDetected(dynamic arguments) async {
     if (arguments is Map) {
       final data = Map<String, dynamic>.from(arguments);
-    final legs = data.remove('offer_legs');
-    final legsError = data.remove('legs_error') == true;
-    final fromPhotos = data.remove('from_photos') == true;
-    final sourceCode = data.remove('capture_source')?.toString();
-    final localOfferId = data.remove('local_offer_id')?.toString();
-    final externalOfferId = data.remove('external_offer_id')?.toString();
-    final source = OfferSource.fromRaw(
-      sourceCode: sourceCode,
-      fromPhotos: fromPhotos,
-    );
-    lastRaceData.value = data;
+      final legs = data.remove('offer_legs');
+      final legsError = data.remove('legs_error') == true;
+      final fromPhotos = data.remove('from_photos') == true;
+      final isEnrichment = data.remove('is_enrichment') == true;
+      final sourceCode = data.remove('capture_source')?.toString();
+      final localOfferId = data.remove('local_offer_id')?.toString();
+      final externalOfferId = data.remove('external_offer_id')?.toString();
+      data.remove('route_enriched');
+      data.remove('stats_incomplete');
+      final source = OfferSource.fromRaw(
+        sourceCode: sourceCode,
+        fromPhotos: fromPhotos,
+      );
+      lastRaceData.value = data;
 
-    _debugLog(
-      'Corrida detectada pelo Accessibility Service: ${_rideLogSummary(data)}',
-    );
-    return _persistDetectedRide(
-      data,
-      legs,
-      legsError,
-      fromPhotos,
-      source: source,
-      localOfferId: localOfferId,
-      externalOfferId: externalOfferId,
-    );
+      _debugLog(
+        'Corrida detectada pelo Accessibility Service: ${_rideLogSummary(data)}',
+      );
+      return _persistDetectedRide(
+        data,
+        legs,
+        legsError,
+        fromPhotos,
+        source: source,
+        localOfferId: localOfferId,
+        externalOfferId: externalOfferId,
+        isEnrichment: isEnrichment,
+      );
+    }
+    return false;
   }
-  return false;
-}
 
   Future<bool> _persistDetectedRide(
     Map<String, dynamic> data,
@@ -480,6 +490,7 @@ class AccessibilityController extends GetxController
     required OfferSource source,
     String? localOfferId,
     String? externalOfferId,
+    bool isEnrichment = false,
   }) async {
     if (!Get.isRegistered<CreateDetectedRideUseCase>()) {
       return false;
@@ -491,42 +502,176 @@ class AccessibilityController extends GetxController
       return false;
     }
 
+    final normalizedLocalId = localOfferId?.trim() ?? '';
+    if (normalizedLocalId.isNotEmpty) {
+      final existingId = _rideIdByLocalOfferId[normalizedLocalId];
+      if (existingId != null && Get.isRegistered<IRideLocalDataSource>()) {
+        return _enrichExistingPendingRide(
+          existingId: existingId,
+          incoming: ride,
+          data: data,
+          legs: legs,
+          legsError: legsError,
+          fromPhotos: fromPhotos,
+          localOfferId: normalizedLocalId,
+          externalOfferId: externalOfferId,
+        );
+      }
+      if (isEnrichment && existingId == null) {
+        _debugLog('Enriquecimento sem registro local prévio; seguindo como inserção única.');
+      }
+    }
+
+    final reservationKey = _buildInFlightKey(
+      ride,
+      source: source,
+      localOfferId: normalizedLocalId,
+    );
+    if (_inFlightOfferKeys.contains(reservationKey)) {
+      _debugLog('Corrida detectada ignorada: gravação equivalente já em andamento.');
+      return false;
+    }
+
     if (_deduplicator.isDuplicate(
       ride,
       source: source,
       externalOfferId: externalOfferId,
+      localOfferId: normalizedLocalId,
     )) {
       _debugLog('Corrida detectada ignorada por dedupe independente por plataforma.');
       return false;
     }
 
-    final result = await Get.find<CreateDetectedRideUseCase>()(ride);
-    result.fold(
-      (failure) => developer.log(
-        'Erro ao salvar corrida detectada localmente: ${failure.message}',
-      ),
-      (id) {
-        _deduplicator.remember(
-          ride,
-          source: source,
-          externalOfferId: externalOfferId,
-        );
-        if (!isClosed && data['detected_at_epoch_ms'] is num) {
-          _offers.remember(
-            id,
+    // Reserve synchronously BEFORE awaiting persistence to eliminate concurrent duplicate inserts.
+    _inFlightOfferKeys.add(reservationKey);
+    try {
+      final result = await Get.find<CreateDetectedRideUseCase>()(ride);
+      result.fold(
+        (failure) => developer.log(
+          'Erro ao salvar corrida detectada localmente: ${failure.message}',
+        ),
+        (id) {
+          _deduplicator.remember(
             ride,
-            legs,
-            legsError: legsError,
-            fromPhotos: fromPhotos,
-            localOfferId: localOfferId,
+            source: source,
             externalOfferId: externalOfferId,
+            localOfferId: normalizedLocalId,
           );
-        }
-        _debugLog('Corrida detectada salva localmente como PENDING.');
-        _refreshJourneyRides();
-      },
+          if (normalizedLocalId.isNotEmpty) {
+            _trackLocalOfferId(normalizedLocalId, id);
+          }
+          if (!isClosed && data['detected_at_epoch_ms'] is num) {
+            _offers.remember(
+              id,
+              ride,
+              legs,
+              legsError: legsError,
+              fromPhotos: fromPhotos,
+              localOfferId: localOfferId,
+              externalOfferId: externalOfferId,
+            );
+          }
+          _debugLog('Corrida detectada salva localmente como PENDING.');
+          _refreshJourneyRides();
+        },
+      );
+      return result.isRight();
+    } finally {
+      _inFlightOfferKeys.remove(reservationKey);
+    }
+  }
+
+  Future<bool> _enrichExistingPendingRide({
+    required int existingId,
+    required DetectedRideDraftEntity incoming,
+    required Map<String, dynamic> data,
+    required Object? legs,
+    required bool legsError,
+    required bool fromPhotos,
+    required String localOfferId,
+    String? externalOfferId,
+  }) async {
+    final local = Get.find<IRideLocalDataSource>();
+    final existing = await local.getPendingRideById(existingId);
+    if (existing == null || existing.status != 'PENDING') {
+      return false;
+    }
+    String pickText(String current, String? candidate) {
+      final trimmedCandidate = candidate?.trim() ?? '';
+      if (trimmedCandidate.isEmpty) return current;
+      final currentLower = current.toLowerCase();
+      if (current.trim().isEmpty ||
+          currentLower.contains('nao informad') ||
+          trimmedCandidate.length > current.trim().length) {
+        return trimmedCandidate;
+      }
+      return current;
+    }
+
+    final mergedOrigin = pickText(existing.origin, incoming.originAddress);
+    final mergedDest = pickText(existing.destination, incoming.destinationAddress);
+    final useIncomingMetrics = incoming.totalKm > 0 && incoming.totalTimeSeconds > 0;
+    final totalKm = useIncomingMetrics ? incoming.totalKm : existing.totalKm;
+    final totalTimeSeconds =
+        useIncomingMetrics ? incoming.totalTimeSeconds : existing.totalTimeSeconds;
+    final totalMinutes = (totalTimeSeconds / 60).round();
+    final updated = RideModel(
+      id: existing.id,
+      status: existing.status,
+      appName: existing.appName,
+      paymentMethod: existing.paymentMethod,
+      createdAt: existing.createdAt,
+      grossValueCents: existing.grossValueCents,
+      date: existing.date,
+      time: existing.time,
+      origin: mergedOrigin,
+      destination: mergedDest,
+      rideType: existing.rideType ?? incoming.rideType,
+      passenger: pickText(existing.passenger, incoming.passengerName),
+      passengerRating: existing.passengerRating ?? incoming.passengerRating,
+      totalKm: totalKm,
+      totalTimeSeconds: totalTimeSeconds,
+      durationMinutes: totalMinutes,
+      gainPerKmCents: _calculateGainPerKmCents(
+        grossValueCents: existing.grossValueCents,
+        totalKm: totalKm,
+      ),
+      gainPerHourCents: _calculateGainPerHourCents(
+        grossValueCents: existing.grossValueCents,
+        totalMinutes: totalMinutes,
+      ),
     );
-    return result.isRight();
+    await local.updatePendingRide(updated);
+    if (!isClosed && data['detected_at_epoch_ms'] is num) {
+      _offers.remember(
+        existing.id,
+        updated.toDetectedRideDraft(),
+        legs,
+        legsError: legsError,
+        fromPhotos: fromPhotos,
+        localOfferId: localOfferId,
+        externalOfferId: externalOfferId,
+      );
+    }
+    _refreshJourneyRides();
+    return true;
+  }
+
+  String _buildInFlightKey(
+    DetectedRideDraftEntity ride, {
+    required OfferSource source,
+    required String localOfferId,
+  }) {
+    if (localOfferId.isNotEmpty) return '${source.code}:id:$localOfferId';
+    return '${source.code}:${canonicalOfferPlatform(ride.platformName)}:${ride.grossValueCents}:${ride.totalKm.toStringAsFixed(2)}:${ride.totalTimeSeconds}';
+  }
+
+  void _trackLocalOfferId(String localOfferId, int rideId) {
+    _rideIdByLocalOfferId.remove(localOfferId);
+    _rideIdByLocalOfferId[localOfferId] = rideId;
+    while (_rideIdByLocalOfferId.length > _maxTrackedLocalOfferIds) {
+      _rideIdByLocalOfferId.remove(_rideIdByLocalOfferId.keys.first);
+    }
   }
 
   void _refreshJourneyRides() {
@@ -613,12 +758,31 @@ class AccessibilityController extends GetxController
       return 0;
     }
 
-    final normalized = text
-        .replaceAll(RegExp(r'[^0-9,\.]'), '')
-        .replaceAll('.', '')
-        .replaceAll(',', '.');
+    final clean = text.replaceAll(RegExp(r'[^0-9,\.]'), '');
+    if (clean.isEmpty) {
+      return 0;
+    }
+
+    String normalized;
+    if (clean.contains(',') && clean.contains('.')) {
+      if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) {
+        normalized = clean.replaceAll('.', '').replaceAll(',', '.');
+      } else {
+        normalized = clean.replaceAll(',', '');
+      }
+    } else if (clean.contains(',')) {
+      normalized = clean.replaceAll(',', '.');
+    } else {
+      final dotParts = clean.split('.');
+      if (dotParts.length == 2 && dotParts[1].length <= 2) {
+        normalized = clean;
+      } else {
+        normalized = clean.replaceAll('.', '');
+      }
+    }
+
     final value = double.tryParse(normalized) ?? 0.0;
-    return (value * 100).round();
+    return value.isFinite && value > 0 ? (value * 100).round() : 0;
   }
 
   double _toDouble(dynamic rawValue) {

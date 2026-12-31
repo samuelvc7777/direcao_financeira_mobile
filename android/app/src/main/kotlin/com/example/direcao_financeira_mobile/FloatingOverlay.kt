@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import androidx.core.graphics.ColorUtils
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -42,6 +43,7 @@ class FloatingOverlay(
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var currentLayoutParams: WindowManager.LayoutParams? = null
+    @Volatile private var lastWindowBounds: Rect? = null
     private var isShowing = false
     private var renderedMode: OfferOverlayMode = OfferOverlayMode.HIDDEN
     private var multiCollapsed = false
@@ -138,6 +140,11 @@ class FloatingOverlay(
 
     fun activeOfferCount(): Int = evaluator.snapshot(SystemClock.elapsedRealtime()).totalActive
 
+    fun currentWindowBounds(): Rect? {
+        if (!isShowing) return null
+        return lastWindowBounds?.let { Rect(it) }
+    }
+
     fun stateLabel(): String {
         val snap = evaluator.snapshot(SystemClock.elapsedRealtime())
         return when {
@@ -168,6 +175,7 @@ class FloatingOverlay(
             }
         }
         isShowing = false
+        lastWindowBounds = null
         overlayView = null
         cardView = null
         metricsRow = null
@@ -906,8 +914,15 @@ class FloatingOverlay(
         runCatching {
             wm.addView(container, params)
             isShowing = true
+            lastWindowBounds = Rect(
+                params.x,
+                params.y,
+                params.x + container.measuredWidth,
+                params.y + container.measuredHeight,
+            )
             debugLog("$lockLogPrefix overlay_add_view_success mode=$renderedMode")
         }.onFailure { error ->
+            lastWindowBounds = null
             debugLog("$lockLogPrefix overlay_add_view_failure ${error.message}")
         }
     }
@@ -1066,6 +1081,12 @@ class FloatingOverlay(
                     hasMoved = hasMoved || kotlin.math.abs(deltaX) > dpToPx(4f) || kotlin.math.abs(deltaY) > dpToPx(4f)
                     params.x = (startX + deltaX).coerceIn(0, maxX)
                     params.y = (startY + deltaY).coerceIn(0, maxY)
+                    lastWindowBounds = Rect(
+                        params.x,
+                        params.y,
+                        params.x + overlay.width,
+                        params.y + overlay.height,
+                    )
                     runCatching { windowManager?.updateViewLayout(overlay, params) }
                     true
                 }

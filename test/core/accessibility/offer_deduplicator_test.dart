@@ -104,4 +104,56 @@ void main() {
     }
     expect(saved, 1);
   });
+
+  test('deduplica endereco sem numero truncado e abreviacoes brasileiras sem misturar numeros', () {
+    final deduper = OfferDeduplicator(now: () => baseTime);
+    final original = draft(
+      platform: 'Uber',
+      cents: 2020,
+      km: 6.6,
+      seconds: 1080,
+      origin: 'Rua Caetana Gatti, Colônia do Marçal, São João del Rei',
+      destination: 'Avenida Presidente Castelo Branco, Tiradentes (Rural), Tiradentes',
+    );
+    deduper.remember(original, source: OfferSource.live);
+
+    final reread = draft(
+      platform: 'Uber',
+      cents: 2020,
+      km: 6.6,
+      seconds: 1080,
+      origin: 'R. Caetana Gatti, Colônia do Marçal',
+      destination: 'Av. Presidente Castelo Branco',
+    );
+    expect(deduper.isDuplicate(reread, source: OfferSource.live), isTrue);
+
+    final numberedA = draft(
+      platform: 'Uber',
+      cents: 1550,
+      km: 8.2,
+      seconds: 1140,
+      origin: 'Rua Comendador Bastos, 12 - Centro',
+      destination: 'Av. Brasil, 42 - Centro',
+    );
+    deduper.remember(numberedA, source: OfferSource.live);
+
+    final numberedB = draft(
+      platform: 'Uber',
+      cents: 1550,
+      km: 8.2,
+      seconds: 1140,
+      origin: 'Rua Comendador Bastos, 12 - Centro',
+      destination: 'Av. Brasil, 420 - Centro',
+    );
+    final differentStreet = draft(
+      platform: 'Uber',
+      cents: 1550,
+      km: 8.2,
+      seconds: 1140,
+      origin: 'Rua Comendador Barros, 12 - Centro',
+      destination: 'Av. Brasil, 42 - Centro',
+    );
+    expect(deduper.isDuplicate(numberedB, source: OfferSource.live), isFalse);
+    expect(deduper.isDuplicate(differentStreet, source: OfferSource.live), isFalse);
+  });
 }

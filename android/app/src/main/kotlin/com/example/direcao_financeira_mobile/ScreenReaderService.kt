@@ -53,7 +53,8 @@ class ScreenReaderService : AccessibilityService() {
     private val googlePhotosPackage = "com.google.android.apps.photos"
 
     private val minimumPlatformIntervalMs = 350L
-    private val minimumScreenshotIntervalMs = 220L
+    // AOSP enforces a hard 333ms minimum between takeScreenshot calls.
+    private val minimumScreenshotIntervalMs = 350L
     private val maxRetryAttempts = 3
     private val maxMoveSjAttempts = 2
     private val maxPhotoAttempts = 3
@@ -624,7 +625,7 @@ class ScreenReaderService : AccessibilityService() {
         recognizer.process(image)
             .addOnSuccessListener(ocrExecutor) { visionText ->
                 try {
-                    handleVisionText(task, scaled.height, visionText, callback)
+                    handleVisionText(task, scaled.width, scaled.height, visionText, callback)
                 } catch (error: Throwable) {
                     callback.onFailure("ocr_parse_failure", error, shouldRetry = true)
                 } finally {
@@ -663,6 +664,7 @@ class ScreenReaderService : AccessibilityService() {
 
     private fun handleVisionText(
         task: CaptureTask<Bitmap>,
+        imageWidth: Int,
         imageHeight: Int,
         visionText: Text,
         callback: RecognitionCallback,
@@ -709,12 +711,33 @@ class ScreenReaderService : AccessibilityService() {
         }
 
         if (isExpiredRideRequestOcrText(visionText.text, lines)) {
+            rideOfferDuplicateGuard.expireActiveSession(task.platformHint, task.source)
             callback.onNoOffer("expired_ride_request")
             return
         }
 
+        // Ignore OCR lines obscured by our own traffic-light overlay (zero flicker, no extra permissions).
+        val overlayRect = floatingOverlay?.currentWindowBounds()?.let { rect ->
+            scaleOverlayRectToImage(rect, imageWidth, imageHeight)
+        }
+        val effectiveRawLines = if (overlayRect != null) {
+            rawLines.filterNot { isLineInsideOverlay(it, overlayRect) }
+        } else {
+            rawLines
+        }
+        val effectiveText = if (effectiveRawLines.size == rawLines.size) {
+            visionText.text
+        } else {
+            effectiveRawLines.joinToString("\n") { it.text }
+        }
+        val effectiveLines = effectiveRawLines.map { it.text }
+
         // Verify actual platform visible in the image (never trust stale originating package blindly!).
-        val classified = OfferPlatformClassifier.classify(visionText.text, rawLines)
+        val classified = OfferPlatformClassifier.classify(
+            effectiveText,
+            effectiveRawLines,
+            platformHint = task.platformHint,
+        )
         val effectivePlatform = when {
             classified != null -> {
                 if (classified != task.platformHint) {
@@ -727,7 +750,7 @@ class ScreenReaderService : AccessibilityService() {
                 }
                 classified
             }
-            hasConflictingPriceOffer(visionText.text) -> {
+            hasConflictingPriceOffer(effectiveText) -> {
                 diagnostics.recordDiscard(task.platformHint, "ambiguous_platform")
                 callback.onNoOffer("ambiguous_platform")
                 return
@@ -737,7 +760,7 @@ class ScreenReaderService : AccessibilityService() {
 
         val parsedPair: Pair<Map<String, Any>, List<String>>? = when (effectivePlatform) {
             "Uber" -> {
-                val uberLines = OfferOcrLines.uber(rawLines)
+                val uberLines = OfferOcrLines.uber(effectiveRawLines)
                 val labels = uberLines.map { it.text }
                 val offer = uberOcrParser.parsePositionedOffer(labels.joinToString("\n"), uberLines)
                 offer?.let {
@@ -746,22 +769,30 @@ class ScreenReaderService : AccessibilityService() {
                 }
             }
             "99" -> {
-                val norm = OfferOcrLines.normalize(rawLines)
+                val norm = OfferOcrLines.normalize(effectiveRawLines)
                 val ninetyNineLines = norm.map {
                     NinetyNineOcrParser.OcrLine(it.text, it.left, it.top, it.right, it.bottom)
                 }
                 val labels = norm.map { it.text }
-                ninetyNineOcrParser.parsePositionedOffer(labels.joinToString("\n"), ninetyNineLines)
-                    ?.let { it to labels }
+                val joined = labels.joinToString("\n")
+                val statsCount = ninetyNineOcrParser.countRouteStats(joined)
+                if (statsCount < 2 && task.attempt < maxRetryAttempts) {
+                    callback.onNoOffer("99_partial_stats_retry", shouldRetry = true)
+                    return
+                }
+                ninetyNineOcrParser.parsePositionedOffer(joined, ninetyNineLines)?.let { offer ->
+                    val tagged = if (statsCount < 2) offer + ("stats_incomplete" to true) else offer
+                    tagged to labels
+                }
             }
             "MeLevaSJ" -> {
-                val norm = OfferOcrLines.normalize(rawLines)
-                meLevaSjParser.parsePositionedOcrOffer(visionText.text, norm)
+                val norm = OfferOcrLines.normalize(effectiveRawLines)
+                meLevaSjParser.parsePositionedOcrOffer(effectiveText, norm)
                     ?.let { it to norm.map { l -> l.text } }
             }
             "MoveSj" -> {
-                val norm = OfferOcrLines.normalize(rawLines)
-                moveSjParser.parsePositionedOcrOffer(visionText.text, norm)
+                val norm = OfferOcrLines.normalize(effectiveRawLines)
+                moveSjParser.parsePositionedOcrOffer(effectiveText, norm)
                     ?.let { it to norm.map { l -> l.text } }
             }
             else -> null
@@ -773,9 +804,14 @@ class ScreenReaderService : AccessibilityService() {
         }
 
         val navDetected = observeNavigation(effectivePlatform, visionText, imageHeight)
-        if (!navDetected && shouldRetryForPlatform(effectivePlatform, lines, task.attempt)) {
+        if (!navDetected && shouldRetryForPlatform(effectivePlatform, effectiveLines, task.attempt)) {
             callback.onNoOffer("parse_incomplete", shouldRetry = true)
         } else {
+            rideOfferDuplicateGuard.onNoOfferFrame(
+                effectivePlatform,
+                SystemClock.elapsedRealtime(),
+                OfferCaptureSource.LIVE,
+            )
             callback.onNoOffer(if (navDetected) "navigation_detected" else "no_offer_detected")
         }
     }
@@ -819,6 +855,7 @@ class ScreenReaderService : AccessibilityService() {
                     source = processed.source,
                     captureId = processed.captureId,
                     classifiedPlatform = processed.platform,
+                    originatingPlatformHint = processed.platformHint,
                 )
             }
         }
@@ -848,6 +885,7 @@ class ScreenReaderService : AccessibilityService() {
                 processed.offerData + mapOf(
                     "km_total" to estimate.first,
                     "minutos_total" to estimate.second,
+                    "route_enriched" to true,
                 )
             } else {
                 processed.offerData
@@ -858,7 +896,14 @@ class ScreenReaderService : AccessibilityService() {
                     diagnostics.recordDiscard(diagnosticApp(processed.source, processed.platform), "stale_route_enrichment")
                     return@post
                 }
-                processOffer(enriched, processed.lines, processed.source, processed.captureId, processed.platform)
+                processOffer(
+                    offerData = enriched,
+                    lines = processed.lines,
+                    source = processed.source,
+                    captureId = processed.captureId,
+                    classifiedPlatform = processed.platform,
+                    originatingPlatformHint = processed.platformHint,
+                )
             }
         }
     }
@@ -869,6 +914,7 @@ class ScreenReaderService : AccessibilityService() {
         source: OfferCaptureSource,
         captureId: Long,
         classifiedPlatform: String,
+        originatingPlatformHint: String = classifiedPlatform,
     ) {
         if (offerData.isEmpty() || !SettingsManager.shouldShowTrafficLight()) return
         if (!isMeaningfulOffer(offerData)) {
@@ -892,11 +938,44 @@ class ScreenReaderService : AccessibilityService() {
         }
 
         val nowElapsed = SystemClock.elapsedRealtime()
-        val duplicateReason = rideOfferDuplicateGuard.recentDuplicateReason(offerData, nowElapsed, source = source)
-        if (duplicateReason != null) {
-            diagnostics.record(diagApp, "duplicate")
-            diagnostics.recordDiscard(diagApp, "duplicate_$duplicateReason")
-            return
+        val resolution = rideOfferDuplicateGuard.resolveOffer(
+            offerData = offerData,
+            nowElapsed = nowElapsed,
+            source = source,
+            originatingPlatformHint = originatingPlatformHint,
+        )
+        when (resolution) {
+            is OfferResolution.Duplicate -> {
+                diagnostics.record(diagApp, "duplicate")
+                diagnostics.recordDiscard(diagApp, "duplicate_${resolution.reason}")
+                return
+            }
+            is OfferResolution.Enrich -> {
+                val legsMap = if (lines == null) null else runCatching {
+                    OfferLegs.extract(resolution.mergedOfferData, lines)["offer_legs"] as? Map<*, *>
+                }.getOrNull()
+                val enrichedIdentity = OfferIdentity.fromOfferData(
+                    captureId = captureId,
+                    platform = appKey,
+                    source = source,
+                    detectedAtEpochMs = System.currentTimeMillis(),
+                    offerData = resolution.mergedOfferData + ("local_offer_id" to resolution.existingOfferId),
+                    legs = legsMap,
+                )
+                val enrichedPayload = enrichedIdentity.toPayloadMap(resolution.mergedOfferData) + ("is_enrichment" to true)
+                diagnostics.recordDiscard(diagApp, "session_enriched_${resolution.reason}")
+                runCatching {
+                    floatingOverlay?.show(enrichedPayload)
+                }
+                if (source == OfferCaptureSource.LIVE) {
+                    rideOfferNotificationDispatcher?.show(enrichedPayload)
+                }
+                if (source != OfferCaptureSource.SIMULATION) {
+                    notifyFlutter(enrichedPayload, lines, source == OfferCaptureSource.GOOGLE_PHOTOS)
+                }
+                return
+            }
+            OfferResolution.New -> Unit
         }
 
         val legsMap = if (lines == null) null else runCatching {
@@ -1249,6 +1328,32 @@ class ScreenReaderService : AccessibilityService() {
         return Normalizer.normalize(value, Normalizer.Form.NFD)
             .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
             .lowercase()
+    }
+
+    private fun scaleOverlayRectToImage(
+        screenRect: android.graphics.Rect,
+        imageWidth: Int,
+        imageHeight: Int,
+    ): android.graphics.Rect {
+        val screenWidth = resources.displayMetrics.widthPixels.coerceAtLeast(1)
+        val screenHeight = resources.displayMetrics.heightPixels.coerceAtLeast(1)
+        val scaleX = imageWidth.toFloat() / screenWidth.toFloat()
+        val scaleY = imageHeight.toFloat() / screenHeight.toFloat()
+        return android.graphics.Rect(
+            (screenRect.left * scaleX).toInt(),
+            (screenRect.top * scaleY).toInt(),
+            (screenRect.right * scaleX).toInt(),
+            (screenRect.bottom * scaleY).toInt(),
+        )
+    }
+
+    private fun isLineInsideOverlay(
+        line: MoveSjParser.OcrLine,
+        overlayRect: android.graphics.Rect,
+    ): Boolean {
+        val centerX = (line.left + line.right) / 2
+        val centerY = (line.top + line.bottom) / 2
+        return overlayRect.contains(centerX, centerY)
     }
 
     private fun isExpiredRideRequestOcrText(rawText: String, lines: List<String>): Boolean {

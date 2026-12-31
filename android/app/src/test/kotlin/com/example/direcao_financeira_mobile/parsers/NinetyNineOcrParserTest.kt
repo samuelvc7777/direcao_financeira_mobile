@@ -359,4 +359,25 @@ class NinetyNineOcrParserTest {
             offerData?.get("destination_address"),
         )
     }
+
+    @Test
+    fun `ocr posicional da 99 ignora texto distante ou desalinhado abaixo do destino`() {
+        val lines =
+            listOf(
+                NinetyNineOcrParser.OcrLine("R$14,90", 100, 160, 260, 205),
+                NinetyNineOcrParser.OcrLine("4,92 · 88 corridas", 55, 290, 240, 314),
+                NinetyNineOcrParser.OcrLine("Perfil Essencial", 55, 322, 200, 345),
+                NinetyNineOcrParser.OcrLine("5min (1,4km)", 55, 390, 185, 414),
+                NinetyNineOcrParser.OcrLine("Rua da Prata, 100 - Centro", 72, 420, 320, 446),
+                NinetyNineOcrParser.OcrLine("9min (3,2km)", 55, 480, 185, 504),
+                NinetyNineOcrParser.OcrLine("Av. Leite de Castro, 50 - Fabricas", 72, 510, 350, 536),
+                NinetyNineOcrParser.OcrLine("Deslize ou toque em notificacao externa", 450, 690, 920, 718),
+            )
+
+        val offerData = parser.parsePositionedOffer(lines.joinToString("\n") { it.text }, lines)
+
+        assertNotNull(offerData)
+        assertEquals("Rua da Prata, 100 - Centro", offerData!!["origin_address"])
+        assertEquals("Av. Leite de Castro, 50 - Fabricas", offerData["destination_address"])
+    }
 }

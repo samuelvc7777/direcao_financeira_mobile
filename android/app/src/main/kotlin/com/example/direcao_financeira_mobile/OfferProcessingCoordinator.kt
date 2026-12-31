@@ -13,6 +13,7 @@ data class ProcessedOffer(
     val lines: List<String>,
     val queueWaitMs: Long,
     val ocrDurationMs: Long,
+    val platformHint: String = platform,
 )
 
 interface RecognitionCallback {
@@ -227,6 +228,7 @@ class OfferProcessingCoordinator<T>(
                     lines = lines,
                     queueWaitMs = completed.queueWaitMs,
                     ocrDurationMs = ocrDurationMs,
+                    platformHint = task.platformHint,
                 ),
             )
             drain()

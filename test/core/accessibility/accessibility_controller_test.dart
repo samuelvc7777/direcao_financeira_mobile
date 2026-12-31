@@ -390,10 +390,174 @@ void main() {
       await controller.syncSettingsWithNative();
 
       expect(nativeSettingsPayloads, hasLength(1));
-      expect(
-        nativeSettingsPayloads.single['google_maps_api_key'],
-        'fallback-key',
+    expect(
+      nativeSettingsPayloads.single['google_maps_api_key'],
+      'fallback-key',
+    );
+  });
+
+  test('duas chamadas concorrentes de onRaceDetected salvam apenas uma corrida', () async {
+    final storage = GetStorage(storageName);
+    final local = Get.put<IRideLocalDataSource>(
+      RideLocalDataSourceImpl(storage: storage),
+    );
+    const mapper = ApiErrorMapper();
+    Get.put(
+      CreateDetectedRideUseCase(
+        RideRepositoryImpl(
+          _UnusedRemote(),
+          localDataSource: local,
+          apiErrorMapper: mapper,
+          apiRequestLogger: ApiRequestLogger(apiErrorMapper: mapper),
+        ),
+      ),
+    );
+    final controller = AccessibilityController(storage: storage);
+    controller.onInit();
+    addTearDown(() {
+      controller.onClose();
+      accessibilityChannel.setMethodCallHandler(null);
+    });
+    Future<Object?> invoke(Map<String, Object> data) async {
+      const codec = StandardMethodCodec();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final result = await messenger.handlePlatformMessage(
+        accessibilityChannel.name,
+        codec.encodeMethodCall(MethodCall('onRaceDetected', data)),
+        null,
       );
-    },
-  );
+      return codec.decodeEnvelope(result!);
+    }
+
+    final payload = <String, Object>{
+      'platform_name': 'Uber',
+      'local_offer_id': 'live-uber-race-1',
+      'valor_bruto': r'R$ 20,20',
+      'km_total': 6.6,
+      'minutos_total': 18,
+      'origin_address': 'Rua Caetana Gatti, Colônia do Marçal',
+      'destination_address': 'Avenida Presidente Castelo Branco',
+      'detected_at_epoch_ms': DateTime.now().millisecondsSinceEpoch,
+    };
+    await Future.wait([invoke(payload), invoke(payload)]);
+
+    final pending = await local.getPendingRides();
+    expect(pending, hasLength(1));
+  });
+
+  test('valor com ponto decimal e interpretado em centavos corretamente', () async {
+    final storage = GetStorage(storageName);
+    final local = Get.put<IRideLocalDataSource>(
+      RideLocalDataSourceImpl(storage: storage),
+    );
+    const mapper = ApiErrorMapper();
+    Get.put(
+      CreateDetectedRideUseCase(
+        RideRepositoryImpl(
+          _UnusedRemote(),
+          localDataSource: local,
+          apiErrorMapper: mapper,
+          apiRequestLogger: ApiRequestLogger(apiErrorMapper: mapper),
+        ),
+      ),
+    );
+    final controller = AccessibilityController(storage: storage);
+    controller.onInit();
+    addTearDown(() {
+      controller.onClose();
+      accessibilityChannel.setMethodCallHandler(null);
+    });
+    const codec = StandardMethodCodec();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    await messenger.handlePlatformMessage(
+      accessibilityChannel.name,
+      codec.encodeMethodCall(
+        MethodCall('onRaceDetected', {
+          'platform_name': '99',
+          'local_offer_id': 'live-99-dot-price',
+          'valor_bruto': r'R$ 15.80',
+          'km_total': 6.5,
+          'minutos_total': 16,
+          'origin_address': 'Rua da Prata, 100 - Centro',
+          'destination_address': 'Av. Leite de Castro, 50 - Fabricas',
+          'detected_at_epoch_ms': DateTime.now().millisecondsSinceEpoch,
+        }),
+      ),
+      null,
+    );
+
+    final pending = await local.getPendingRides();
+    expect(pending.single.grossValueCents, 1580);
+  });
+
+  test('enriquecimento com mesmo local_offer_id atualiza corrida pendente sem duplicar', () async {
+    final storage = GetStorage(storageName);
+    final local = Get.put<IRideLocalDataSource>(
+      RideLocalDataSourceImpl(storage: storage),
+    );
+    const mapper = ApiErrorMapper();
+    Get.put(
+      CreateDetectedRideUseCase(
+        RideRepositoryImpl(
+          _UnusedRemote(),
+          localDataSource: local,
+          apiErrorMapper: mapper,
+          apiRequestLogger: ApiRequestLogger(apiErrorMapper: mapper),
+        ),
+      ),
+    );
+    final controller = AccessibilityController(storage: storage);
+    controller.onInit();
+    addTearDown(() {
+      controller.onClose();
+      accessibilityChannel.setMethodCallHandler(null);
+    });
+    Future<Object?> invoke(Map<String, Object> data) async {
+      const codec = StandardMethodCodec();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final result = await messenger.handlePlatformMessage(
+        accessibilityChannel.name,
+        codec.encodeMethodCall(MethodCall('onRaceDetected', data)),
+        null,
+      );
+      return codec.decodeEnvelope(result!);
+    }
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    expect(
+      await invoke({
+        'platform_name': '99',
+        'local_offer_id': 'live-99-enrich-1',
+        'valor_bruto': r'R$ 15,80',
+        'km_total': 0.2,
+        'minutos_total': 3,
+        'origin_address': 'Rua da Prata, 100 - Centro',
+        'destination_address': '',
+        'detected_at_epoch_ms': nowMs,
+      }),
+      isTrue,
+    );
+    expect(
+      await invoke({
+        'platform_name': '99',
+        'local_offer_id': 'live-99-enrich-1',
+        'is_enrichment': true,
+        'valor_bruto': r'R$ 15,80',
+        'km_total': 5.8,
+        'minutos_total': 18,
+        'origin_address': 'Rua da Prata, 100 - Centro',
+        'destination_address': 'Av. Leite de Castro, 50 - Fabricas',
+        'detected_at_epoch_ms': nowMs + 500,
+      }),
+      isTrue,
+    );
+
+    final pending = await local.getPendingRides();
+    expect(pending, hasLength(1));
+    expect(pending.single.totalKm, closeTo(5.8, 0.001));
+    expect(pending.single.destination, 'Av. Leite de Castro, 50 - Fabricas');
+  });
 }
